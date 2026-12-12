@@ -6,19 +6,16 @@ import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.graphics.*
 import android.graphics.drawable.GradientDrawable
-import android.net.Uri
 import android.os.*
-import android.provider.AlarmClock
-import android.provider.CalendarContract
 import android.view.*
 import android.widget.*
-import java.time.ZoneId
 
 class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("prefs", MODE_PRIVATE) }
     private val mint = 0xff89edd8.toInt()
     private val muted = 0xffb1bcd4.toInt()
     private val ink = 0xff101728.toInt()
+    private lateinit var spoken: CheckBox
     private lateinit var toggle: Button
     private lateinit var state: TextView
     private lateinit var field: EditText
@@ -108,6 +105,13 @@ class MainActivity : Activity() {
                 setMargins(dp(2), 0, dp(2), 0)
             })
         }
+        spoken = CheckBox(this).apply {
+            text = "Réponses et confirmation vocales"
+            setTextColor(Color.WHITE)
+            isChecked = prefs.getBoolean("spoken", true)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("spoken", checked).apply() }
+        }
+        column.addView(spoken)
         label("Dis le nom, attends le bip, puis parle.\nL’écoute se coupe au verrouillage.", 14f)
         field = EditText(this).apply {
             id = android.R.id.edit
@@ -131,6 +135,16 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        Session.launch = ::launch
+    }
+
+    override fun onPause() {
+        Session.launch = null
+        super.onPause()
+    }
+
     override fun onStart() {
         super.onStart()
         Session.render = ::render
@@ -143,6 +157,7 @@ class MainActivity : Activity() {
     }
 
     private fun render() {
+        spoken.isEnabled = !Session.running
         state.text = Session.status
         toggle.text = if (Session.running) "Arrêter l’écoute" else "Activer l’écoute"
         orb.alpha = if (Session.running) 1f else .55f
@@ -175,38 +190,30 @@ class MainActivity : Activity() {
     }
 
     private fun review() {
+        if (Session.busy) {
+            feedback.text = "Termine la confirmation vocale ou arrête l’écoute."
+            return
+        }
         val command = Commands.parse(field.text.toString())
         if (command == null) {
             feedback.text = "Commande non reconnue. Essaie un exemple ci-dessous."
             return
         }
-        val intent = when (command) {
-            is Command.Alarm -> Intent(AlarmClock.ACTION_SET_ALARM)
-                .putExtra(AlarmClock.EXTRA_HOUR, command.time.hour)
-                .putExtra(AlarmClock.EXTRA_MINUTES, command.time.minute)
-            is Command.Timer -> Intent(AlarmClock.ACTION_SET_TIMER)
-                .putExtra(AlarmClock.EXTRA_LENGTH, command.minutes * 60)
-            is Command.Search -> Intent(Intent.ACTION_VIEW,
-                Uri.parse("https://duckduckgo.com/").buildUpon().appendQueryParameter("q", command.query).build())
-            is Command.Meeting -> {
-                val start = command.date.atTime(command.time).atZone(ZoneId.systemDefault())
-                Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI)
-                    .putExtra(CalendarContract.Events.TITLE, command.title)
-                    .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start.toInstant().toEpochMilli())
-                    .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, start.plusHours(1).toInstant().toEpochMilli())
-            }
-        }
         android.app.AlertDialog.Builder(this).setTitle("Confirmer la demande")
             .setMessage(command.label).setNegativeButton("Annuler", null)
             .setPositiveButton("Continuer") { _, _ ->
-                try {
-                    startActivity(intent)
-                    feedback.text = "Demande transmise à l’application."
-                } catch (_: android.content.ActivityNotFoundException) {
-                    feedback.text = "Aucune application compatible installée."
-                } catch (_: SecurityException) {
-                    feedback.text = "Android a refusé cette action."
-                }
+                launch(command)
             }.show()
+    }
+
+    private fun launch(command: Command) {
+        try {
+            startActivity(command.toIntent())
+            feedback.text = "Demande transmise à l’application."
+        } catch (_: android.content.ActivityNotFoundException) {
+            feedback.text = "Aucune application compatible installée."
+        } catch (_: SecurityException) {
+            feedback.text = "Android a refusé cette action."
+        }
     }
 }

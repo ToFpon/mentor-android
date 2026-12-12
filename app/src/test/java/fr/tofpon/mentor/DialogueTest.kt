@@ -1,0 +1,38 @@
+package fr.tofpon.mentor
+
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDate
+
+class DialogueTest {
+    @Test fun explicitAgreement() {
+        for (word in listOf("oui", "confirme")) {
+            assertEquals(Answer.YES, Dialogue.decide(word, .96))
+            assertEquals(Answer.MANUAL, Dialogue.decide(word, .89))
+            assertEquals(Answer.MANUAL, Dialogue.decide(word, Double.NaN))
+        }
+    }
+
+    @Test fun refusalCancels() {
+        for (word in listOf("non", "annule")) assertEquals(Answer.NO, Dialogue.decide(word, .8))
+    }
+
+    @Test fun noAccidentalAgreement() {
+        for (input in listOf("", "oui non", "oui [unk]", "bruit", "huit", "pluie", "peut-être")) {
+            assertEquals(Answer.MANUAL, Dialogue.decide(input, 1.0))
+        }
+    }
+
+    @Test fun spokenTimes() {
+        assertEquals("Alarme à 7 heures 30. Je confirme ?",
+            Dialogue.prompt(Commands.parse("alarme à 7h30")!!))
+        assertEquals("Minuteur d’une minute. Je confirme ?", Dialogue.prompt(Command.Timer(1)))
+        assertEquals("Rechercher sur Internet, thé vert. Je confirme ?", Dialogue.prompt(Command.Search("thé vert")))
+    }
+
+    @Test fun readBackExactAppointment() {
+        val command = Commands.parse("rendez vous dentiste demain à 14h", LocalDate.of(2026,12,31))!!
+        assertEquals("Rendez-vous dentiste, le vendredi 1 janvier 2027 à 14 heures, pour une heure. Je confirme ?",
+            Dialogue.prompt(command))
+    }
+}

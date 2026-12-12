@@ -6,8 +6,11 @@ Prototype en français pour Pixel 8a et Android 12+ ARM64. Vosk reconnaît la vo
 
 1. Dans [Actions → Android](https://github.com/ToFpon/mentor-android/actions/workflows/android.yml), ouvre une exécution réussie et télécharge l’archive de test `Mentor-debug-arm64` en étant connecté à GitHub. Décompresse-la, puis ouvre `app-debug.apk`. Les APK de débogage de différentes exécutions peuvent avoir des signatures différentes. Dans ce cas, désinstaller le précédent efface les préférences.
 2. Choisis Mentor, Lola ou Athéna, puis active l’écoute et autorise le microphone et les notifications. Attends que le nom s’affiche. Pour changer de nom, arrête d’abord l’écoute.
-3. Dis **uniquement le nom**, marque une pause, puis attends le bip (volume multimédia). Dicte une commande dans les dix secondes. Si une autre application est ouverte, touche la notification pour retrouver la dernière transcription.
-4. Corrige le texte si besoin et touche « Vérifier la commande ». Confirme pour ouvrir l’application concernée. Tu peux aussi toucher un exemple ou saisir du texte sans activer le micro.
+3. Dis **uniquement le nom**, attends le bip (volume multimédia) et donne une commande dans les dix secondes.
+4. Mentor relit la demande à voix haute. Après le second bip, réponds **oui** ou **confirme** dans les sept secondes. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
+5. Avec Mentor au premier plan, la confirmation ouvre directement l’application concernée. Dans une autre application, touche la notification dans les 30 secondes. Son raccourci est à usage unique et disparaît au verrouillage ou à la prochaine commande. Vérifie le résultat dans Horloge ou enregistre la fiche dans Agenda.
+
+La synthèse utilise une voix française hors ligne installée dans le moteur Android. Si elle est indisponible, si la réponse est incertaine ou si tu gardes le silence, retrouve le texte dans Mentor et touche « Vérifier la commande ». Pour garder ce mode manuel, arrête l’écoute, décoche « Réponses et confirmation vocales », puis relance l’écoute. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
 
 | Exemple | Résultat attendu |
 | --- | --- |
@@ -25,9 +28,10 @@ Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la 
 - Après activation, ouvrir une autre application et tester chacun des trois noms séparément. Essayer aussi une conversation sans le nom.
 - Verrouiller le téléphone et vérifier que le micro est libéré dans le tableau de bord de confidentialité. Rallumer sans déverrouiller, puis déverrouiller et réessayer. Vérifier également la pause pendant un appel.
 - Utiliser « Arrêter » dans la notification et vérifier que l’écoute ne reprend plus. Après arrêt du service par Android ou redémarrage, la relancer manuellement.
+- Essayer « non », « annule », le silence et une réponse ambiguë. Vérifier qu’aucune application ne s’ouvre. Verrouiller pendant la lecture puis déverrouiller, un « oui » isolé doit rester sans effet.
 - Tester l’alarme en mode avion. Vérifier l’absence d’action en cas d’annulation.
 
-Le service au premier plan surveille l’état de l’écran, du verrouillage et du mode audio. La reprise, la consommation et la précision restent à mesurer sur téléphone. L’activité déclare ACTION_ASSIST pour ouvrir l’interface via les raccourcis compatibles. L’intégration comme assistant système complet et les réponses vocales restent à développer.
+Le service au premier plan surveille l’état de l’écran, du verrouillage et du mode audio. La reprise, la consommation et la précision restent à mesurer sur téléphone. L’activité déclare ACTION_ASSIST pour ouvrir l’interface via les raccourcis compatibles. L’intégration comme assistant système complet reste à développer.
 
 ## Compiler
 
