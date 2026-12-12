@@ -16,6 +16,8 @@ Prototype en français pour Pixel 8a et Android 12+ ARM64. Vosk reconnaît la vo
 | Recherche recette de crêpes | Navigateur, recherche DuckDuckGo |
 | Rendez-vous dentiste demain à quatorze heures | Fiche à enregistrer dans l’agenda, durée proposée d’une heure |
 
+Si la dictée ne correspond à aucune commande, Mentor tente une seconde reconnaissance locale limitée aux alarmes et minuteurs. Contrôle particulièrement les chiffres proposés.
+
 Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la date, l’heure et le titre dans l’agenda. Les alarmes ne prennent pas encore de date. Vérifie le résultat dans Horloge.
 
 ## Vérifications sur appareil

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.media.*
 import android.os.*
 import org.json.JSONObject
+import org.json.JSONArray
 import org.vosk.Model
 import org.vosk.Recognizer
 import org.vosk.android.StorageService
@@ -90,11 +91,23 @@ class ListeningService : Service() {
     private fun allowed() = active && power.isInteractive && !lock.isKeyguardLocked &&
         !lock.isDeviceLocked && audio.mode == AudioManager.MODE_NORMAL
 
+    // A constrained second pass may suggest a time, never execute it automatically.
+    private fun suggest(model: Model, samples: ShortArray, length: Int): String? {
+        val grammar = JSONArray(Commands.clockGrammar).toString()
+        return Recognizer(model, 16000f, grammar).use { decoder ->
+            decoder.acceptWaveForm(samples, length)
+            val text = JSONObject(decoder.finalResult).optString("text").trim()
+            text.takeIf { Commands.parse(it) != null }
+        }
+    }
+
     @SuppressLint("MissingPermission")
     private fun listen(model: Model, name: String) {
         val word = name.lowercase()
         val rate = 16000
         val buffer = ShortArray(1600)
+        val utterance = ShortArray(rate * 10)
+        var used = 0
         val channel = AudioFormat.CHANNEL_IN_MONO
         val format = AudioFormat.ENCODING_PCM_16BIT
         val size = maxOf(12800, AudioRecord.getMinBufferSize(rate, channel, format))
@@ -123,15 +136,23 @@ class ListeningService : Service() {
                                 val now = SystemClock.elapsedRealtime()
                                 if (deadline != 0L && now >= deadline) {
                                     deadline = 0
+                                    utterance.fill(0)
+                                    used = 0
                                     wake.reset()
                                     update("Délai écoulé · Dis « $name »")
                                     continue
+                                }
+                                if (deadline != 0L) {
+                                    val copied = minOf(count, utterance.size - used)
+                                    buffer.copyInto(utterance, used, 0, copied)
+                                    used += copied
                                 }
                                 val engine = if (deadline == 0L) wake else speech
                                 if (!engine.acceptWaveForm(buffer, count)) continue
                                 val text = JSONObject(engine.result).optString("text").trim()
                                 if (deadline == 0L) {
                                     if (text != word || !allowed()) continue
+                                    used = 0
                                     speech.reset()
                                     deadline = now + 10000
                                     tone.startTone(ToneGenerator.TONE_PROP_BEEP, 100)
@@ -139,11 +160,17 @@ class ListeningService : Service() {
                                 } else if (text.isNotBlank()) {
                                     deadline = 0
                                     wake.reset()
-                                    update("Commande à vérifier · Dis « $name »", text)
+                                    val alternative = if (Commands.parse(text) == null)
+                                        suggest(model, utterance, used) else null
+                                    utterance.fill(0)
+                                    used = 0
+                                    update("Commande à vérifier · Dis « $name »", alternative ?: text)
                                 }
                             }
                         } finally {
                             mic.release()
+                            utterance.fill(0)
+                            used = 0
                         }
                     }
                 }

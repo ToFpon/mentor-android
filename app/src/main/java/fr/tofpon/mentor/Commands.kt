@@ -30,6 +30,19 @@ object Commands {
         put("vingt-et-une", 21)
     }
 
+    val clockGrammar = buildList {
+        for ((word, value) in numbers) {
+            val n = word.replace('-', ' ')
+            if (value < 24) {
+                val unit = if (value == 1) "heure" else "heures"
+                add("alarme à $n $unit et demie")
+                add("réveille moi à $n $unit et quart")
+            }
+            if (value > 0) add("minuteur de $n minutes")
+        }
+        addAll(listOf("mets une alarme à", "lance un minuteur de", "minute", "demi", "[unk]"))
+    }
+
     private fun number(s: String) = s.toIntOrNull() ?: numbers[s.replace(' ', '-')]
     private fun time(value: String): LocalTime? {
         val match = Regex("""(.+?) *(?:heures?|h|:) *(.*)""").matchEntire(value) ?: return null
