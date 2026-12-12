@@ -1,2 +1,40 @@
-# mentor-android
-Mentor-Android
+# Mentor Android
+
+Prototype en français pour Pixel 8a et Android 12+ ARM64. Vosk reconnaît la voix sur le téléphone. Le modèle est inclus dans l’APK. Mentor ne demande pas l’accès Internet et n’enregistre pas les conversations. Une recherche confirmée transmet le texte au navigateur et à DuckDuckGo.
+
+## Essayer sur le Pixel
+
+1. Dans [Actions → Android](https://github.com/ToFpon/mentor-android/actions/workflows/android.yml), ouvre une exécution réussie et télécharge l’archive de test `Mentor-debug-arm64` en étant connecté à GitHub. Décompresse-la, puis ouvre `app-debug.apk`. Les APK de débogage de différentes exécutions peuvent avoir des signatures différentes. Dans ce cas, désinstaller le précédent efface les préférences.
+2. Choisis Mentor, Lola ou Athéna, puis active l’écoute et autorise le microphone et les notifications. Attends que le nom s’affiche. Pour changer de nom, arrête d’abord l’écoute.
+3. Dis **uniquement le nom**, marque une pause, puis attends le bip (volume multimédia). Dicte une commande dans les dix secondes. Si une autre application est ouverte, touche la notification pour retrouver la dernière transcription.
+4. Corrige le texte si besoin et touche « Vérifier la commande ». Confirme pour ouvrir l’application concernée. Tu peux aussi toucher un exemple ou saisir du texte sans activer le micro.
+
+| Exemple | Résultat attendu |
+| --- | --- |
+| Mets une alarme à sept heures et demie | Horloge, prochaine occurrence de 7 h 30 |
+| Minuteur de cinq minutes | Horloge, 300 secondes |
+| Recherche recette de crêpes | Navigateur, recherche DuckDuckGo |
+| Rendez-vous dentiste demain à quatorze heures | Fiche à enregistrer dans l’agenda, durée proposée d’une heure |
+
+Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la date, l’heure et le titre dans l’agenda. Les alarmes ne prennent pas encore de date. Vérifie le résultat dans Horloge.
+
+## Vérifications sur appareil
+
+- Après activation, ouvrir une autre application et tester chacun des trois noms séparément. Essayer aussi une conversation sans le nom.
+- Verrouiller le téléphone et vérifier que le micro est libéré dans le tableau de bord de confidentialité. Rallumer sans déverrouiller, puis déverrouiller et réessayer. Vérifier également la pause pendant un appel.
+- Utiliser « Arrêter » dans la notification et vérifier que l’écoute ne reprend plus. Après arrêt du service par Android ou redémarrage, la relancer manuellement.
+- Tester l’alarme en mode avion. Vérifier l’absence d’action en cas d’annulation.
+
+Le service au premier plan surveille l’état de l’écran, du verrouillage et du mode audio. La reprise, la consommation et la précision restent à mesurer sur téléphone. L’activité déclare ACTION_ASSIST pour ouvrir l’interface via les raccourcis compatibles. L’intégration comme assistant système complet et les réponses vocales restent à développer.
+
+## Compiler
+
+JDK 17, SDK Android 35, Bash, curl, sha256sum et unzip sous Linux. Définir ANDROID_HOME ou sdk.dir dans local.properties.
+
+```sh
+./gradlew testDebugUnitTest assembleDebug
+```
+
+Le script model.sh récupère [vosk-model-small-fr-0.22](https://alphacephei.com/vosk/models) et vérifie son SHA-256 avant extraction. [Vosk](https://github.com/alphacep/vosk-api) et le modèle français sont sous licence Apache 2.0. Code de Mentor sous [GPL v3](LICENSE).
+
+Sortie locale dans `app/build/outputs/apk/debug/app-debug.apk`. La CI conserve uniquement un artefact de débogage pendant sept jours. Aucune publication automatique.
