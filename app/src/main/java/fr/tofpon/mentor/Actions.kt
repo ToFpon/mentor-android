@@ -4,9 +4,22 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.AlarmClock
 import android.provider.CalendarContract
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
+import android.media.AudioManager
+import android.provider.ContactsContract.CommonDataKinds.Phone
+import java.text.Normalizer
+import kotlin.math.roundToInt
 import java.time.ZoneId
 
 fun Command.toIntent(): Intent = when (val command = this) {
+    is Command.Weather -> Command.Search("météo $location".trim()).toIntent()
+    is Command.Navigate -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/")
+        .buildUpon().appendQueryParameter("api", "1").appendQueryParameter("destination", place).build())
+    is Command.Torch, is Command.App, is Command.Dial, is Command.Volume -> error("Action locale")
     is Command.Alarm -> Intent(AlarmClock.ACTION_SET_ALARM)
         .putExtra(AlarmClock.EXTRA_HOUR, command.time.hour)
         .putExtra(AlarmClock.EXTRA_MINUTES, command.time.minute)
@@ -21,4 +34,90 @@ fun Command.toIntent(): Intent = when (val command = this) {
             .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, start.toInstant().toEpochMilli())
             .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, start.plusHours(1).toInstant().toEpochMilli())
     }
+}
+
+private fun String.key() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
+    .replace(Regex("""\p{M}+"""), "").replace(Regex("[^a-z0-9]+"), " ").trim()
+
+private fun Activity.choose(title: String, options: List<Pair<String, Intent>>): String {
+    if (options.isEmpty()) return "Aucun résultat pour « $title »."
+    if (options.size == 1) {
+        startActivity(options.first().second)
+        return "Demande transmise à l’application."
+    }
+    AlertDialog.Builder(this).setTitle(title).setItems(options.map { it.first }.toTypedArray()) { _, i ->
+        runCatching { startActivity(options[i].second) }.onFailure {
+            android.widget.Toast.makeText(this, "Application indisponible.", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }.setNegativeButton("Annuler", null).show()
+    return "Choisis dans la liste."
+}
+
+private fun Activity.openApp(name: String): String {
+    val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+    val key = name.key().replace(" ", "")
+    if (key.isEmpty()) return "Nom d’application manquant."
+    val matches = packageManager.queryIntentActivities(launcher, 0).mapNotNull { item ->
+        val label = item.loadLabel(packageManager).toString()
+        if (label.key().replace(" ", "") != key || item.activityInfo.packageName == packageName) null
+        else label to Intent.makeMainActivity(android.content.ComponentName(item.activityInfo.packageName, item.activityInfo.name))
+    }
+    return choose(name, matches)
+}
+
+private fun Activity.dial(name: String, report: (String) -> Unit) {
+    val key = name.key()
+    if (key.isBlank()) return report("Nom du contact manquant.")
+    Thread {
+        val options = runCatching {
+            val result = mutableListOf<Pair<String, Intent>>()
+            contentResolver.query(Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER),
+                null, null, Phone.DISPLAY_NAME)?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val label = cursor.getString(0) ?: continue
+                    val number = cursor.getString(1) ?: continue
+                    if (" $key " in " ${label.key()} ") {
+                        result.add("$label · $number" to Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
+                    }
+                }
+            }
+            result.distinctBy { it.first }
+        }.getOrNull()
+        runOnUiThread {
+            if (Session.launch != null && !isDestroyed && !isFinishing) {
+                report(runCatching { choose(name, options ?: error("Contacts")) }
+                    .getOrDefault("Contacts ou composeur indisponibles."))
+            }
+        }
+    }.start()
+}
+
+fun Activity.perform(command: Command, report: (String) -> Unit) {
+    val message = when (command) {
+        is Command.App -> openApp(command.name)
+        is Command.Dial -> return dial(command.name, report)
+        is Command.Torch -> {
+            val camera = getSystemService(CameraManager::class.java)!!
+            val id = camera.cameraIdList.firstOrNull {
+                val info = camera.getCameraCharacteristics(it)
+                info[CameraCharacteristics.FLASH_INFO_AVAILABLE] == true &&
+                    info[CameraCharacteristics.LENS_FACING] == CameraCharacteristics.LENS_FACING_BACK
+            } ?: return report("Lampe torche indisponible.")
+            camera.setTorchMode(id, command.on)
+            if (command.on) "Lampe allumée." else "Lampe éteinte."
+        }
+        is Command.Volume -> {
+            val audio = getSystemService(AudioManager::class.java)!!
+            val stream = AudioManager.STREAM_MUSIC
+            if (audio.isVolumeFixed) return report("Le volume est fixe sur cet appareil.")
+            val value = (audio.getStreamMaxVolume(stream) * command.percent / 100.0).roundToInt()
+            audio.setStreamVolume(stream, value, AudioManager.FLAG_SHOW_UI)
+            command.label
+        }
+        else -> {
+            startActivity(command.toIntent())
+            "Demande transmise à l’application."
+        }
+    }
+    report(message)
 }

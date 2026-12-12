@@ -5,6 +5,12 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 sealed class Command(val label: String) {
+    class Torch(val on: Boolean) : Command(if (on) "Allumer la lampe torche" else "Éteindre la lampe torche")
+    class Volume(val percent: Int) : Command("Volume multimédia à $percent pour cent")
+    class App(val name: String) : Command("Ouvrir $name")
+    class Dial(val name: String) : Command("Préparer un appel à $name")
+    class Navigate(val place: String) : Command("Itinéraire vers $place")
+    class Weather(val location: String) : Command("Rechercher la météo $location".trim())
     class Alarm(val time: LocalTime) : Command("Alarme à $time")
     class Timer(val minutes: Int) : Command("Minuteur · $minutes min")
     class Search(val query: String) : Command("Recherche web · $query")
@@ -28,6 +34,14 @@ object Commands {
             }
         }
         put("vingt-et-une", 21)
+        for (i in 0..19) {
+            val suffix = if (i == 1) "et-un" else small[i]
+            put(if (i == 0) "soixante" else "soixante-$suffix", 60 + i)
+            put(if (i == 0) "quatre-vingts" else "quatre-vingt-" + small[i], 80 + i)
+        }
+        put("soixante-et-onze", 71)
+        put("quatre-vingt", 80)
+        put("cent", 100)
     }
 
     val clockGrammar = buildList {
@@ -38,7 +52,7 @@ object Commands {
                 add("alarme à $n $unit et demie")
                 add("réveille moi à $n $unit et quart")
             }
-            if (value > 0) add("minuteur de $n minutes")
+            if (value in 1..59) add("minuteur de $n minutes")
         }
         addAll(listOf("mets une alarme à", "lance un minuteur de", "minute", "demi", "[unk]"))
     }
@@ -59,6 +73,24 @@ object Commands {
     fun parse(input: String, today: LocalDate = LocalDate.now()): Command? {
         val raw = input.trim().replace(Regex("""\s+"""), " ")
         val s = raw.lowercase()
+        Regex("""(allume|éteins|éteint) (?:la )?(?:lampe torche|torche)""").matchEntire(s)?.let {
+            return Command.Torch(it.groupValues[1] == "allume")
+        }
+        Regex("""(?:mets? )?(?:le )?volume (?:à )?(.+?) *(?:%|pour cent)""").matchEntire(s)?.let {
+            return number(it.groupValues[1])?.takeIf { n -> n in 0..100 }?.let(Command::Volume)
+        }
+        Regex("""(?:météo|quel temps(?: fait[- ]il| fera[- ]t[- ]il)?)(?: (.+))?""").matchEntire(s.removeSuffix("?").trim())?.let {
+            return Command.Weather(it.groupValues[1])
+        }
+        Regex("""(ouvre|lance|appelle|itinéraire vers|emmène[- ]moi à|guide[- ]moi vers) (.+)""").matchEntire(s)?.let {
+            val target = raw.substring(it.groups[2]!!.range)
+            when (it.groupValues[1]) {
+                "appelle" -> return Command.Dial(target)
+                "ouvre" -> return Command.App(target)
+                "lance" -> if (!it.groupValues[2].contains("minuteur")) return Command.App(target)
+                else -> return Command.Navigate(target)
+            }
+        }
         Regex("""(?:recherche|cherche) (.+)""").matchEntire(s)?.let {
             return Command.Search(raw.substringAfter(' '))
         }

@@ -2,6 +2,8 @@ package fr.tofpon.mentor
 
 import android.Manifest.permission.*
 import android.app.Activity
+import android.app.role.RoleManager
+import android.provider.Settings
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.graphics.*
@@ -11,6 +13,9 @@ import android.view.*
 import android.widget.*
 
 class MainActivity : Activity() {
+    private var awaitingPermission: Command? = null
+    private var shortcut = false
+    private var pendingToken: String? = null
     private val prefs by lazy { getSharedPreferences("prefs", MODE_PRIVATE) }
     private val mint = 0xff89edd8.toInt()
     private val muted = 0xffb1bcd4.toInt()
@@ -31,6 +36,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) receive(intent)
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -112,7 +118,7 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("spoken", checked).apply() }
         }
         column.addView(spoken)
-        label("Dis le nom, attends le bip, puis parle.\nL’écoute se coupe au verrouillage.", 14f)
+        label("Dis « Lola, minuteur de cinq minutes » avec le nom choisi, ou attends le bip après le nom.\nL’écoute se coupe au verrouillage.", 14f)
         field = EditText(this).apply {
             id = android.R.id.edit
             hint = "Écris ou dicte une commande"
@@ -125,9 +131,27 @@ class MainActivity : Activity() {
         column.addView(field, -1, -2)
         feedback = label("", 15f, mint)
         column.addView(button("Vérifier la commande") { review() }, -1, dp(50))
+        column.addView(button("Assistant par défaut") {
+            val roles = getSystemService(RoleManager::class.java)!!
+            val request = if (roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) &&
+                !roles.isRoleHeld(RoleManager.ROLE_ASSISTANT))
+                roles.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT)
+            else Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)
+            try {
+                startActivity(request)
+            } catch (_: android.content.ActivityNotFoundException) {
+                startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
+            }
+        }.apply {
+            background = panel(ink)
+            setTextColor(mint)
+        }, -1, dp(52))
         label("Exemples · touche pour essayer", 14f)
         for (example in listOf("Alarme à sept heures et demie", "Minuteur de cinq minutes",
-                "Recherche recette de crêpes", "Rendez-vous dentiste demain à 14h")) {
+                "Recherche recette de crêpes", "Rendez-vous dentiste demain à 14h",
+                "Météo à Lyon demain", "Allume la lampe torche", "Éteins la lampe torche",
+                "Mets le volume à cinquante pour cent", "Ouvre Horloge", "Appelle Paul",
+                "Itinéraire vers Nantes")) {
             val sample = button(example) { field.setText(example); feedback.text = "" }
             sample.background = panel(ink)
             sample.setTextColor(mint)
@@ -135,9 +159,28 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun receive(request: Intent) {
+        shortcut = request.action == Intent.ACTION_ASSIST
+        pendingToken = request.getStringExtra("confirmed")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        receive(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         Session.launch = ::launch
+        if (shortcut) {
+            shortcut = false
+            if (Session.running && !Session.busy) Session.shortcutUntil = SystemClock.elapsedRealtime() + 3000
+            else if (!Session.running) feedback.text = "Active l’écoute pour parler à Mentor."
+        }
+        pendingToken?.let { token ->
+            pendingToken = null
+            Session.takeConfirmed?.invoke(token)?.let { launch(it) }
+        }
     }
 
     override fun onPause() {
@@ -185,6 +228,13 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
+        if (code == 2) {
+            val command = awaitingPermission
+            awaitingPermission = null
+            if (command != null && results.firstOrNull() == PERMISSION_GRANTED) launch(command)
+            else feedback.text = "Action annulée. Autorisation manquante."
+            return
+        }
         if (results.isNotEmpty() && results.all { it == PERMISSION_GRANTED }) begin()
         else feedback.text = "Autorise le micro et les notifications pour activer l’écoute. La saisie reste disponible."
     }
@@ -207,13 +257,26 @@ class MainActivity : Activity() {
     }
 
     private fun launch(command: Command) {
+        val permission = when (command) {
+            is Command.Torch -> CAMERA
+            is Command.Dial -> READ_CONTACTS
+            else -> null
+        }
+        if (permission != null && checkSelfPermission(permission) != PERMISSION_GRANTED) {
+            awaitingPermission = command
+            requestPermissions(arrayOf(permission), 2)
+            return
+        }
         try {
-            startActivity(command.toIntent())
-            feedback.text = "Demande transmise à l’application."
+            perform(command) { feedback.text = it }
         } catch (_: android.content.ActivityNotFoundException) {
             feedback.text = "Aucune application compatible installée."
         } catch (_: SecurityException) {
             feedback.text = "Android a refusé cette action."
+        } catch (_: android.hardware.camera2.CameraAccessException) {
+            feedback.text = "Caméra déjà utilisée ou inaccessible."
+        } catch (_: IllegalArgumentException) {
+            feedback.text = "Fonction indisponible sur cet appareil."
         }
     }
 }
