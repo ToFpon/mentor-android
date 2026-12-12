@@ -63,9 +63,9 @@ class VoiceOrb(context: Context) : View(context) {
         val now = SystemClock.uptimeMillis()
         val dt = (now - last).coerceIn(0L, 80L)
         last = now
-        val target = if (animate && Session.running) AudioLevel.current() else 0f
+        val target = if (animate && (Session.running || Session.panelVisible)) AudioLevel.current() else 0f
         amplitude += (target - amplitude) * if (target > amplitude) .55f else .18f
-        if (animate) phase += dt * (if (Session.running) .00082f + amplitude * .002f else .00032f)
+        if (animate) phase += dt * (if ((Session.running || Session.panelVisible)) .00082f + amplitude * .002f else .00032f)
         val r = min(width, height) * (.367f + .024f * amplitude)
         canvas.save()
         canvas.translate(width / 2f, height / 2f)
@@ -97,7 +97,7 @@ class VoiceOrb(context: Context) : View(context) {
         canvas.restore()
         circle(canvas, edge, .996f, .012f)
         canvas.restore()
-        if (animate) postInvalidateDelayed(if (Session.running) 32L else 65L)
+        if (animate) postInvalidateDelayed(if ((Session.running || Session.panelVisible)) 32L else 65L)
     }
 
     override fun onVisibilityAggregated(isVisible: Boolean) {

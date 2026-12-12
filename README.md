@@ -13,10 +13,23 @@ Aperçus générés sous Android 15 simulé. Les rubans de l’orbe réagissent 
 ## Essayer sur le Pixel
 
 1. Dans [Actions → Android](https://github.com/ToFpon/mentor-android/actions/workflows/android.yml), ouvre une exécution réussie et télécharge l’archive de test `Mentor-debug-arm64` en étant connecté à GitHub. Décompresse-la, puis ouvre `app-debug.apk`. Les APK de débogage de différentes exécutions peuvent avoir des signatures différentes. Dans ce cas, désinstaller le précédent efface les préférences.
-2. Dans les **Préférences** (roue dentée), choisis Mentor, Lola ou Athéna. Reviens à l’accueil, puis active l’écoute et autorise le microphone et les notifications. Attends que le nom s’affiche. Pour changer de nom, arrête d’abord l’écoute.
-3. Essaie **« Lola, mets un minuteur de cinq minutes »** avec le nom choisi. Tu peux toujours dire le nom seul, attendre le bip (volume multimédia), puis donner une commande dans les dix secondes. Privilégie cette méthode pour les recherches et les noms propres si la phrase complète échoue.
-4. Mentor relit la demande à voix haute. Après le bip de confirmation, réponds **oui** ou **confirme** dans les sept secondes. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
-5. Avec Mentor au premier plan, la confirmation ouvre directement l’application concernée. Dans une autre application, touche la notification dans les 30 secondes. Son raccourci est à usage unique et disparaît au verrouillage ou à la prochaine commande. Vérifie le résultat dans Horloge ou enregistre la fiche dans Agenda.
+2. Touche l’orbe ou **Parler à Mentor**. Autorise le micro, attends le bip et dis directement « Réveil à sept heures trente ». Avec Mentor comme assistant par défaut, tu peux aussi utiliser l’appui long depuis une autre application, téléphone déverrouillé.
+3. Mentor relit la demande à voix haute. Après le bip, réponds **oui** ou **confirme** dans les sept secondes. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
+4. Le panneau se ferme après la demande. Pour un réveil ou un minuteur, Mentor demande à Horloge de ne pas ouvrir son interface. Vérifie le résultat sur ton téléphone. Certaines actions ouvrent nécessairement une application, par exemple pour enregistrer un rendez-vous ou appeler un contact.
+
+## Modes d’écoute
+
+La roue dentée ouvre les **Préférences**. Le mode choisi est mémorisé. Changer de mode arrête l’écoute en cours.
+
+| Mode | Déclenchement | Micro au repos |
+| --- | --- | --- |
+| À la demande (par défaut) | Orbe, bouton ou raccourci de l’assistant | Coupé |
+| Hybride | Mot d’activation dans Mentor, raccourci ailleurs | Actif seulement dans Mentor après activation |
+| Permanente | Mot d’activation même dans une autre application, ou raccourci | Actif après activation tant que le téléphone est déverrouillé |
+
+**À la demande** ouvre un [panneau en bas de l’écran](docs/panneau.png) sans permission de superposition. Donne ta commande sans mot d’activation dans les dix secondes. En cas de silence, de fermeture ou de verrouillage, Mentor abandonne la capture. Si une vérification manuelle est requise, le micro est libéré et le texte reste modifiable dans le panneau. Le témoin Android peut rester visible quelques secondes après la fin de la capture.
+
+**Hybride et Permanente** permettent de choisir Mentor, Lola ou Athéna. Reviens à l’accueil puis touche **Activer l’écoute**. Essaie « Lola, mets un minuteur de cinq minutes » ou dis le nom seul et attends le bip avant ta commande. En hybride, quitter Mentor coupe le micro et revenir dans la même session réactive l’écoute. En permanente, autorise aussi les notifications. Pour une commande donnée au mot d’activation en arrière-plan, touche la notification dans les 30 secondes après confirmation. Le raccourci est à usage unique.
 
 La synthèse utilise une voix française hors ligne installée dans le moteur Android. Si elle est indisponible, si la réponse est incertaine ou si tu gardes le silence, retrouve le texte dans Mentor et touche la flèche à droite de la commande. Pour garder ce mode manuel, arrête l’écoute, décoche « Réponses et confirmation vocales », puis relance l’écoute. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
 
@@ -42,14 +55,16 @@ Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la 
 
 1. Dans Mentor, ouvre les **Préférences** avec la roue dentée, puis touche **Assistant par défaut** pour ouvrir les applications par défaut d’Android. Sélectionne **Application d’assistance numérique**, puis **Mentor**. Au retour, le bouton affiche **Assistant par défaut · Mentor** si Android confirme la sélection.
 2. Dans **Paramètres → Système → Gestes → Appui prolongé sur le bouton Marche/Arrêt**, choisis l’assistant numérique. Les libellés dépendent de la version Android.
-3. Active l’écoute dans Mentor, puis teste l’appui long depuis une autre application, téléphone déverrouillé. Attends le bip et parle directement, sans mot d’activation. Si le micro est coupé, le raccourci ouvre Mentor et te laisse activer l’écoute.
+3. Teste l’appui long depuis une autre application, téléphone déverrouillé. Le panneau doit apparaître par-dessus celle-ci. Attends le bip et parle directement. Si le raccourci ne fonctionne plus après la mise à jour, sélectionne à nouveau Mentor dans les paramètres.
 4. Pour revenir à Gemini, choisis de nouveau Google dans les paramètres d’assistance et désactive l’écoute de Mentor.
 
 Cette intégration utilise le rôle Android d’assistant et ACTION_ASSIST. « Hey Google » reste propre à Google. Le comportement du raccourci et des autorisations doit être vérifié sur le téléphone.
 
 ## Vérifications sur appareil
 
-- Après activation, ouvrir une autre application et tester chacun des trois noms séparément. Essayer aussi une conversation sans le nom.
+- À la demande, vérifier que le micro reste coupé au repos et après fermeture du panneau. Tester le bouton, l’orbe, le raccourci, dix secondes de silence et une commande confirmée.
+- En hybride, activer l’écoute puis ouvrir une autre application. Vérifier la disparition du témoin et la reprise au retour.
+- En permanente, ouvrir une autre application et tester chacun des trois noms séparément. Essayer aussi une conversation sans le nom.
 - Verrouiller le téléphone et vérifier que le micro est libéré dans le tableau de bord de confidentialité. Rallumer sans déverrouiller, puis déverrouiller et réessayer. Vérifier également la pause pendant un appel.
 - Utiliser « Arrêter » dans la notification et vérifier que l’écoute ne reprend plus. Après arrêt du service par Android ou redémarrage, la relancer manuellement.
 - Essayer « non », « annule », le silence et une réponse ambiguë. Vérifier qu’aucune application ne s’ouvre. Verrouiller pendant la lecture puis déverrouiller, un « oui » isolé doit rester sans effet.

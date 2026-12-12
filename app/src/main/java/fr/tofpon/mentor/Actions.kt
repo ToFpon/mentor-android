@@ -39,7 +39,7 @@ fun Command.toIntent(): Intent = when (val command = this) {
 private fun String.key() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
     .replace(Regex("""\p{M}+"""), "").replace(Regex("[^a-z0-9]+"), " ").trim()
 
-private fun Activity.choose(title: String, options: List<Pair<String, Intent>>): String {
+private fun Activity.choose(title: String, options: List<Pair<String, Intent>>): String? {
     if (options.isEmpty()) return "Aucun résultat pour « $title »."
     if (options.size == 1) {
         startActivity(options.first().second)
@@ -49,11 +49,13 @@ private fun Activity.choose(title: String, options: List<Pair<String, Intent>>):
         runCatching { startActivity(options[i].second) }.onFailure {
             android.widget.Toast.makeText(this, "Application indisponible.", android.widget.Toast.LENGTH_SHORT).show()
         }
-    }.setNegativeButton("Annuler", null).show()
-    return "Choisis dans la liste."
+    }.setNegativeButton("Annuler", null).setOnDismissListener {
+        if (this is AssistantPanel) finish()
+    }.show()
+    return null
 }
 
-private fun Activity.openApp(name: String): String {
+private fun Activity.openApp(name: String): String? {
     val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     val key = name.key().replace(" ", "")
     if (key.isEmpty()) return "Nom d’application manquant."
@@ -84,9 +86,9 @@ private fun Activity.dial(name: String, report: (String) -> Unit) {
             result.distinctBy { it.first }
         }.getOrNull()
         runOnUiThread {
-            if (Session.launch != null && !isDestroyed && !isFinishing) {
-                report(runCatching { choose(name, options ?: error("Contacts")) }
-                    .getOrDefault("Contacts ou composeur indisponibles."))
+            if (!isDestroyed && !isFinishing && (Session.launch != null || this is AssistantPanel && hasWindowFocus())) {
+                runCatching { choose(name, options ?: error("Contacts")) }
+                    .getOrDefault("Contacts ou composeur indisponibles.")?.let(report)
             }
         }
     }.start()
@@ -115,9 +117,13 @@ fun Activity.perform(command: Command, report: (String) -> Unit) {
             command.label
         }
         else -> {
-            startActivity(command.toIntent())
+            val target = command.toIntent()
+            if (this is AssistantPanel && (command is Command.Alarm || command is Command.Timer)) {
+                target.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+            }
+            startActivity(target)
             "Demande transmise à l’application."
         }
     }
-    report(message)
+    message?.let(report)
 }

@@ -1,7 +1,6 @@
 package fr.tofpon.mentor
 
 import android.Manifest.permission.*
-import android.app.Activity
 import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.provider.Settings
@@ -13,13 +12,15 @@ import android.os.*
 import android.view.*
 import android.widget.*
 
-class MainActivity : Activity() {
+class MainActivity : CommandActivity() {
     private companion object {
         const val ASSISTANT_PATH = "Paramètres → Applications → Applications par défaut → Application d’assistance numérique → Mentor"
     }
     private lateinit var assistant: Button
-    private var awaitingPermission: Command? = null
-    private var shortcut = false
+    private val mode get() = ListeningMode.read(this)
+    private var hybridArmed = false
+    private val modeButtons = mutableMapOf<ListeningMode, RadioButton>()
+    private val listener get() = Intent(this, ListeningService::class.java)
     private var pendingToken: String? = null
     private val prefs by lazy { getSharedPreferences("prefs", MODE_PRIVATE) }
     private val lavender = 0xffc7acff.toInt()
@@ -122,6 +123,8 @@ class MainActivity : Activity() {
     private fun buildHome() = with(page("Mentor")) {
         gap(4, 1f)
         orb = VoiceOrb(context)
+        orb.contentDescription = "Dicter une commande"
+        orb.setOnClickListener { openPanel() }
         addView(orb, -1, dp(282))
         state = label("", 27f, light, true).apply {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -130,8 +133,14 @@ class MainActivity : Activity() {
         hint = label("", 15f, muted, true)
         gap(20, 1f)
         toggle = button("") {
-            if (Session.running) stopService(Intent(this@MainActivity, ListeningService::class.java))
-            else begin()
+            when {
+                mode == ListeningMode.DEMAND -> openPanel()
+                Session.running -> {
+                    hybridArmed = false
+                    stopService(listener)
+                }
+                else -> begin()
+            }
         }.apply {
             minHeight = dp(58)
             textSize = 17f
@@ -180,6 +189,28 @@ class MainActivity : Activity() {
 
     private fun buildPreferences() = with(page("Préférences")) {
         gap(26)
+        label("Mode d’écoute", 19f, light)
+        for (option in ListeningMode.entries) {
+            val item = RadioButton(context).apply {
+                text = option.title
+                textSize = 17f
+                setTextColor(light)
+                minHeight = dp(48)
+                setOnClickListener {
+                    if (mode != option) {
+                        hybridArmed = false
+                        stopService(listener)
+                        prefs.edit().putString("mode", option.name).apply()
+                        feedback.text = ""
+                    }
+                    render()
+                }
+            }
+            modeButtons[option] = item
+            addView(item, -1, -2)
+            label(option.description, 14f).setPadding(dp(34),0,0,dp(8))
+        }
+        gap(14)
         label("Mot d’activation", 19f, light)
         gap(8)
         val row = LinearLayout(context)
@@ -272,11 +303,13 @@ class MainActivity : Activity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putInt("page", screens.displayedChild)
+        outState.putBoolean("hybrid",hybridArmed)
         super.onSaveInstanceState(outState)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        hybridArmed = savedInstanceState?.getBoolean("hybrid") == true
         if (savedInstanceState == null) receive(intent)
         screens = ViewFlipper(this).apply {
             setBackgroundColor(ink)
@@ -315,7 +348,6 @@ class MainActivity : Activity() {
     }
 
     private fun receive(request: Intent) {
-        shortcut = request.action == Intent.ACTION_ASSIST
         pendingToken = request.getStringExtra("confirmed")
     }
 
@@ -328,11 +360,11 @@ class MainActivity : Activity() {
         super.onResume()
         assistant.text = if (isAssistant()) "Assistant par défaut · Mentor" else "Assistant par défaut"
         Session.launch = ::launch
-        if (shortcut) {
-            show(Page.HOME)
-            shortcut = false
-            if (Session.running && !Session.busy) Session.shortcutUntil = SystemClock.elapsedRealtime() + 3000
-            else if (!Session.running) feedback.text = "Active l’écoute pour parler à Mentor."
+        Session.homeVisible = true
+        Session.render = ::render
+        render()
+        if (hybridArmed && mode == ListeningMode.HYBRID && checkSelfPermission(RECORD_AUDIO) == PERMISSION_GRANTED) {
+            startService(listener)
         }
         pendingToken?.let { token ->
             pendingToken = null
@@ -341,33 +373,39 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        Session.homeVisible = false
         Session.launch = null
+        Session.render = null
+        if (mode == ListeningMode.HYBRID) stopService(listener)
         super.onPause()
     }
 
-    override fun onStart() {
-        super.onStart()
-        Session.render = ::render
-        render()
-    }
-
-    override fun onStop() {
-        Session.render = null
-        super.onStop()
+    private fun openPanel() {
+        startActivity(Intent(this, AssistantPanel::class.java).setAction(Intent.ACTION_ASSIST))
     }
 
     private fun render() {
+        val selectedMode = mode
+        for ((option, item) in modeButtons) item.isChecked = option == selectedMode
         spoken.isEnabled = !Session.running
         state.text = Session.status
-        toggle.text = if (Session.running) "Arrêter l’écoute" else "Activer l’écoute"
+        toggle.text = when {
+            selectedMode == ListeningMode.DEMAND -> "Parler à Mentor"
+            Session.running -> "Arrêter l’écoute"
+            else -> "Activer l’écoute"
+        }
         val name = prefs.getString("name", "Mentor")
         hint.text = when {
-            !Session.running -> "Mot d’activation · $name"
+            selectedMode == ListeningMode.DEMAND -> "À la demande · Touche l’orbe pour parler"
+            !Session.running -> "${selectedMode.title} · Mot d’activation · $name"
             Session.busy -> "Confirmation vocale"
             else -> "L’écoute se coupe au verrouillage"
         }
-        preferencesHint.text = if (Session.running) "Arrête l’écoute sur l’accueil pour modifier ces réglages."
-            else "Après le bip, dis « oui » pour confirmer ou « annule » pour abandonner."
+        preferencesHint.text = when {
+            Session.running -> "Arrête l’écoute sur l’accueil pour modifier le nom ou la voix."
+            selectedMode == ListeningMode.DEMAND -> "À la demande, parle après le bip sans dire le nom."
+            else -> "Active l’écoute sur l’accueil pour utiliser le mot d’activation."
+        }
         val foreground = if (Session.running) lavender else ink
         toggle.setTextColor(foreground)
         toggle.background = ripple(panel(if (Session.running) 0xff35244e.toInt() else lavender, 32))
@@ -391,24 +429,26 @@ class MainActivity : Activity() {
     }
 
     private fun begin() {
+        if (mode == ListeningMode.DEMAND) return
         val missing = mutableListOf(RECORD_AUDIO)
-        if (Build.VERSION.SDK_INT >= 33) missing.add(POST_NOTIFICATIONS)
+        if (mode == ListeningMode.ALWAYS && Build.VERSION.SDK_INT >= 33) missing.add(POST_NOTIFICATIONS)
         missing.removeAll { checkSelfPermission(it) == PERMISSION_GRANTED }
-        if (missing.isEmpty()) startForegroundService(Intent(this, ListeningService::class.java))
-        else requestPermissions(missing.toTypedArray(), 1)
+        when {
+            missing.isNotEmpty() -> requestPermissions(missing.toTypedArray(), 1)
+            mode == ListeningMode.HYBRID -> {
+                hybridArmed = true
+                startService(listener)
+            }
+            else -> startForegroundService(listener)
+        }
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
-        if (code == 2) {
-            val command = awaitingPermission
-            awaitingPermission = null
-            if (command != null && results.firstOrNull() == PERMISSION_GRANTED) launch(command)
-            else feedback.text = "Action annulée. Autorisation manquante."
-            return
-        }
+        if (code != 1) return
         if (results.isNotEmpty() && results.all { it == PERMISSION_GRANTED }) begin()
-        else feedback.text = "Autorise le micro et les notifications pour activer l’écoute. La saisie reste disponible."
+        else feedback.text = if (mode == ListeningMode.HYBRID) "Autorise le microphone pour l’écoute hybride."
+            else "Autorise le micro et les notifications pour l’écoute permanente."
     }
 
     private fun review() {
@@ -430,26 +470,10 @@ class MainActivity : Activity() {
 
     private fun launch(command: Command) {
         show(Page.HOME)
-        val permission = when (command) {
-            is Command.Torch -> CAMERA
-            is Command.Dial -> READ_CONTACTS
-            else -> null
-        }
-        if (permission != null && checkSelfPermission(permission) != PERMISSION_GRANTED) {
-            awaitingPermission = command
-            requestPermissions(arrayOf(permission), 2)
-            return
-        }
-        try {
-            perform(command) { feedback.text = it }
-        } catch (_: android.content.ActivityNotFoundException) {
-            feedback.text = "Aucune application compatible installée."
-        } catch (_: SecurityException) {
-            feedback.text = "Android a refusé cette action."
-        } catch (_: android.hardware.camera2.CameraAccessException) {
-            feedback.text = "Caméra déjà utilisée ou inaccessible."
-        } catch (_: IllegalArgumentException) {
-            feedback.text = "Fonction indisponible sur cet appareil."
-        }
+        execute(command)
+    }
+
+    override fun report(message: String) {
+        feedback.text = message
     }
 }
