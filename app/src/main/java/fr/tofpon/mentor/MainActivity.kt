@@ -15,7 +15,6 @@ import android.widget.*
 
 class MainActivity : Activity() {
     private companion object {
-        const val REQUEST_ASSISTANT = 42
         const val ASSISTANT_PATH = "Paramètres → Applications → Applications par défaut → Application d’assistance numérique → Mentor"
     }
     private lateinit var assistant: Button
@@ -137,7 +136,7 @@ class MainActivity : Activity() {
         column.addView(field, -1, -2)
         feedback = label("", 15f, mint)
         column.addView(button("Vérifier la commande") { review() }, -1, dp(50))
-        assistant = button("Assistant par défaut") { assistantOptions() }.apply {
+        assistant = button("Assistant par défaut") { openDefaults() }.apply {
             background = android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x4489edd8), panel(0xff202d48.toInt()), null)
             setTextColor(mint)
@@ -160,31 +159,6 @@ class MainActivity : Activity() {
 
     private fun isAssistant() = roles?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true
 
-    private fun assistantOptions(settingsOnly: Boolean = false) {
-        val held = isAssistant()
-        val canRequest = !settingsOnly && !held && roles?.isRoleAvailable(RoleManager.ROLE_ASSISTANT) == true
-        val message = when {
-            held -> "Mentor est déjà ton assistant par défaut."
-            canRequest -> "Choisis Mentor dans la fenêtre Android ou passe par les paramètres."
-            else -> "Mentor n’est pas défini comme assistant. Tu peux le choisir dans les paramètres."
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Assistant par défaut")
-            .setMessage("$message\n\n$ASSISTANT_PATH")
-            .setNegativeButton("Fermer", null)
-            .setNeutralButton("Paramètres") { _, _ -> openDefaults() }
-        if (canRequest) {
-            dialog.setPositiveButton("Choisir") { _, _ ->
-                // Android's role controller needs a caller to return the decision to.
-                if (!tryLaunch { startActivityForResult(roles!!.createRequestRoleIntent(
-                        RoleManager.ROLE_ASSISTANT), REQUEST_ASSISTANT) }) {
-                    assistantOptions(settingsOnly = true)
-                }
-            }
-        }
-        dialog.show()
-    }
-
     private fun tryLaunch(action: () -> Unit): Boolean = try {
         action()
         true
@@ -200,13 +174,6 @@ class MainActivity : Activity() {
         }
         AlertDialog.Builder(this).setTitle("Ouvre les paramètres du téléphone")
             .setMessage(ASSISTANT_PATH).setPositiveButton("Compris", null).show()
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_ASSISTANT && resultCode != RESULT_OK && !isAssistant()) {
-            assistantOptions(settingsOnly = true)
-        }
     }
 
     private fun receive(request: Intent) {

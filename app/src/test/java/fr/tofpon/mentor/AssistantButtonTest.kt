@@ -1,9 +1,6 @@
 package fr.tofpon.mentor
 
-import android.app.Activity
-import android.app.AlertDialog
 import android.app.role.RoleManager
-import android.content.DialogInterface
 import android.provider.Settings
 import android.view.View
 import android.widget.Button
@@ -14,38 +11,38 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], manifest = Config.NONE)
 class AssistantButtonTest {
-    private val activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+    private val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+    private val activity = controller.get()
     private val roles = shadowOf(activity.getSystemService(RoleManager::class.java)!!)
 
-    private fun open(): AlertDialog {
+    private fun assistantButton(): Button {
         val buttons = arrayListOf<View>()
         activity.window.decorView.findViewsWithText(buttons, "Assistant par défaut", View.FIND_VIEWS_WITH_TEXT)
-        assertTrue(buttons.filterIsInstance<Button>().single().performClick())
-        return ShadowAlertDialog.getLatestAlertDialog().also { assertTrue(it.isShowing) }
+        return buttons.filterIsInstance<Button>().single()
     }
 
-    @Test fun settingsWorkWithoutRoleDialog() {
-        open().getButton(DialogInterface.BUTTON_NEUTRAL).performClick()
-        shadowOf(android.os.Looper.getMainLooper()).idle()
-        assertEquals(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, shadowOf(activity).nextStartedActivity.action)
-    }
-
-    @Test fun cancelledSystemPickerOffersSettings() {
+    @Test fun directSettingsEvenWhenRolePickerAdvertised() {
         roles.addAvailableRole(RoleManager.ROLE_ASSISTANT)
-        open().getButton(DialogInterface.BUTTON_POSITIVE).performClick()
-        shadowOf(android.os.Looper.getMainLooper()).idle()
-        val request = shadowOf(activity).nextStartedActivityForResult
-        assertTrue(request.requestCode >= 0)
-        shadowOf(activity).receiveResult(request.intent, Activity.RESULT_CANCELED, null)
-        val fallback = ShadowAlertDialog.getLatestAlertDialog()
-        assertTrue(fallback.isShowing)
-        fallback.getButton(DialogInterface.BUTTON_NEUTRAL).performClick()
-        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertTrue(assistantButton().performClick())
         assertEquals(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, shadowOf(activity).nextStartedActivity.action)
+    }
+
+    @Test fun statusTracksSelectionAndRemovalOnReturn() {
+        val button = assistantButton()
+        assertEquals("Assistant par défaut", button.text.toString())
+        controller.pause()
+        roles.addHeldRole(RoleManager.ROLE_ASSISTANT)
+        controller.resume()
+        assertEquals("Assistant par défaut · Mentor", button.text.toString())
+        assertTrue(button.performClick())
+        assertEquals(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, shadowOf(activity).nextStartedActivity.action)
+        controller.pause()
+        roles.removeHeldRole(RoleManager.ROLE_ASSISTANT)
+        controller.resume()
+        assertEquals("Assistant par défaut", button.text.toString())
     }
 }
