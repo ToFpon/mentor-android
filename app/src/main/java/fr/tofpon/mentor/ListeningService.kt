@@ -160,6 +160,7 @@ class ListeningService : Service() {
         val until = SystemClock.elapsedRealtime() + 7000
         while (allowed() && SystemClock.elapsedRealtime() < until) {
             val count = mic.read(buffer, 0, buffer.size)
+            AudioLevel.update(buffer, count)
             check(count > 0)
             if (!decoder.acceptWaveForm(buffer, count)) continue
             val result = JSONObject(decoder.result)
@@ -178,6 +179,7 @@ class ListeningService : Service() {
             update("Commande à vérifier · Dis « $name »", text)
             return
         }
+        AudioLevel.clear()
         mic.stop()
         if (command == null) {
             update("Commande à vérifier", busy = true)
@@ -207,6 +209,7 @@ class ListeningService : Service() {
         }
         if (!allowed()) return
         if (answer != Answer.YES) {
+            AudioLevel.clear()
             mic.stop()
             val message = if (answer == Answer.NO) "Demande annulée." else "Vérifie la commande à l’écran."
             runCatching { voice.say(message, ::allowed) }
@@ -281,6 +284,7 @@ class ListeningService : Service() {
                                     update("Je t’écoute…")
                                 }
                                 val count = mic.read(buffer, 0, buffer.size)
+                                AudioLevel.update(buffer, count)
                                 check(count > 0)
                                 if (!allowed()) break
                                 val now = SystemClock.elapsedRealtime()
@@ -341,6 +345,7 @@ class ListeningService : Service() {
                         } finally {
                             history.clear()
                             Session.shortcutUntil = 0L
+                            AudioLevel.clear()
                             mic.release()
                             utterance.fill(0)
                             used = 0

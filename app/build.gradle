@@ -6,6 +6,7 @@ plugins {
 android {
     namespace 'fr.tofpon.mentor'
     compileSdk 35
+    testOptions.unitTests.includeAndroidResources = true
     defaultConfig {
         applicationId 'fr.tofpon.mentor'
         minSdk 31

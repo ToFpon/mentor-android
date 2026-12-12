@@ -1,0 +1,9 @@
+<resources>
+    <color name="launcher_bg">#1C0D3B</color>
+    <style name="MentorTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#C5A5FF</item>
+        <item name="android:windowBackground">#100D1C</item>
+        <item name="android:statusBarColor">#100D1C</item>
+        <item name="android:navigationBarColor">#100D1C</item>
+    </style>
+</resources>
