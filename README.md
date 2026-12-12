@@ -31,7 +31,7 @@ Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la 
 
 ## Choisir Mentor sur Pixel
 
-1. Dans Mentor, touche **Assistant par défaut**, sélectionne Mentor et confirme dans Android. Si la demande ne s’affiche pas, va dans **Paramètres → Applications → Applications par défaut → Application d’assistance numérique**.
+1. Dans Mentor, touche **Assistant par défaut**, puis **Choisir**. Sélectionne Mentor et confirme dans Android. Si le sélecteur ne s’ouvre pas ou se ferme, touche **Paramètres** dans la fenêtre de Mentor. Tu peux aussi aller dans **Paramètres → Applications → Applications par défaut → Application d’assistance numérique**.
 2. Dans **Paramètres → Système → Gestes → Appui prolongé sur le bouton Marche/Arrêt**, choisis l’assistant numérique. Les libellés dépendent de la version Android.
 3. Active l’écoute dans Mentor, puis teste l’appui long depuis une autre application, téléphone déverrouillé. Attends le bip et parle directement, sans mot d’activation. Si le micro est coupé, le raccourci ouvre Mentor et te laisse activer l’écoute.
 4. Pour revenir à Gemini, choisis de nouveau Google dans les paramètres d’assistance et désactive l’écoute de Mentor.

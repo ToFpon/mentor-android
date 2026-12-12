@@ -2,6 +2,7 @@ package fr.tofpon.mentor
 
 import android.Manifest.permission.*
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.provider.Settings
 import android.content.Intent
@@ -13,6 +14,11 @@ import android.view.*
 import android.widget.*
 
 class MainActivity : Activity() {
+    private companion object {
+        const val REQUEST_ASSISTANT = 42
+        const val ASSISTANT_PATH = "Paramètres → Applications → Applications par défaut → Application d’assistance numérique → Mentor"
+    }
+    private lateinit var assistant: Button
     private var awaitingPermission: Command? = null
     private var shortcut = false
     private var pendingToken: String? = null
@@ -131,21 +137,12 @@ class MainActivity : Activity() {
         column.addView(field, -1, -2)
         feedback = label("", 15f, mint)
         column.addView(button("Vérifier la commande") { review() }, -1, dp(50))
-        column.addView(button("Assistant par défaut") {
-            val roles = getSystemService(RoleManager::class.java)!!
-            val request = if (roles.isRoleAvailable(RoleManager.ROLE_ASSISTANT) &&
-                !roles.isRoleHeld(RoleManager.ROLE_ASSISTANT))
-                roles.createRequestRoleIntent(RoleManager.ROLE_ASSISTANT)
-            else Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)
-            try {
-                startActivity(request)
-            } catch (_: android.content.ActivityNotFoundException) {
-                startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
-            }
-        }.apply {
-            background = panel(ink)
+        assistant = button("Assistant par défaut") { assistantOptions() }.apply {
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x4489edd8), panel(0xff202d48.toInt()), null)
             setTextColor(mint)
-        }, -1, dp(52))
+        }
+        column.addView(assistant, -1, dp(52))
         label("Exemples · touche pour essayer", 14f)
         for (example in listOf("Alarme à sept heures et demie", "Minuteur de cinq minutes",
                 "Recherche recette de crêpes", "Rendez-vous dentiste demain à 14h",
@@ -156,6 +153,59 @@ class MainActivity : Activity() {
             sample.background = panel(ink)
             sample.setTextColor(mint)
             column.addView(sample, -1, dp(48))
+        }
+    }
+
+    private val roles by lazy { getSystemService(RoleManager::class.java) }
+
+    private fun isAssistant() = roles?.isRoleHeld(RoleManager.ROLE_ASSISTANT) == true
+
+    private fun assistantOptions(settingsOnly: Boolean = false) {
+        val held = isAssistant()
+        val canRequest = !settingsOnly && !held && roles?.isRoleAvailable(RoleManager.ROLE_ASSISTANT) == true
+        val message = when {
+            held -> "Mentor est déjà ton assistant par défaut."
+            canRequest -> "Choisis Mentor dans la fenêtre Android ou passe par les paramètres."
+            else -> "Mentor n’est pas défini comme assistant. Tu peux le choisir dans les paramètres."
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Assistant par défaut")
+            .setMessage("$message\n\n$ASSISTANT_PATH")
+            .setNegativeButton("Fermer", null)
+            .setNeutralButton("Paramètres") { _, _ -> openDefaults() }
+        if (canRequest) {
+            dialog.setPositiveButton("Choisir") { _, _ ->
+                // Android's role controller needs a caller to return the decision to.
+                if (!tryLaunch { startActivityForResult(roles!!.createRequestRoleIntent(
+                        RoleManager.ROLE_ASSISTANT), REQUEST_ASSISTANT) }) {
+                    assistantOptions(settingsOnly = true)
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun tryLaunch(action: () -> Unit): Boolean = try {
+        action()
+        true
+    } catch (_: android.content.ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    private fun openDefaults() {
+        for (action in listOf(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)) {
+            if (tryLaunch { startActivity(Intent(action)) }) return
+        }
+        AlertDialog.Builder(this).setTitle("Ouvre les paramètres du téléphone")
+            .setMessage(ASSISTANT_PATH).setPositiveButton("Compris", null).show()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_ASSISTANT && resultCode != RESULT_OK && !isAssistant()) {
+            assistantOptions(settingsOnly = true)
         }
     }
 
@@ -171,6 +221,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        assistant.text = if (isAssistant()) "Assistant par défaut · Mentor" else "Assistant par défaut"
         Session.launch = ::launch
         if (shortcut) {
             shortcut = false
