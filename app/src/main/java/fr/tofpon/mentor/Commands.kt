@@ -49,10 +49,16 @@ object Commands {
             val n = word.replace('-', ' ')
             if (value < 24) {
                 val unit = if (value == 1) "heure" else "heures"
+                // Give Vosk examples of both simple and compound minutes after the hour.
+                add("réveil à $n $unit trente")
+                add("réveil à $n $unit vingt cinq")
                 add("alarme à $n $unit et demie")
                 add("réveille moi à $n $unit et quart")
             }
             if (value in 1..59) add("minuteur de $n minutes")
+        }
+        for ((word, value) in numbers) {
+            if (value in 1..59 && value % 5 == 0) add("heures " + word.replace('-', ' '))
         }
         addAll(listOf("mets une alarme à", "lance un minuteur de", "minute", "demi", "[unk]"))
     }
@@ -97,7 +103,7 @@ object Commands {
         Regex("""(?:mets? |lance )?(?:un )?minuteur (?:de )?(.+) minutes?""").matchEntire(s)?.let {
             return number(it.groupValues[1])?.takeIf { n -> n in 1..1440 }?.let(Command::Timer)
         }
-        Regex("""(?:(?:mets? |crée )?(?:une )?alarme|réveille[- ]moi) à (.+)""").matchEntire(s)?.let {
+        Regex("""(?:(?:mets? |crée )?(?:une )?alarme|réveil(?:le)?|réveille[- ]moi) à (.+)""").matchEntire(s)?.let {
             return time(it.groupValues[1])?.let(Command::Alarm)
         }
         Regex("""(?:(?:ajoute|crée) (?:un )?)?rendez[- ]vous (.+?) (demain|aujourd'hui|aujourd’hui) à (.+)""")

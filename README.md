@@ -15,6 +15,7 @@ La synthèse utilise une voix française hors ligne installée dans le moteur An
 | Exemple | Résultat attendu |
 | --- | --- |
 | Mets une alarme à sept heures et demie | Horloge, prochaine occurrence de 7 h 30 |
+| Réveil à six heures quinze | Même alarme à 6 h 15, en une phrase avec « Lola » ou après le bip |
 | Minuteur de cinq minutes | Horloge, 300 secondes |
 | Recherche recette de crêpes | Navigateur, recherche DuckDuckGo |
 | Rendez-vous dentiste demain à quatorze heures | Fiche à enregistrer dans l’agenda, durée proposée d’une heure |

@@ -143,7 +143,7 @@ class MainActivity : Activity() {
         }
         column.addView(assistant, -1, dp(52))
         label("Exemples · touche pour essayer", 14f)
-        for (example in listOf("Alarme à sept heures et demie", "Minuteur de cinq minutes",
+        for (example in listOf("Alarme à sept heures et demie", "Réveil à six heures quinze", "Minuteur de cinq minutes",
                 "Recherche recette de crêpes", "Rendez-vous dentiste demain à 14h",
                 "Météo à Lyon demain", "Allume la lampe torche", "Éteins la lampe torche",
                 "Mets le volume à cinquante pour cent", "Ouvre Horloge", "Appelle Paul",

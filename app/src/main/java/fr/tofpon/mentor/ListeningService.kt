@@ -113,7 +113,7 @@ class ListeningService : Service() {
     // A constrained second pass may suggest a time, never execute it automatically.
     private fun suggest(model: Model, samples: ShortArray, length: Int, word: String? = null): String? {
         val prefixes = if (word == null) emptyList() else listOf(
-            "$word alarme à", "$word mets une alarme à", "$word allume la lampe torche",
+            "$word alarme à", "$word réveil à", "$word mets une alarme à", "$word allume la lampe torche",
             "$word éteins la lampe torche", "$word minuteur de", "$word mets un minuteur de"
         )
         val grammar = JSONArray(prefixes + Commands.clockGrammar).toString()

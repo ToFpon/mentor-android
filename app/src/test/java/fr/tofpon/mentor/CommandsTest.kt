@@ -12,6 +12,24 @@ class CommandsTest {
         }
     }
 
+    @Test fun reveilAlias() {
+        for ((text, expected) in mapOf(
+            "réveil à sept heures trente" to "07:30",
+            "réveille à six heures quinze" to "06:15",
+            "Réveil à 7h05" to "07:05",
+            "réveil à une heure" to "01:00",
+            "réveil à vingt et une heures vingt cinq" to "21:25"
+        )) {
+            assertEquals(text, LocalTime.parse(expected), (Commands.parse(text) as Command.Alarm).time)
+        }
+    }
+
+    @Test fun invalidReveil() {
+        for (text in listOf("réveil à", "réveil à 24h", "réveil à 7h60", "annule le réveil à 7h")) {
+            assertNull(text, Commands.parse(text))
+        }
+    }
+
     @Test fun timer() {
         assertEquals(25, (Commands.parse("lance un minuteur de vingt cinq minutes") as Command.Timer).minutes)
     }
