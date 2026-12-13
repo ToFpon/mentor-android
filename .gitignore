@@ -7,3 +7,7 @@ local.properties
 *.iml
 app/src/main/assets/model/
 .kotlin/
+
+# Clés de publication
+*.p12
+*.pfx

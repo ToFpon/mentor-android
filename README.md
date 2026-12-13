@@ -1,6 +1,6 @@
 # Mentor Android
 
-Prototype en français pour Pixel 8a et Android 12+ ARM64. Android transcrit toutes les commandes et les réponses sur l’appareil. Le modèle Vosk inclus sert à repérer le nom d’activation. Mentor ne demande pas l’accès Internet et n’enregistre pas les conversations. Une recherche transmet le texte au navigateur et à DuckDuckGo.
+Assistant vocal en français pour Pixel 8a et Android 12+ ARM64. Android transcrit toutes les commandes et les réponses sur l’appareil. Le modèle Vosk inclus sert à repérer le nom d’activation. Mentor ne demande pas l’accès Internet et n’enregistre pas les conversations. Une recherche transmet le texte au navigateur et à DuckDuckGo.
 
 ## Interface
 
@@ -12,7 +12,7 @@ Aperçus générés sous Android 15 simulé. Les rubans de l’orbe réagissent 
 
 ## Essayer sur le Pixel
 
-1. Dans [Actions → Android](https://github.com/ToFpon/mentor-android/actions/workflows/android.yml), ouvre une exécution réussie et télécharge l’archive de test `Mentor-debug-arm64` en étant connecté à GitHub. Décompresse-la, puis ouvre `app-debug.apk`. Les APK de débogage de différentes exécutions peuvent avoir des signatures différentes. Dans ce cas, désinstaller le précédent efface les préférences.
+1. Ouvre les [versions de Mentor Android](https://github.com/ToFpon/mentor-android/releases) et télécharge l’APK ARM64 signé lorsqu’il est proposé. Si une version de test est installée, note tes préférences et désinstalle-la d’abord. Sa signature est différente et sa désinstallation efface les réglages. Ouvre ensuite l’APK et suis les indications d’Android.
 2. Touche l’orbe ou **Parler à Mentor**. Autorise le micro, attends le bip et dis directement « Réveil à sept heures trente ». Avec Mentor comme assistant par défaut, tu peux aussi utiliser l’appui long depuis une autre application, téléphone déverrouillé.
 3. Avec **Actions rapides**, Mentor transmet le réveil à Horloge dès que la commande finale correspond à un réveil valide. Vérifie le résultat dans Horloge, car Android ne renvoie pas de preuve de création.
 4. Le bip simple indique que le micro écoute. Si Mentor demande confirmation, attends le double bip et réponds **oui** ou **confirme**. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
@@ -104,4 +104,6 @@ JDK 17, SDK Android 35, Bash, curl, sha256sum et unzip sous Linux. Définir ANDR
 
 Le script model.sh récupère [vosk-model-small-fr-0.22](https://alphacephei.com/vosk/models) et vérifie son SHA-256 avant extraction. [Vosk](https://github.com/alphacep/vosk-api) et le modèle français sont sous licence Apache 2.0. Code de Mentor sous [GPL v3](LICENSE).
 
-Sortie locale dans `app/build/outputs/apk/debug/app-debug.apk`. La CI conserve uniquement un artefact de débogage pendant sept jours. Aucune publication automatique.
+Sortie locale dans `app/build/outputs/apk/debug/app-debug.apk`. Le workflow [Actions → Android](https://github.com/ToFpon/mentor-android/actions/workflows/android.yml) conserve l’archive de test `Mentor-debug-arm64` pendant sept jours. Les signatures de débogage peuvent varier entre les exécutions. Aucune publication automatique.
+
+Pour vérifier et compiler la variante de publication, exécuter `./gradlew testReleaseUnitTest lintRelease assembleRelease`. L’APK obtenu dans `app/build/outputs/apk/release/app-release-unsigned.apk` doit être signé avec la clé de publication conservée hors du dépôt avant distribution.
