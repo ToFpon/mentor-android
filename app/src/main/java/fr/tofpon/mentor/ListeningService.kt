@@ -25,7 +25,44 @@ object Session {
 class ListeningService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var mode: ListeningMode
-    private val turn = SpeechTurn(this, ::allowed) { update(it, busy = true) }
+    private var live: WakePanel? = null
+
+    private fun openWakePanel(): WakePanel {
+        val panel = WakePanel()
+        main.post {
+            if (allowed()) {
+                clearHandoff()
+                live = panel
+                panel.open(this)
+            }
+        }
+        return panel
+    }
+
+    internal fun showPartial(text: String) {
+        live?.update(text)
+    }
+
+    private fun finishWakePanel(panel: WakePanel, result: TurnResult, name: String) {
+        main.post {
+            if (live === panel) live = null
+            if (!allowed()) {
+                panel.finish(TurnResult.Cancelled)
+                return@post
+            }
+            if (panel.finish(result)) {
+                update("Dis « $name »")
+            } else handleResult(result, name)
+        }
+    }
+
+    private fun handleResult(result: TurnResult, name: String) {
+        when (result) {
+            is TurnResult.Accepted, is TurnResult.Review -> deliver(result, name)
+            is TurnResult.Unavailable -> update(result.message)
+            TurnResult.Cancelled -> update("Demande annulée · Dis « $name »")
+        }
+    }
     private val notices by lazy { getSystemService(NotificationManager::class.java)!! }
     @Volatile private var active = false
     private val expire = Runnable { if (active) update("Délai écoulé · Nouvelle commande possible") }
@@ -99,6 +136,7 @@ class ListeningService : Service() {
         main.post {
             if (active) {
                 clearHandoff()
+                if (busy) live?.update(message)
                 Session.busy = busy
                 Session.status = message
                 Session.render?.invoke()
@@ -204,6 +242,8 @@ class ListeningService : Service() {
                     }
                     synchronized(Session.recorder) {
                         val mic = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, channel, format, size)
+                        var preview: WakePanel? = null
+                        val cue = WakeCue(word)
                         try {
                             if (!allowed()) return@synchronized
                             mic.startRecording()
@@ -216,13 +256,31 @@ class ListeningService : Service() {
                                 if (!allowed()) break
                                 AudioLevel.update(buffer, count)
                                 history.append(buffer, count)
-                                if (!wake.acceptWaveForm(buffer, count)) continue
+                                if (!wake.acceptWaveForm(buffer, count)) {
+                                    if (mode != ListeningMode.ALWAYS) continue
+                                    val partial = JSONObject(wake.partialResult).optString("partial").trim()
+                                    if (cue.partial(partial)) preview = openWakePanel()
+                                    if (cue.expired) {
+                                        preview?.let { finishWakePanel(it, TurnResult.Cancelled, name) }
+                                        preview = null
+                                        cue.reset()
+                                        wake.reset()
+                                        history.clear()
+                                    }
+                                    continue
+                                }
+                                cue.reset()
                                 val text = JSONObject(wake.result).optString("text").trim()
                                 val used = if (text.startsWith("$word [unk]")) {
                                     replay(model, word, history.snapshot(), utterance)
                                 } else 0
                                 history.clear()
-                                if ((text != word && used == 0) || !allowed()) continue
+                                if ((text != word && used == 0) || !allowed() || preview?.cancelled == true) {
+                                    preview?.let { finishWakePanel(it, TurnResult.Cancelled, name) }
+                                    preview = null
+                                    continue
+                                }
+                                if (mode == ListeningMode.ALWAYS && preview == null) preview = openWakePanel()
                                 // Hand the mic to Android, or replay only the PCM following the name.
                                 mic.stop()
                                 AudioLevel.clear()
@@ -230,16 +288,19 @@ class ListeningService : Service() {
                                 update("Dictée Android…", busy = true)
                                 val clip = if (used > 0) utterance.copyOf(used) else null
                                 utterance.fill(0)
+                                val panel = preview
+                                val turn = SpeechTurn(this, { allowed() && panel?.cancelled != true }) {
+                                    update(it, busy = true)
+                                }
                                 val result = try { turn.run(tone, clip) } finally { clip?.fill(0) }
                                 if (!allowed()) break
-                                when (result) {
-                                    is TurnResult.Accepted, is TurnResult.Review -> deliver(result, name)
-                                    is TurnResult.Unavailable -> update(result.message)
-                                    TurnResult.Cancelled -> update("Demande annulée · Dis « $name »")
-                                }
+                                if (panel != null) finishWakePanel(panel, result, name)
+                                else handleResult(result, name)
+                                preview = null
                                 mic.startRecording()
                             }
                         } finally {
+                            preview?.let { finishWakePanel(it, TurnResult.Cancelled, name) }
                             history.clear()
                             AudioLevel.clear()
                             mic.release()
@@ -255,6 +316,8 @@ class ListeningService : Service() {
 
     override fun onDestroy() {
         active = false
+        live?.finish(TurnResult.Cancelled)
+        live = null
         clearHandoff()
         Session.busy = false
         Session.running = false

@@ -271,7 +271,7 @@ class MainActivity : CommandActivity() {
             }
         }
         addView(backgroundPanel,-1,-2)
-        label("Facultatif en écoute permanente. Autorise Mentor à s’afficher par-dessus les applis pour ouvrir le panneau après une commande. Sinon, touche la notification.",15f)
+        label("Facultatif en écoute permanente. Autorise Mentor à s’afficher par-dessus les applis pour voir le panneau dès que le nom est reconnu. Sinon, touche la notification.",15f)
         gap(20)
         label("Agenda",19f,light)
         gap(8)

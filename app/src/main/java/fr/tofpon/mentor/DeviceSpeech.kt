@@ -104,7 +104,9 @@ internal class DeviceSpeech(
         onReady = null
     }
     override fun onPartialResults(partialResults: Bundle?) {
-        if (!closed && context !is ListeningService) partialResults?.dictation()?.let { message(it.text) }
+        if (closed) return
+        val text = partialResults?.dictation()?.text ?: return
+        if (context is ListeningService) context.showPartial(text) else message(text)
     }
     override fun onResults(results: Bundle?) = finish(results?.dictation())
     override fun onError(error: Int) {

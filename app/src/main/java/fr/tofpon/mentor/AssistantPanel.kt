@@ -15,6 +15,7 @@ import android.widget.*
 class AssistantPanel : CommandActivity() {
     private lateinit var status: TextView
     private lateinit var receipt: TextView
+    private var observing: WakePanel? = null
     private var pendingResult: TurnResult? = null
     private var submitted: Command? = null
     private var reported = false
@@ -40,7 +41,7 @@ class AssistantPanel : CommandActivity() {
             return
         }
         pendingResult = PanelRequest.take(intent)
-        if (intent.action != Intent.ACTION_ASSIST && pendingResult == null) {
+        if (intent.action != Intent.ACTION_ASSIST && intent.action != WakePanel.ACTION && pendingResult == null) {
             finish()
             return
         }
@@ -131,6 +132,21 @@ class AssistantPanel : CommandActivity() {
         if (reported) scheduleDismiss()
         if (!firstResume) return
         firstResume = false
+        if (intent.action == WakePanel.ACTION) {
+            val panel = WakePanel.claim(intent)
+            if (panel == null || !canListen()) { finish(); return }
+            // The service still owns the mic until it hands us the final result.
+            observing = panel
+            panel.attach({ status.text = it }) { result ->
+                observing = null
+                if (!resumed || isFinishing || !canListen()) finish()
+                else {
+                    Session.panelVisible = true
+                    display(result)
+                }
+            }
+            return
+        }
         pendingResult?.let { result ->
             pendingResult = null
             Session.panelVisible = true
@@ -258,7 +274,9 @@ class AssistantPanel : CommandActivity() {
     override fun onPause() {
         resumed = false
         if (isClock() && ::status.isInitialized) status.removeCallbacks(dismiss)
-        val recording = request != null
+        val recording = request != null || observing != null
+        observing?.cancel()
+        observing = null
         request?.cancel()
         request = null
         Session.panelVisible = false
