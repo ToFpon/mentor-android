@@ -123,8 +123,7 @@ class ListeningService : Service() {
                 Session.status = "Dis « $name »"
                 launch(command)
             } else if (mode == ListeningMode.ALWAYS) {
-                // A background service cannot reliably open another activity on Android.
-                // Only a tap on this one-shot notification can open the approved intent.
+                // The optional automatic launch and notification share one single-use token.
                 val token = java.util.UUID.randomUUID().toString()
                 Session.takeConfirmed = { supplied ->
                     if (supplied == token && allowed()) {
@@ -133,12 +132,18 @@ class ListeningService : Service() {
                         command
                     } else null
                 }
-                val open = Intent(this, MainActivity::class.java).putExtra("confirmed", token)
+                val open = if (command.quick) {
+                    PanelRequest.intent(this, token).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
+                } else Intent(this, MainActivity::class.java).putExtra("confirmed", token)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 handoff = PendingIntent.getActivity(this, 2, open,
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_CANCEL_CURRENT)
                 Session.status = "Commande prête · Touche la notification"
                 main.postDelayed(expire, 30000)
+                if (command.quick && android.provider.Settings.canDrawOverlays(this)) {
+                    // Android may still deny a background launch. Keep the notification until consumed.
+                    runCatching { startActivity(open) }
+                }
             }
             Session.render?.invoke()
             if (mode == ListeningMode.ALWAYS) notices.notify(1, notification(Session.status))

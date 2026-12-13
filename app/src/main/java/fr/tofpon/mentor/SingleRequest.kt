@@ -23,7 +23,7 @@ class SingleRequest(private val context: Context, private val status: (String) -
     private fun allowed() = !cancelled && Session.panelVisible && context.canListen()
     private val turn = SpeechTurn(::allowed, status)
 
-    fun run(): TurnResult {
+    internal fun run(dictation: Dictation? = null): TurnResult {
         if (!allowed()) return TurnResult.Cancelled
         val model = FrenchModel.get(context)
         val spoken = context.getSharedPreferences("prefs", Context.MODE_PRIVATE).getBoolean("spoken",true)
@@ -31,13 +31,13 @@ class SingleRequest(private val context: Context, private val status: (String) -
         return voice.use {
             synchronized(Session.recorder) {
                 if (!allowed()) return TurnResult.Cancelled
-                record(model, voice)
+                record(model, voice, dictation)
             }
         }
     }
 
     @SuppressLint("MissingPermission")
-    private fun record(model: Model, voice: LocalVoice?): TurnResult {
+    private fun record(model: Model, voice: LocalVoice?, dictation: Dictation?): TurnResult {
         val rate = 16000
         val buffer = ShortArray(1600)
         val utterance = ShortArray(rate * 10)
@@ -48,6 +48,9 @@ class SingleRequest(private val context: Context, private val status: (String) -
             val size = maxOf(12800, AudioRecord.getMinBufferSize(rate, channel, format))
             val mic = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, channel, format, size)
             try {
+                if (dictation != null) {
+                    return turn.confirm(model, mic, buffer, voice, tone, dictation.text, false)
+                }
                 var used = 0
                 val decoded = Recognizer(model, rate.toFloat()).use { speech ->
                     if (!allowed()) return TurnResult.Cancelled

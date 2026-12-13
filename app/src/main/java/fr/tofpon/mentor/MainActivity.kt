@@ -251,6 +251,17 @@ class MainActivity : CommandActivity() {
         }, -1, -2)
         label("Sans confirmation pour les recherches, réveils, minuteurs, la torche et les rendez-vous. En cas de doute, Mentor te demande de vérifier.", 15f)
         gap(24)
+        label("Dictée du panneau",19f,light)
+        addView(Switch(context).apply {
+            text = "Reconnaissance locale Android"
+            textSize = 16f
+            setTextColor(light)
+            minHeight = dp(52)
+            isChecked = prefs.getBoolean("nativeSpeech", false)
+            setOnCheckedChangeListener { _, value -> prefs.edit().putBoolean("nativeSpeech", value).apply() }
+        }, -1, -2)
+        label("Par appui long ou avec l’orbe. Si la dictée locale est indisponible, Mentor utilise Vosk. Le mot d’activation reste sur Vosk.",15f)
+        gap(20)
         label("Assistant Android",19f,light)
         gap(8)
         assistant = button("Assistant par défaut") { openDefaults() }.apply {
@@ -260,6 +271,14 @@ class MainActivity : CommandActivity() {
         addView(assistant,-1,-2)
         gap(8)
         label("Choisis Mentor dans les applications par défaut pour utiliser le raccourci de ton téléphone.",15f)
+        gap(20)
+        addView(button("Panneau en arrière-plan") {
+            if (!tryLaunch { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    android.net.Uri.parse("package:$packageName"))) }) {
+                sheet("Affichage par-dessus les applis", "Ouvre les accès spéciaux dans les paramètres Android.", listOf("Compris"), cancel = false) {}
+            }
+        },-1,-2)
+        label("Facultatif en écoute permanente. Autorise Mentor à s’afficher par-dessus les applis pour ouvrir le panneau après une action rapide. Sinon, touche la notification.",15f)
         gap(20)
         label("Agenda",19f,light)
         gap(8)
@@ -488,7 +507,7 @@ class MainActivity : CommandActivity() {
 
     private fun launch(command: Command) {
         show(Page.HOME)
-        execute(command)
+        if (command.quick) PanelRequest.open(this, command) else execute(command)
     }
 
     override fun report(message: String) {

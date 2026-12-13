@@ -43,14 +43,24 @@ class QuickActionTest {
         .create().get()
 
     @Test fun quickTimerSendsOnceAndExpandsPanel() {
-        val panel = panel()
-        repeat(2) { panel.submit(Command.Timer(5)) }
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup()
+        PanelRequest.open(home.get(), Command.Timer(5))
+        val intent = shadowOf(home.get()).nextStartedActivity
+        home.pause()
+        val controller = Robolectric.buildActivity(AssistantPanel::class.java, intent).setup()
+        val panel = controller.get()
+        val main = shadowOf(android.os.Looper.getMainLooper())
+        main.idle()
+        panel.submit(Command.Timer(5))
         val shadow = shadowOf(panel)
+        assertNull(shadow.nextStartedActivity)
+        main.idleFor(Duration.ofMillis(600))
         assertEquals(300, shadow.nextStartedActivity.getIntExtra(AlarmClock.EXTRA_LENGTH, 0))
         assertNull(shadow.nextStartedActivity)
         val views = arrayListOf<View>()
         panel.window.decorView.findViewsWithText(views,"Minuteur · 5 min",View.FIND_VIEWS_WITH_TEXT)
         assertEquals(View.VISIBLE, views.single().visibility)
+        controller.pause().destroy()
     }
 
     @Test fun calendarDenialOpensOnlyTheForm() {

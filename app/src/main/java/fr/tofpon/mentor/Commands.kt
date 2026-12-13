@@ -65,7 +65,7 @@ object Commands {
 
     private fun number(s: String) = s.toIntOrNull() ?: numbers[s.replace(' ', '-')]
     private fun time(value: String): LocalTime? {
-        val match = Regex("""(.+?) *(?:heures?|h|:) *(.*)""").matchEntire(value) ?: return null
+        val match = Regex("""(.+?) *(?:heures?|[hH]|:) *(.*)""").matchEntire(value) ?: return null
         val hour = number(match.groupValues[1]) ?: return null
         val minutes = when (val end = match.groupValues[2]) {
             "" -> 0
@@ -103,7 +103,7 @@ object Commands {
         Regex("""(?:mets? |lance )?(?:un )?(?:minuteur|timer) (?:de )?(.+) minutes?""").matchEntire(s)?.let {
             return number(it.groupValues[1])?.takeIf { n -> n in 1..1440 }?.let(Command::Timer)
         }
-        Regex("""(?:(?:mets? |crée )?(?:une )?alarme|réveil(?:le)?|réveille[- ]moi) à (.+)""").matchEntire(s)?.let {
+        Regex("""(?:(?:mets? |crée )?(?:une )?alarme|(?:mets? )?(?:un )?réveil(?:le)?|réveille[- ]moi) à (.+)""").matchEntire(s)?.let {
             return time(it.groupValues[1])?.let(Command::Alarm)
         }
         Regex("""(?:(?:ajoute|crée) (?:un )?)?rendez[- ]vous (.+?) (demain|aujourd'hui|aujourd’hui) à (.+)""")

@@ -15,16 +15,20 @@ import android.widget.*
 class AssistantPanel : CommandActivity() {
     private lateinit var status: TextView
     private lateinit var receipt: TextView
-    private var pendingSearch: Command.Search? = null
-    private val openSearch = Runnable {
-        val command = pendingSearch
-        pendingSearch = null
+    private var toSubmit: Command? = null
+    private var submitted: Command? = null
+    private var reported = false
+    private var pendingLaunch: Command? = null
+    private val openTarget = Runnable {
+        val command = pendingLaunch
+        pendingLaunch = null
         if (command != null && resumed && !isFinishing && canListen()) execute(command)
         else finish()
     }
     private lateinit var entry: EditText
     private lateinit var accept: Button
     private var request: SingleRequest? = null
+    private var device: DeviceSpeech? = null
     private var firstResume = true
     private var resumed = false
     private val dismiss = Runnable { if (!isFinishing) finish() }
@@ -32,7 +36,12 @@ class AssistantPanel : CommandActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent.action != Intent.ACTION_ASSIST || savedInstanceState != null || !canListen()) {
+        if (savedInstanceState != null || !canListen()) {
+            finish()
+            return
+        }
+        toSubmit = PanelRequest.take(intent)
+        if (intent.action != Intent.ACTION_ASSIST && toSubmit == null) {
             finish()
             return
         }
@@ -82,7 +91,8 @@ class AssistantPanel : CommandActivity() {
             background = rounded(0xff352451, 20)
             setPadding(dp(16),dp(20),dp(16),dp(20))
         }
-        sheet.addView(receipt,-1,-2)
+        // Keep the result above the orb, clear of the system toast at the bottom.
+        sheet.addView(receipt,1,LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(10) })
         entry = EditText(this).apply {
             visibility = View.GONE
             setTextColor(Color.WHITE)
@@ -110,11 +120,31 @@ class AssistantPanel : CommandActivity() {
         window.setLayout(minOf(resources.displayMetrics.widthPixels,dp(520)), -2)
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // A second assistant gesture can reuse a still-visible receipt.
+        if (intent.action == Intent.ACTION_ASSIST && submitted != null) {
+            finish()
+            startActivity(Intent(this, AssistantPanel::class.java).setAction(Intent.ACTION_ASSIST))
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         resumed = true
-        if (isFinishing || !firstResume) return
+        if (isFinishing) return
+        if (submitted != null) Session.panelVisible = true
+        if (reported) scheduleDismiss()
+        if (!firstResume) return
         firstResume = false
+        toSubmit?.let { command ->
+            toSubmit = null
+            Session.panelVisible = true
+            status.post {
+                if (resumed && !isFinishing && canListen()) submit(command) else finish()
+            }
+            return
+        }
         if (checkSelfPermission(RECORD_AUDIO) == PERMISSION_GRANTED) listen()
         else {
             requestPermissions(arrayOf(RECORD_AUDIO), 1)
@@ -132,12 +162,37 @@ class AssistantPanel : CommandActivity() {
     private fun listen() {
         if (!canListen() || !resumed) { finish(); return }
         Session.panelVisible = true
+        if (getSharedPreferences("prefs", MODE_PRIVATE).getBoolean("nativeSpeech", false)) {
+            status.text = "Préparation de la dictée Android…"
+            device = DeviceSpeech(applicationContext, { status.text = it }, { result ->
+                device = null
+                if (result == null || !resumed || isFinishing || !canListen()) finish()
+                else {
+                    val command = Commands.parse(result.text)
+                    if (command != null && command.quick && quickEnabled() && result.reliable) submit(command)
+                    else {
+                        status.text = "Dictée Android · ${result.text}"
+                        vosk(result)
+                    }
+                }
+            }, {
+                device = null
+                if (resumed && !isFinishing && canListen()) {
+                    status.text = "Dictée Android indisponible · Attends le bip de Vosk"
+                    vosk()
+                } else finish()
+            })
+            device?.start()
+        } else vosk()
+    }
+
+    private fun vosk(dictation: Dictation? = null) {
         val turn = SingleRequest(applicationContext) { message ->
             runOnUiThread { if (request != null) status.text = message }
         }
         request = turn
         Thread {
-            val result = runCatching { turn.run() }
+            val result = runCatching { turn.run(dictation) }
             runOnUiThread {
                 if (request !== turn || isFinishing || isDestroyed) return@runOnUiThread
                 request = null
@@ -161,7 +216,15 @@ class AssistantPanel : CommandActivity() {
         if (receipt.visibility == View.VISIBLE || isFinishing) return
         entry.visibility = View.GONE
         accept.visibility = View.GONE
-        receipt.text = command.label
+        submitted = command
+        val description = command.panelText()
+        receipt.text = android.text.SpannableString(description).apply {
+            val split = description.indexOf('\n')
+            if (split > 0) {
+                setSpan(android.text.style.RelativeSizeSpan(1.38f), 0, split, 0)
+                setSpan(android.text.style.ForegroundColorSpan(0xffcfb7ff.toInt()), split + 1, length, 0)
+            }
+        }
         receipt.visibility = View.VISIBLE
         if (receipt.isAttachedToWindow && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             receipt.measure(View.MeasureSpec.makeMeasureSpec((receipt.parent as View).width - dp(36),
@@ -179,28 +242,40 @@ class AssistantPanel : CommandActivity() {
             }
         }
         status.text = "En cours…"
-        if (command is Command.Search) {
-            status.text = "Ouverture du navigateur…"
-            pendingSearch = command
-            status.postDelayed(openSearch, 900)
+        val clock = command is Command.Alarm || command is Command.Timer
+        if (clock || command is Command.Search) {
+            status.text = if (clock) "Envoi à Horloge…" else "Ouverture du navigateur…"
+            pendingLaunch = command
+            status.postDelayed(openTarget, if (clock) 500L else 900L)
         } else execute(command)
     }
 
     override fun report(message: String) {
-        status.text = message.removeSuffix(" · ${receipt.text}")
+        val command = submitted
+        status.text = message.removeSuffix(" · ${command?.label}")
+        reported = true
+        if (resumed || !isClock()) scheduleDismiss()
+    }
+
+    private fun isClock() = submitted is Command.Alarm || submitted is Command.Timer
+
+    private fun scheduleDismiss() {
         status.removeCallbacks(dismiss)
-        status.postDelayed(dismiss, 3300)
+        status.postDelayed(dismiss, if (isClock()) 8000L else 3300L)
     }
 
     override fun onPause() {
         resumed = false
-        val recording = request != null
+        if (isClock() && ::status.isInitialized) status.removeCallbacks(dismiss)
+        val recording = request != null || device != null
+        device?.close()
+        device = null
         request?.cancel()
         request = null
         Session.panelVisible = false
-        if (recording || pendingSearch != null) {
-            status.removeCallbacks(openSearch)
-            pendingSearch = null
+        if (recording || pendingLaunch != null) {
+            status.removeCallbacks(openTarget)
+            pendingLaunch = null
             finish()
         }
         super.onPause()
@@ -209,7 +284,7 @@ class AssistantPanel : CommandActivity() {
     override fun onDestroy() {
         if (::status.isInitialized) {
             status.removeCallbacks(dismiss)
-            status.removeCallbacks(openSearch)
+            status.removeCallbacks(openTarget)
         }
         super.onDestroy()
     }
