@@ -7,12 +7,9 @@ import java.util.Locale
 enum class Answer { YES, NO, MANUAL }
 
 object Dialogue {
-    // Similar sounding alternatives help Vosk reject unrelated French speech.
-    const val grammar = """["oui","non","annule","confirme","bruit","pluie","lui","huit","puis","nuit","[unk]"]"""
-
-    fun decide(text: String, confidence: Double): Answer = when {
+    fun decide(text: String, confidence: Double?): Answer = when {
         text == "non" || text == "annule" -> Answer.NO
-        confidence in 0.90..1.0 && text in setOf("oui", "confirme") -> Answer.YES
+        text in setOf("oui", "confirme") && (confidence == null || confidence.toFloat() in 0.90f..1f) -> Answer.YES
         else -> Answer.MANUAL
     }
 

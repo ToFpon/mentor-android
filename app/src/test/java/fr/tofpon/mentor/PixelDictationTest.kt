@@ -1,0 +1,125 @@
+package fr.tofpon.mentor
+
+import android.Manifest.permission.RECORD_AUDIO
+import android.content.Intent
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Bundle
+import android.os.Looper
+import android.provider.AlarmClock
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import android.view.View
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSpeechRecognizer
+import java.time.Duration
+import java.util.concurrent.CompletableFuture
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class PixelDictationTest {
+    private val main = shadowOf(Looper.getMainLooper())
+    private val controller = Robolectric.buildActivity(AssistantPanel::class.java, Intent(Intent.ACTION_ASSIST))
+    private val panel = controller.get()
+    private val shadow = shadowOf(panel)
+    private val prefs = panel.getSharedPreferences("prefs", 0)
+
+    private fun waitFor(condition: () -> Boolean) {
+        repeat(1000) {
+            main.idle()
+            if (condition()) return
+            Thread.sleep(5)
+        }
+        fail("No callback from dictation")
+    }
+
+    private fun results(text: String, score: Float? = null) = Bundle().apply {
+        putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf(text))
+        if (score != null) putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES, floatArrayOf(score))
+    }
+
+    private fun recognizer(): ShadowSpeechRecognizer {
+        waitFor { ShadowSpeechRecognizer.getLatestSpeechRecognizer() != null }
+        return shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+    }
+
+    private fun dictate(text: String, score: Float? = null, quick: Boolean = true) {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        shadowOf(panel.application).grantPermissions(RECORD_AUDIO)
+        prefs.edit().putBoolean("nativeSpeech", false).putBoolean("quick", quick)
+            .putBoolean("spoken", false).apply()
+        controller.setup()
+        val speech = recognizer()
+        speech.triggerOnReadyForSpeech(Bundle())
+        speech.triggerOnPartialResults(results("Réveil à 3h", 1f))
+        main.idleFor(Duration.ofSeconds(1))
+        assertNull(shadow.nextStartedActivity)
+        speech.triggerOnResults(results(text, score))
+        waitFor {
+            val views = arrayListOf<View>()
+            panel.window.decorView.findViewsWithText(views, if (quick) "Envoi à Horloge" else "Commande à vérifier",
+                View.FIND_VIEWS_WITH_TEXT)
+            views.isNotEmpty()
+        }
+        main.idleFor(Duration.ofMillis(600))
+        controller.pause().destroy()
+    }
+
+    @Test fun missingScoreDoesNotPromptOrUsePartialTime() {
+        dictate("Réveil à 07:30.")
+        val clock = shadow.nextStartedActivity
+        assertEquals(7, clock.getIntExtra(AlarmClock.EXTRA_HOUR,-1))
+        assertEquals(30, clock.getIntExtra(AlarmClock.EXTRA_MINUTES,-1))
+        assertNull(shadow.nextStartedActivity)
+    }
+
+    @Test fun lowScoreStillRunsSimpleTimer() {
+        dictate("Minuteur de 5 minutes", 0.1f)
+        assertEquals(300, shadow.nextStartedActivity.getIntExtra(AlarmClock.EXTRA_LENGTH,-1))
+    }
+
+    @Test fun quickDisabledRequiresReview() {
+        dictate("Réveil à 07:30", 1f, quick = false)
+        assertNull(shadow.nextStartedActivity)
+    }
+
+    @Test fun unsupportedWakeClipRetriesWithLocalMicrophone() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+        val result = CompletableFuture.supplyAsync {
+            SpeechTurn(panel, { true }, {}).run(tone, ShortArray(1600))
+        }
+        val replay = recognizer()
+        val previous = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
+        replay.triggerOnError(SpeechRecognizer.ERROR_NO_MATCH)
+        waitFor { ShadowSpeechRecognizer.getLatestSpeechRecognizer() !== previous }
+        val live = recognizer()
+        assertFalse(live.lastRecognizerIntent.hasExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE))
+        live.triggerOnResults(results("Minuteur de 2 minutes"))
+        waitFor { result.isDone }
+        assertEquals(2, ((result.get() as TurnResult.Accepted).command as Command.Timer).minutes)
+        tone.release()
+    }
+
+    @Test fun wakeClipUsesAndroidAudioInputAndSameQuickPolicy() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+        val result = CompletableFuture.supplyAsync {
+            SpeechTurn(panel, { true }, {}).run(tone, ShortArray(1600))
+        }
+        val speech = recognizer()
+        val intent = speech.lastRecognizerIntent
+        assertTrue(intent.hasExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE))
+        assertEquals(16000, intent.getIntExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE,0))
+        speech.triggerOnResults(results("Allume la torche", -1f))
+        waitFor { result.isDone }
+        assertTrue(((result.get() as TurnResult.Accepted).command as Command.Torch).on)
+        tone.release()
+    }
+}

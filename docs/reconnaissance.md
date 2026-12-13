@@ -2,14 +2,14 @@
 
 ## Choix pour Mentor
 
-Conserver Vosk pour « Lola », « Mentor » et « Athéna ». Le panneau permet maintenant de comparer Vosk au [service de reconnaissance locale Android](https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)). Il permet de tester une autre dictée sans embarquer un second modèle. Vérifier la disponibilité du service et du français installé, puis faire un essai en mode avion. Revenir à Vosk si le service est absent. Éviter la reconnaissance Android générique qui peut transmettre le son à un serveur. Ce service n’est pas conçu pour l’écoute continue.
+Le [service de reconnaissance locale Android](https://developer.android.com/reference/android/speech/SpeechRecognizer#createOnDeviceSpeechRecognizer(android.content.Context)) assure la dictée des commandes et des confirmations dans tous les modes. Vosk détecte les noms « Lola », « Mentor » et « Athéna ». Pour les commandes prononcées en une phrase, Mentor utilise [EXTRA_AUDIO_SOURCE](https://developer.android.com/reference/android/speech/RecognizerIntent#EXTRA_AUDIO_SOURCE) sur Android 13 et plus. Le service doit accepter une source PCM externe. La dictée directe après le bip reste disponible.
 
 [Whisper.cpp](https://github.com/ggml-org/whisper.cpp) fournit un exemple Android et accepte des modèles multilingues quantifiés. Un prototype ARM64 pourrait traiter les mêmes échantillons mono à 16 kHz que Vosk après le déclenchement. Prévoir une intégration native, le chargement du modèle à la demande et une normalisation du français écrit (chiffres, « 7h30 », ponctuation). Garder un seul propriétaire du micro. Les scores de Whisper ne sont pas directement comparables aux scores Vosk. Pendant les essais, afficher les propositions sans exécuter les commandes.
 
 | Solution | Stockage du modèle | Intérêt et limites |
 | --- | --- | --- |
-| [Vosk français 0.22 small](https://alphacephei.com/vosk/models) | Environ 41 Mo en téléchargement | Déjà intégré, écoute en continu, vocabulaire de secours pour les heures |
-| Android sur l’appareil | Dépend du service et des langues installées | Prioritaire pour une dictée ponctuelle sur Pixel, disponibilité à vérifier |
+| [Vosk français 0.22 small](https://alphacephei.com/vosk/models) | Environ 41 Mo en téléchargement | Détection du nom en écoute hybride et permanente |
+| Android sur l’appareil | Dépend du service et des langues installées | Dictée locale de toutes les demandes |
 | [Whisper Base Q5_1](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-base-q5_1.bin) | 59,7 Mo | Facile à stocker, erreurs sur les durées dans cet essai |
 | [Whisper Small Q5_1](https://huggingface.co/ggerganov/whisper.cpp/blob/main/ggml-small-q5_1.bin) | 190,1 Mo | À comparer sur les noms et recherches, mesurer la latence et la mémoire |
 | [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) | Dépend du format | Français pris en charge, modèle de 600 millions de paramètres, intégration mobile plus lourde à évaluer |
@@ -35,7 +35,7 @@ Cette comparaison porte sur la transcription brute, sans mot d’activation. Les
 | rendez-vous kiné demain à huit heures trente | rendez-vous kiné demain à huit heures trente | Rendez-vous qu'il est demain à 8h30. | Rendez-vous qui n'est demain à 8h30. |
 | ouvre Firefox | ouvre firefox | Ouvre FIFA X | Ouvre FIFA X |
 
-Vosk retrouve 11 phrases sur 12 à la casse près. Sur les onze demandes relevant des actions rapides, cinq seulement dépassent le seuil de 0,85 sur chaque mot. Ce choix prudent laisse donc des confirmations même pour certaines transcriptions correctes. Whisper Small a conservé les horaires mais a déformé « kiné », « dentiste » et « Firefox ». Whisper Base a changé cinq minutes en trois. Ces observations ne suffisent pas à classer les moteurs pour une voix réelle.
+Vosk retrouve 11 phrases sur 12 à la casse près. Avec l’ancien réglage Vosk, sur les onze demandes relevant des actions rapides, cinq seulement dépassent le seuil de 0,85 sur chaque mot. Ce choix prudent laisse donc des confirmations même pour certaines transcriptions correctes. Whisper Small a conservé les horaires mais a déformé « kiné », « dentiste » et « Firefox ». Whisper Base a changé cinq minutes en trois. Ces observations ne suffisent pas à classer les moteurs pour une voix réelle.
 
 ## Essai à mener sur le Pixel
 

@@ -74,13 +74,13 @@ class PanelRequestTest {
         val result = Bundle().apply {
             putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("Mets un réveil à 7 h 30."))
         }
-        assertFalse(result.dictation()!!.reliable)
+        assertNull(result.dictation()!!.confidence)
         result.putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES,floatArrayOf(0.94f))
         val input = result.dictation()!!
-        assertTrue(input.reliable)
+        assertEquals(0.94, input.confidence!!, 0.001)
         assertEquals(LocalTime.of(7,30), (Commands.parse(input.text) as Command.Alarm).time)
         result.putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES,floatArrayOf(-1f))
-        assertFalse(result.dictation()!!.reliable)
+        assertNull(result.dictation()!!.confidence)
     }
 
     private fun waitFor(condition: () -> Boolean) {
@@ -92,7 +92,7 @@ class PanelRequestTest {
         fail("No callback from the local recognizer")
     }
 
-    @Test fun deviceUnavailableReturnsToVosk() {
+    @Test fun deviceUnavailableReportsFailure() {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(false)
         var fallback = false

@@ -249,18 +249,10 @@ class MainActivity : CommandActivity() {
             isChecked = prefs.getBoolean("quick", true)
             setOnCheckedChangeListener { _, value -> prefs.edit().putBoolean("quick", value).apply() }
         }, -1, -2)
-        label("Sans confirmation pour les recherches, réveils, minuteurs, la torche et les rendez-vous. En cas de doute, Mentor te demande de vérifier.", 15f)
+        label("Sans confirmation pour les recherches, réveils, minuteurs, la torche et les rendez-vous.", 15f)
         gap(24)
-        label("Dictée du panneau",19f,light)
-        addView(Switch(context).apply {
-            text = "Reconnaissance locale Android"
-            textSize = 16f
-            setTextColor(light)
-            minHeight = dp(52)
-            isChecked = prefs.getBoolean("nativeSpeech", false)
-            setOnCheckedChangeListener { _, value -> prefs.edit().putBoolean("nativeSpeech", value).apply() }
-        }, -1, -2)
-        label("Par appui long ou avec l’orbe. Si la dictée locale est indisponible, Mentor utilise Vosk. Le mot d’activation reste sur Vosk.",15f)
+        label("Dictée locale Android",19f,light)
+        label("Le téléphone transcrit les commandes et les réponses en français. Vosk détecte le mot d’activation.",15f)
         gap(20)
         label("Assistant Android",19f,light)
         gap(8)
@@ -435,7 +427,7 @@ class MainActivity : CommandActivity() {
         hint.text = when {
             selectedMode == ListeningMode.DEMAND -> "À la demande · Touche l’orbe pour parler"
             !Session.running -> "${selectedMode.title} · Mot d’activation · $name"
-            Session.busy -> "Confirmation vocale"
+            Session.busy -> "Commande en cours"
             else -> "L’écoute se coupe au verrouillage"
         }
         preferencesHint.text = when {
@@ -490,7 +482,7 @@ class MainActivity : CommandActivity() {
 
     private fun review() {
         if (Session.busy) {
-            feedback.text = "Termine la confirmation vocale ou arrête l’écoute."
+            feedback.text = "Termine la commande vocale ou arrête l’écoute."
             return
         }
         val command = Commands.parse(field.text.toString())

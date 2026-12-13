@@ -28,7 +28,6 @@ class AssistantPanel : CommandActivity() {
     private lateinit var entry: EditText
     private lateinit var accept: Button
     private var request: SingleRequest? = null
-    private var device: DeviceSpeech? = null
     private var firstResume = true
     private var resumed = false
     private val dismiss = Runnable { if (!isFinishing) finish() }
@@ -162,37 +161,13 @@ class AssistantPanel : CommandActivity() {
     private fun listen() {
         if (!canListen() || !resumed) { finish(); return }
         Session.panelVisible = true
-        if (getSharedPreferences("prefs", MODE_PRIVATE).getBoolean("nativeSpeech", false)) {
-            status.text = "Préparation de la dictée Android…"
-            device = DeviceSpeech(applicationContext, { status.text = it }, { result ->
-                device = null
-                if (result == null || !resumed || isFinishing || !canListen()) finish()
-                else {
-                    val command = Commands.parse(result.text)
-                    if (command != null && command.quick && quickEnabled() && result.reliable) submit(command)
-                    else {
-                        status.text = "Dictée Android · ${result.text}"
-                        vosk(result)
-                    }
-                }
-            }, {
-                device = null
-                if (resumed && !isFinishing && canListen()) {
-                    status.text = "Dictée Android indisponible · Attends le bip de Vosk"
-                    vosk()
-                } else finish()
-            })
-            device?.start()
-        } else vosk()
-    }
-
-    private fun vosk(dictation: Dictation? = null) {
+        status.text = "Préparation de la dictée Android…"
         val turn = SingleRequest(applicationContext) { message ->
             runOnUiThread { if (request != null) status.text = message }
         }
         request = turn
         Thread {
-            val result = runCatching { turn.run(dictation) }
+            val result = runCatching { turn.run() }
             runOnUiThread {
                 if (request !== turn || isFinishing || isDestroyed) return@runOnUiThread
                 request = null
@@ -205,6 +180,7 @@ class AssistantPanel : CommandActivity() {
                         entry.visibility = View.VISIBLE
                         accept.visibility = View.VISIBLE
                     }
+                    is TurnResult.Unavailable -> report(outcome.message)
                     TurnResult.Cancelled -> finish()
                     null -> report("Écoute indisponible. Réessaie dans Mentor.")
                 }
@@ -267,9 +243,7 @@ class AssistantPanel : CommandActivity() {
     override fun onPause() {
         resumed = false
         if (isClock() && ::status.isInitialized) status.removeCallbacks(dismiss)
-        val recording = request != null || device != null
-        device?.close()
-        device = null
+        val recording = request != null
         request?.cancel()
         request = null
         Session.panelVisible = false

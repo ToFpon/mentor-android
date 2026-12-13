@@ -4,7 +4,6 @@ import android.content.Intent
 import android.provider.AlarmClock
 import android.provider.CalendarContract.Events
 import android.view.View
-import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -25,18 +24,6 @@ class QuickActionTest {
         for (text in listOf("appelle Paul", "ouvre Firefox", "volume à 50%", "météo", "guide-moi vers Paris")) {
             assertFalse(text, Commands.parse(text)!!.quick)
         }
-    }
-
-    @Test fun everyWordMustMatchAndHaveConfidence() {
-        val result = JSONObject("""{"text":"cherche paris","result":[{"word":"cherche","conf":1},{"word":"paris","conf":0.95}]}""")
-        assertTrue(result.reliableFor("cherche paris"))
-        assertFalse(result.reliableFor("cherche lyon"))
-        val word = result.getJSONArray("result").getJSONObject(1)
-        word.put("conf", 0.84)
-        assertFalse(result.reliableFor("cherche paris"))
-        word.remove("conf")
-        assertFalse(result.reliableFor("cherche paris"))
-        assertFalse(JSONObject().reliableFor(""))
     }
 
     private fun panel() = Robolectric.buildActivity(AssistantPanel::class.java, Intent(Intent.ACTION_ASSIST))

@@ -1,6 +1,6 @@
 # Mentor Android
 
-Prototype en français pour Pixel 8a et Android 12+ ARM64. Vosk reconnaît la voix sur le téléphone par défaut. La dictée Android locale est disponible en option. Le modèle est inclus dans l’APK. Mentor ne demande pas l’accès Internet et n’enregistre pas les conversations. Une recherche transmet le texte au navigateur et à DuckDuckGo.
+Prototype en français pour Pixel 8a et Android 12+ ARM64. Android transcrit toutes les commandes et les réponses sur l’appareil. Le modèle Vosk inclus sert à repérer le nom d’activation. Mentor ne demande pas l’accès Internet et n’enregistre pas les conversations. Une recherche transmet le texte au navigateur et à DuckDuckGo.
 
 ## Interface
 
@@ -14,8 +14,8 @@ Aperçus générés sous Android 15 simulé. Les rubans de l’orbe réagissent 
 
 1. Dans [Actions → Android](https://github.com/ToFpon/mentor-android/actions/workflows/android.yml), ouvre une exécution réussie et télécharge l’archive de test `Mentor-debug-arm64` en étant connecté à GitHub. Décompresse-la, puis ouvre `app-debug.apk`. Les APK de débogage de différentes exécutions peuvent avoir des signatures différentes. Dans ce cas, désinstaller le précédent efface les préférences.
 2. Touche l’orbe ou **Parler à Mentor**. Autorise le micro, attends le bip et dis directement « Réveil à sept heures trente ». Avec Mentor comme assistant par défaut, tu peux aussi utiliser l’appui long depuis une autre application, téléphone déverrouillé.
-3. Avec **Actions rapides**, Mentor transmet le réveil à Horloge si la dictée est suffisamment sûre. Vérifie le résultat dans Horloge, car Android ne renvoie pas de preuve de création.
-4. Si Mentor demande confirmation, attends le bip et réponds **oui** ou **confirme** dans les sept secondes. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
+3. Avec **Actions rapides**, Mentor transmet le réveil à Horloge dès que la commande finale correspond à un réveil valide. Vérifie le résultat dans Horloge, car Android ne renvoie pas de preuve de création.
+4. Si Mentor demande confirmation, attends le bip et réponds **oui** ou **confirme**. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
 
 ## Actions rapides
 
@@ -26,13 +26,13 @@ Le [panneau de résultat](docs/resultat.png) grandit vers le haut et affiche la 
 - **Lampe torche** utilise l’autorisation caméra au premier usage.
 - **Rendez-vous** demande l’accès en lecture et écriture à l’agenda au premier usage. Mentor lit les noms et comptes des agendas visibles et accessibles en écriture pour proposer une destination, sans consulter les événements. S’il y a plusieurs agendas, choisis celui à retenir. Pour modifier ce choix, ouvre **Préférences → Oublier l’agenda choisi**. En cas de refus ou d’absence d’agenda accessible, Mentor ouvre une fiche à enregistrer manuellement. Un événement enregistré peut être synchronisé par le compte choisi.
 
-Avec Vosk, chaque mot doit atteindre 0,85 de confiance Vosk en dictée libre. Ce seuil expérimental ne garantit pas une transcription correcte. Les suggestions du vocabulaire de secours et les autres commandes demandent confirmation. Au clavier ou après correction, la flèche ou **Envoyer** lance directement une action rapide. Désactive **Actions rapides** pour retrouver la confirmation systématique.
+Avec **Actions rapides**, une commande finale reconnue dans ces cinq catégories est exécutée même si Android renvoie un score faible ou aucun score. Une erreur de dictée peut donc lancer une action involontaire. Les résultats provisoires ne déclenchent rien. Désactive **Actions rapides** pour rétablir les confirmations. Les appels, les itinéraires, le volume, la météo et l’ouverture d’applications restent soumis à confirmation.
 
-## Tester la dictée du Pixel
+## Dictée locale du Pixel
 
-Active **Préférences → Dictée du panneau → Reconnaissance locale Android** puis utilise l’orbe ou l’appui long. Attends « Je t’écoute · Android ». Les mots provisoires peuvent changer en cours de dictée. Seule la transcription finale peut déclencher une action. Le service Android peut produire un texte différent de celui de Gboard. Si le score de la première proposition manque ou reste sous 0,85, Mentor te demande de confirmer.
+Le service français sur l’appareil est utilisé systématiquement, même si l’ancienne option était désactivée. Au bouton ou avec l’orbe, attends « Je t’écoute · Android ». Après le nom seul, attends le bip. Dans les deux cas, la dictée du Pixel prend le micro. Lorsqu’une confirmation est nécessaire, le Pixel transcrit aussi la réponse.
 
-Mentor utilise uniquement le service Android sur l’appareil en français. Si le moteur ne démarre pas ou signale une erreur technique, attends le bip de Vosk pour redire ta demande. La détection du nom, les commandes lancées par « Lola » et la confirmation vocale restent sur Vosk. Teste le mode avion pour vérifier la disponibilité du français sur ton téléphone.
+Pour une commande en une phrase comme « Lola, minuteur de cinq minutes », Mentor transmet au moteur local uniquement l’extrait audio qui suit le nom. Cette fonction nécessite Android 13 ou plus récent et dépend du service de dictée installé. Si l’extrait ne produit aucune transcription, répète la commande après le bip. Si la dictée locale est indisponible, vérifie que le français est installé ou utilise le clavier. Mentor ne bascule pas vers un service en ligne.
 
 Voir aussi [l’étude sur la reconnaissance locale](docs/reconnaissance.md).
 
@@ -46,7 +46,7 @@ La roue dentée ouvre les **Préférences**. Le mode choisi est mémorisé. Chan
 | Hybride | Mot d’activation dans Mentor, raccourci ailleurs | Actif seulement dans Mentor après activation |
 | Permanente | Mot d’activation même dans une autre application, ou raccourci | Actif après activation tant que le téléphone est déverrouillé |
 
-**À la demande** ouvre un [panneau en bas de l’écran](docs/panneau.png) sans permission de superposition. Donne ta commande sans mot d’activation dans les dix secondes. En cas de silence, de fermeture ou de verrouillage, Mentor abandonne la capture. Si une vérification manuelle est requise, le micro est libéré et le texte reste modifiable dans le panneau. Le témoin Android peut rester visible quelques secondes après la fin de la capture.
+**À la demande** ouvre un [panneau en bas de l’écran](docs/panneau.png) sans permission de superposition. Donne ta commande sans mot d’activation après le bip. En cas de silence, de fermeture ou de verrouillage, Mentor abandonne la capture. Si une vérification manuelle est requise, le micro est libéré et le texte reste modifiable dans le panneau. Le témoin Android peut rester visible quelques secondes après la fin de la capture.
 
 **Hybride et Permanente** permettent de choisir Mentor, Lola ou Athéna. Reviens à l’accueil puis touche **Activer l’écoute**. Essaie « Lola, mets un minuteur de cinq minutes » ou dis le nom seul et attends le bip avant ta commande. En hybride, quitter Mentor coupe le micro et revenir dans la même session réactive l’écoute. En permanente, autorise aussi les notifications. Pour une commande donnée au mot d’activation en arrière-plan, touche la notification dans les 30 secondes pour lancer l’action. Le raccourci est à usage unique. Pour une action rapide, il ouvre le panneau directement.
 
@@ -68,7 +68,7 @@ La synthèse utilise une voix française hors ligne installée dans le moteur An
 | Appelle Paul | Recherche locale avec autorisation Contacts, choix si nécessaire puis composeur. Tu passes toi-même l’appel |
 | Itinéraire vers Nantes | Destination transmise à Google Maps dans l’application ou le navigateur |
 
-Pour les commandes en une phrase, une mémoire tampon de dix secondes maximum permet de réécouter la partie après le nom. Aucun fichier audio n’est créé. Si la dictée échoue, Mentor tente une autre lecture avec un vocabulaire limité, notamment pour les alarmes et les minuteurs. Vérifie les chiffres avant de confirmer.
+Pour les commandes en une phrase, une mémoire tampon de dix secondes maximum permet de réécouter la partie après le nom. Aucun fichier audio n’est créé.
 
 Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la date, l’heure et le titre dans l’agenda. Les alarmes ne prennent pas encore de date. Vérifie le résultat dans Horloge.
 
@@ -83,7 +83,7 @@ Cette intégration utilise le rôle Android d’assistant et ACTION_ASSIST. « H
 
 ## Vérifications sur appareil
 
-- À la demande, vérifier que le micro reste coupé au repos et après fermeture du panneau. Tester le bouton, l’orbe, le raccourci, dix secondes de silence et une commande confirmée.
+- À la demande, vérifier que le micro reste coupé au repos et après fermeture du panneau. Tester le bouton, l’orbe, le raccourci, le silence et une commande confirmée.
 - En hybride, activer l’écoute puis ouvrir une autre application. Vérifier la disparition du témoin et la reprise au retour.
 - En permanente, ouvrir une autre application et tester chacun des trois noms séparément. Essayer aussi une conversation sans le nom.
 - Verrouiller le téléphone et vérifier que le micro est libéré dans le tableau de bord de confidentialité. Rallumer sans déverrouiller, puis déverrouiller et réessayer. Vérifier également la pause pendant un appel.

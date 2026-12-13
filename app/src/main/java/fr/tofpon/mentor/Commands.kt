@@ -44,25 +44,6 @@ object Commands {
         put("cent", 100)
     }
 
-    val clockGrammar = buildList {
-        for ((word, value) in numbers) {
-            val n = word.replace('-', ' ')
-            if (value < 24) {
-                val unit = if (value == 1) "heure" else "heures"
-                // Give Vosk examples of both simple and compound minutes after the hour.
-                add("réveil à $n $unit trente")
-                add("réveil à $n $unit vingt cinq")
-                add("alarme à $n $unit et demie")
-                add("réveille moi à $n $unit et quart")
-            }
-            if (value in 1..59) add("minuteur de $n minutes")
-        }
-        for ((word, value) in numbers) {
-            if (value in 1..59 && value % 5 == 0) add("heures " + word.replace('-', ' '))
-        }
-        addAll(listOf("mets une alarme à", "lance un minuteur de", "minute", "demi", "[unk]"))
-    }
-
     private fun number(s: String) = s.toIntOrNull() ?: numbers[s.replace(' ', '-')]
     private fun time(value: String): LocalTime? {
         val match = Regex("""(.+?) *(?:heures?|[hH]|:) *(.*)""").matchEntire(value) ?: return null

@@ -26,7 +26,7 @@ object Session {
 class ListeningService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var mode: ListeningMode
-    private val turn = SpeechTurn(::allowed) { update(it, busy = true) }
+    private val turn = SpeechTurn(this, ::allowed) { update(it, busy = true) }
     private val notices by lazy { getSystemService(NotificationManager::class.java)!! }
     @Volatile private var active = false
     private val expire = Runnable { if (active) update("Délai écoulé · Nouvelle commande possible") }
@@ -78,13 +78,11 @@ class ListeningService : Service() {
         active = true
         Session.running = true
         update("Préparation du modèle français…")
-        val spoken = getSharedPreferences("prefs", MODE_PRIVATE).getBoolean("spoken", true)
         Thread {
             try {
                 val model = FrenchModel.get(this)
                 if (!active) return@Thread
-                val voice = if (spoken) LocalVoice(this) else null
-                voice.use { listen(model, name, it) }
+                listen(model, name)
             } catch (e: Exception) {
                 main.post {
                     if (active) {
@@ -169,114 +167,67 @@ class ListeningService : Service() {
     }
 
     @SuppressLint("MissingPermission")
-    private fun listen(model: Model, name: String, voice: LocalVoice?) {
+    private fun listen(model: Model, name: String) {
         val word = name.lowercase()
         val rate = 16000
         val buffer = ShortArray(1600)
         val history = RecentAudio(rate * 10)
         val utterance = ShortArray(rate * 10)
-        var used = 0
         val channel = AudioFormat.CHANNEL_IN_MONO
         val format = AudioFormat.ENCODING_PCM_16BIT
         val size = maxOf(64000, AudioRecord.getMinBufferSize(rate, channel, format))
         val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
         try {
             Recognizer(model, rate.toFloat(), """["$word", "[unk]"]""").use { wake ->
-                Recognizer(model, rate.toFloat()).use { speech ->
-                    speech.setWords(true)
-                    while (active) {
-                        if (!allowed()) {
-                            update("Micro en pause")
-                            while (active && !allowed()) Thread.sleep(300)
-                            continue
-                        }
-                        synchronized(Session.recorder) {
-                            val mic = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, channel, format, size)
-                            try {
-                                if (!allowed()) return@synchronized
-                                mic.startRecording()
-                                check(mic.recordingState == AudioRecord.RECORDSTATE_RECORDING)
-                                wake.reset()
-                                var deadline = 0L
-                                var combined = false
-                                update("Dis « $name »")
-                                while (allowed()) {
-                                    val count = mic.read(buffer, 0, buffer.size)
-                                    AudioLevel.update(buffer, count)
-                                    check(count > 0)
-                                    if (!allowed()) break
-                                    val now = SystemClock.elapsedRealtime()
-                                    if (deadline != 0L && (now >= deadline || used + count > utterance.size)) {
-                                        history.clear()
-                                        combined = false
-                                        deadline = 0
-                                        utterance.fill(0)
-                                        used = 0
-                                        wake.reset()
-                                        update("Délai écoulé · Dis « $name »")
-                                        continue
-                                    }
-                                    if (deadline != 0L) {
-                                        val copied = minOf(count, utterance.size - used)
-                                        buffer.copyInto(utterance, used, 0, copied)
-                                        used += copied
-                                    }
-                                    if (deadline == 0L || combined) history.append(buffer, count)
-                                    val engine = if (deadline == 0L) wake else speech
-                                    if (!engine.acceptWaveForm(buffer, count)) continue
-                                    val decoded = JSONObject(engine.result)
-                                    val text = decoded.optString("text").trim()
-                                    if (deadline == 0L) {
-                                        combined = text.startsWith("$word [unk]")
-                                        used = if (combined) replay(model, word, history.snapshot(), utterance) else 0
-                                        if (used == 0) history.clear()
-                                        if ((text != word && used == 0) || !allowed()) continue
-                                        speech.reset()
-                                        deadline = now + 10000
-                                        update("Je t’écoute…")
-                                        if (used == 0) {
-                                            tone.startTone(ToneGenerator.TONE_PROP_BEEP, 100)
-                                            continue
-                                        }
-                                        // Continue with live audio until the unrestricted decoder finds
-                                        // the end of the command, not the end of the wake grammar.
-                                        if (!speech.acceptWaveForm(utterance, used)) continue
-                                    }
-                                    val spoken = if (engine === wake) JSONObject(speech.result) else decoded
-                                    val transcript = spoken.optString("text").trim()
-                                    if (transcript.isNotBlank() || used >= rate) {
-                                        deadline = 0
-                                        wake.reset()
-                                        val alternative = if (Commands.parse(transcript) != null) null else {
-                                            val named = if (combined) history.snapshot().let { clip ->
-                                                try { turn.suggest(model, clip, clip.size, word) } finally { clip.fill(0) }
-                                            } else null
-                                            named ?: turn.suggest(model, utterance, used)
-                                        }
-                                        history.clear()
-                                        combined = false
-                                        utterance.fill(0)
-                                        used = 0
-                                        if (!allowed()) break
-                                        val textHeard = alternative ?: transcript
-                                        val result = turn.confirm(model, mic, buffer, voice, tone, textHeard,
-                                            quickEnabled() && alternative == null && spoken.reliableFor(transcript))
-                                        if (!allowed()) break
-                                        when (result) {
-                                            is TurnResult.Accepted -> confirmed(result.command, name)
-                                            is TurnResult.Review -> update(result.message, result.text)
-                                            TurnResult.Cancelled -> update("Demande annulée · Dis « $name »")
-                                        }
-                                        mic.startRecording()
-                                    }
-                                }
-                            } finally {
+                while (active) {
+                    if (!allowed()) {
+                        update("Micro en pause")
+                        while (active && !allowed()) Thread.sleep(300)
+                        continue
+                    }
+                    synchronized(Session.recorder) {
+                        val mic = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, channel, format, size)
+                        try {
+                            if (!allowed()) return@synchronized
+                            mic.startRecording()
+                            check(mic.recordingState == AudioRecord.RECORDSTATE_RECORDING)
+                            wake.reset()
+                            update("Dis « $name »")
+                            while (allowed()) {
+                                val count = mic.read(buffer, 0, buffer.size)
+                                check(count > 0)
+                                if (!allowed()) break
+                                AudioLevel.update(buffer, count)
+                                history.append(buffer, count)
+                                if (!wake.acceptWaveForm(buffer, count)) continue
+                                val text = JSONObject(wake.result).optString("text").trim()
+                                val used = if (text.startsWith("$word [unk]")) {
+                                    replay(model, word, history.snapshot(), utterance)
+                                } else 0
                                 history.clear()
+                                if ((text != word && used == 0) || !allowed()) continue
+                                // Hand the mic to Android, or replay only the PCM following the name.
+                                mic.stop()
                                 AudioLevel.clear()
-                                mic.release()
+                                wake.reset()
+                                update("Dictée Android…", busy = true)
+                                val clip = if (used > 0) utterance.copyOf(used) else null
                                 utterance.fill(0)
-                                used = 0
+                                val result = try { turn.run(tone, clip) } finally { clip?.fill(0) }
+                                if (!allowed()) break
+                                when (result) {
+                                    is TurnResult.Accepted -> confirmed(result.command, name)
+                                    is TurnResult.Review -> update(result.message, result.text)
+                                    is TurnResult.Unavailable -> update(result.message)
+                                    TurnResult.Cancelled -> update("Demande annulée · Dis « $name »")
+                                }
+                                mic.startRecording()
                             }
+                        } finally {
+                            history.clear()
+                            AudioLevel.clear()
+                            mic.release()
+                            utterance.fill(0)
                         }
                     }
                 }

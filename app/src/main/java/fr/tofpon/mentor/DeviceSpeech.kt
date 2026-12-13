@@ -2,81 +2,94 @@ package fr.tofpon.mentor
 
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
+import android.media.AudioFormat
+import android.os.*
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.CompletableFuture
 
-internal data class Dictation(val text: String, val reliable: Boolean)
+internal data class Dictation(val text: String, val confidence: Double? = null)
 
 internal fun Bundle.dictation(): Dictation? {
     val raw = getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return null
     val text = raw.replace(Regex("[\\u00a0\\u202f]"), " ").trim().trimEnd('.', '!', '?').trim()
     if (text.isEmpty()) return null
     val score = getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)?.firstOrNull()
-    return Dictation(text, score != null && score in 0.85f..1f)
+    return Dictation(text, score?.takeIf { it in 0f..1f }?.toDouble())
 }
 
-/** A single direct dictation. Never use the network-capable generic recognizer. */
+/** One on-device session. All recognizer calls and callbacks run on the main thread. */
 internal class DeviceSpeech(
     private val context: Context,
     private val message: (String) -> Unit,
     private val complete: (Dictation?) -> Unit,
-    private val fallback: () -> Unit
+    private val unavailable: () -> Unit
 ) : RecognitionListener {
-    private val handler = Handler(Looper.getMainLooper())
     private var engine: SpeechRecognizer? = null
     private var closed = false
-    private var ready = false
-    private val guard = object : Runnable {
-        override fun run() {
-            if (closed) return
-            if (!context.canListen()) finish(null) else handler.postDelayed(this, 200)
-        }
-    }
-    private val timeout = Runnable { if (ready) finish(null) else unavailable() }
+    private var input: ParcelFileDescriptor? = null
+    private var output: ParcelFileDescriptor? = null
+    private var onReady: (() -> Unit)? = null
 
-    fun start() {
-        // Wait for the wake-word recorder to release the microphone, off the UI thread.
-        handler.postDelayed(timeout, 5000)
-        handler.post(guard)
-        Thread {
-            synchronized(Session.recorder) {
-                handler.post {
-                    if (closed) return@post
-                    if (!context.canListen()) return@post finish(null)
-                    runCatching {
-                        check(SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
-                        val local = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
-                        engine = local
-                        local.setRecognitionListener(this)
-                        local.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
-                            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                        })
-                    }.onFailure { unavailable() }
-                }
+    fun start(samples: ShortArray? = null, ready: () -> Unit = {}) {
+        if (closed) return
+        if (!context.canListen()) return finish(null)
+        runCatching {
+            check(SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
+            val local = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            engine = local
+            local.setRecognitionListener(this)
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR")
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             }
-        }.start()
+            if (samples != null) {
+                check(Build.VERSION.SDK_INT >= 33)
+                val pipe = ParcelFileDescriptor.createPipe()
+                input = pipe[0]
+                output = pipe[1]
+                intent.putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, pipe[0])
+                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, 1)
+                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING, AudioFormat.ENCODING_PCM_16BIT)
+                    .putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, 16000)
+            } else onReady = ready
+            local.startListening(intent)
+            val sink = output
+            if (samples != null && sink != null) {
+                val pcm = ByteBuffer.allocate(samples.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+                pcm.asShortBuffer().put(samples)
+                Thread {
+                    try {
+                        ParcelFileDescriptor.AutoCloseOutputStream(sink).use { it.write(pcm.array()) }
+                    } catch (_: java.io.IOException) {
+                        // Cancellation or a service without audio input support closes the pipe.
+                    } finally {
+                        pcm.array().fill(0)
+                    }
+                }.start()
+            }
+        }.onFailure { fail() }
     }
 
     fun close() {
         if (closed) return
         closed = true
-        handler.removeCallbacksAndMessages(null)
         runCatching { engine?.cancel() }
         runCatching { engine?.destroy() }
+        runCatching { input?.close() }
+        runCatching { output?.close() }
         engine = null
     }
 
-    private fun unavailable() {
+    private fun fail() {
         if (closed) return
         close()
-        fallback()
+        unavailable()
     }
 
     private fun finish(result: Dictation?) {
@@ -87,21 +100,17 @@ internal class DeviceSpeech(
 
     override fun onReadyForSpeech(params: Bundle?) {
         if (closed) return
-        ready = true
-        handler.removeCallbacks(timeout)
-        handler.postDelayed(timeout, 12000)
-        message("Je t’écoute · Android")
+        onReady?.invoke()
+        onReady = null
     }
-
     override fun onPartialResults(partialResults: Bundle?) {
-        if (!closed) partialResults?.dictation()?.let { message(it.text) }
+        if (!closed && context !is ListeningService) partialResults?.dictation()?.let { message(it.text) }
     }
-
     override fun onResults(results: Bundle?) = finish(results?.dictation())
     override fun onError(error: Int) {
         when (error) {
             SpeechRecognizer.ERROR_SPEECH_TIMEOUT, SpeechRecognizer.ERROR_NO_MATCH -> finish(null)
-            else -> unavailable()
+            else -> fail()
         }
     }
     override fun onEndOfSpeech() { if (!closed) message("Je vérifie la dictée…") }
@@ -109,4 +118,28 @@ internal class DeviceSpeech(
     override fun onBufferReceived(buffer: ByteArray?) {}
     override fun onRmsChanged(rmsdB: Float) {}
     override fun onEvent(eventType: Int, params: Bundle?) {}
+}
+
+/** Called only by the worker holding Session.recorder, with its AudioRecord stopped. */
+internal fun Context.listenLocally(allowed: () -> Boolean, status: (String) -> Unit,
+                                   samples: ShortArray?, timeoutMs: Long = 12000, ready: () -> Unit): Dictation? {
+    val main = Handler(Looper.getMainLooper())
+    val result = CompletableFuture<Dictation?>()
+    val session = DeviceSpeech(this, status, { result.complete(it) },
+        { result.completeExceptionally(IllegalStateException("Dictée locale indisponible")) })
+    main.post {
+        if (!result.isDone && allowed()) {
+            session.start(samples) { if (!result.isDone && allowed()) ready() }
+        } else result.complete(null)
+    }
+    val deadline = SystemClock.elapsedRealtime() + if (samples == null) timeoutMs else 6000
+    try {
+        while (allowed() && SystemClock.elapsedRealtime() < deadline) {
+            if (result.isDone) return result.get()
+            Thread.sleep(50)
+        }
+        return null
+    } finally {
+        if (result.complete(null)) main.post { session.close() }
+    }
 }

@@ -13,6 +13,13 @@ class DialogueTest {
         }
     }
 
+    @Test fun absentScoreStillRequiresExplicitAnswer() {
+        assertEquals(Answer.YES, Dialogue.decide("oui", null))
+        assertEquals(Answer.MANUAL, Dialogue.decide("", null))
+        assertEquals(Answer.MANUAL, Dialogue.decide("oui non", null))
+        assertEquals(Answer.NO, Dialogue.decide("annule", null))
+    }
+
     @Test fun refusalCancels() {
         for (word in listOf("non", "annule")) assertEquals(Answer.NO, Dialogue.decide(word, .8))
     }
