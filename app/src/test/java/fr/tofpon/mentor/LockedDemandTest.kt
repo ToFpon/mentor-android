@@ -1,0 +1,106 @@
+package fr.tofpon.mentor
+
+import android.Manifest.permission.RECORD_AUDIO
+import android.app.KeyguardManager
+import android.content.Intent
+import android.os.Bundle
+import android.os.Looper
+import android.speech.SpeechRecognizer
+import org.robolectric.shadows.ShadowSpeechRecognizer
+import android.provider.AlarmClock
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class LockedDemandTest {
+    private val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+    private val prefs = home.getSharedPreferences("prefs", 0)
+    private val assist = Intent(Intent.ACTION_ASSIST).setClass(home, AssistantPanel::class.java)
+
+    init {
+        shadowOf(home.application).grantPermissions(RECORD_AUDIO)
+        shadowOf(home.getSystemService(KeyguardManager::class.java)!!).setKeyguardLocked(true)
+        prefs.edit().putBoolean("lockDemand", true).commit()
+    }
+
+    @Test fun optingInDoesNotEnableBackgroundListening() {
+        assertFalse(home.canListen())
+        assertTrue(home.canListen(true))
+        for (mode in listOf(ListeningMode.ALWAYS, ListeningMode.HYBRID)) {
+            prefs.edit().putString("mode", mode.name).commit()
+            assertFalse(home.canListen(true))
+            assertTrue(Robolectric.buildActivity(AssistantPanel::class.java, assist).create().get().isFinishing)
+        }
+    }
+
+    @Test fun externalAssistWaitsForTapAndRefusesPrivateActions() {
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, assist).setup().get()
+        assertFalse(panel.isFinishing)
+        assertFalse(Session.panelVisible)
+        panel.submit(Command.Search("confidentiel"))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertNull(shadowOf(panel).nextStartedActivity)
+        assertFalse(Command.Dial("Jean").lockSafe)
+        assertFalse(Command.App("Messages").lockSafe)
+        assertTrue(Command.Torch(true).lockSafe)
+    }
+
+    @Test fun privateTileStartsOneLocalDictationOverKeyguard() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val controller = Robolectric.buildActivity(TilePanel::class.java,
+            Intent(home, TilePanel::class.java).setAction(Intent.ACTION_ASSIST)).setup()
+        val main = shadowOf(Looper.getMainLooper())
+        fun waitUntil(condition: () -> Boolean) {
+            repeat(500) {
+                main.idle()
+                if (condition()) return
+                Thread.sleep(5)
+            }
+            fail("Dictée ou lancement absent")
+        }
+        try {
+            waitUntil { ShadowSpeechRecognizer.getLatestSpeechRecognizer() != null }
+            val speech = shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+            speech.triggerOnReadyForSpeech(Bundle())
+            speech.triggerOnResults(Bundle().apply {
+                putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("réveil à 7h30"))
+            })
+            val panel = shadowOf(controller.get())
+            waitUntil {
+                main.idleFor(Duration.ofMillis(100))
+                panel.peekNextStartedActivity() != null
+            }
+            val alarm = panel.nextStartedActivity
+            assertEquals(AlarmClock.ACTION_SET_ALARM, alarm.action)
+            assertEquals(7, alarm.getIntExtra(AlarmClock.EXTRA_HOUR, -1))
+            assertEquals(30, alarm.getIntExtra(AlarmClock.EXTRA_MINUTES, -1))
+            assertNull(panel.nextStartedActivity)
+        } finally {
+            controller.pause().destroy()
+        }
+    }
+
+    @Test fun timerIsSentToClockWhileLocked() {
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, assist).setup().get()
+        panel.submit(Command.Timer(3))
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
+        val intent = shadowOf(panel).nextStartedActivity
+        assertEquals(AlarmClock.ACTION_SET_TIMER, intent.action)
+        assertEquals(180, intent.getIntExtra(AlarmClock.EXTRA_LENGTH, -1))
+    }
+
+    @Test fun disablingDuringDelayCancelsClock() {
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, assist).setup().get()
+        panel.submit(Command.Timer(3))
+        prefs.edit().putBoolean("lockDemand", false).commit()
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(600))
+        assertNull(shadowOf(panel).nextStartedActivity)
+    }
+}

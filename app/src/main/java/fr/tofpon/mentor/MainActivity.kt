@@ -219,6 +219,29 @@ class MainActivity : CommandActivity() {
             label(option.description, 14f).setPadding(dp(34),0,0,dp(8))
         }
         gap(14)
+        addView(Switch(context).apply {
+            text = "À la demande sur écran verrouillé"
+            setTextColor(light)
+            minHeight = dp(48)
+            isChecked = prefs.getBoolean("lockDemand", false)
+            setOnCheckedChangeListener { _, enabled -> prefs.edit().putBoolean("lockDemand", enabled).apply() }
+        }, -1, -2)
+        label("En mode À la demande, toute personne peut régler un réveil, lancer un minuteur ou utiliser la torche. Ajoute la tuile Mentor aux réglages rapides.", 14f)
+        if (Build.VERSION.SDK_INT >= 33) {
+            gap(8)
+            addView(button("Ajouter la tuile Mentor") {
+                getSystemService(android.app.StatusBarManager::class.java)?.requestAddTileService(
+                    android.content.ComponentName(this@MainActivity, DemandTile::class.java),
+                    "Mentor", android.graphics.drawable.Icon.createWithResource(this@MainActivity, R.drawable.ic_mic),
+                    mainExecutor
+                ) { result ->
+                    if (result != android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED &&
+                        result != android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED)
+                        Toast.makeText(this@MainActivity, "Ajoute Mentor depuis le crayon des réglages rapides.", Toast.LENGTH_LONG).show()
+                }
+            }, -1, -2)
+        }
+        gap(14)
         label("Mot d’activation", 19f, light)
         gap(8)
         val row = LinearLayout(context)

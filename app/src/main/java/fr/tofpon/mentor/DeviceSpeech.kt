@@ -26,7 +26,8 @@ internal class DeviceSpeech(
     private val context: Context,
     private val message: (String) -> Unit,
     private val complete: (Dictation?) -> Unit,
-    private val unavailable: () -> Unit
+    private val unavailable: () -> Unit,
+    private val allowed: () -> Boolean = { context.canListen() }
 ) : RecognitionListener {
     private var engine: SpeechRecognizer? = null
     private var closed = false
@@ -36,7 +37,7 @@ internal class DeviceSpeech(
 
     fun start(samples: ShortArray? = null, ready: () -> Unit = {}) {
         if (closed) return
-        if (!context.canListen()) return finish(null)
+        if (!allowed()) return finish(null)
         runCatching {
             check(SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
             val local = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
@@ -128,7 +129,7 @@ internal fun Context.listenLocally(allowed: () -> Boolean, status: (String) -> U
     val main = Handler(Looper.getMainLooper())
     val result = CompletableFuture<Dictation?>()
     val session = DeviceSpeech(this, status, { result.complete(it) },
-        { result.completeExceptionally(IllegalStateException("Dictée locale indisponible")) })
+        { result.completeExceptionally(IllegalStateException("Dictée locale indisponible")) }, allowed)
     main.post {
         if (!result.isDone && allowed()) {
             session.start(samples) { if (!result.isDone && allowed()) ready() }

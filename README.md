@@ -48,6 +48,14 @@ La roue dentée ouvre les **Préférences**. Le mode choisi est mémorisé. Chan
 | Hybride | Mot d’activation dans Mentor, raccourci ailleurs | Actif seulement dans Mentor après activation |
 | Permanente | Mot d’activation même dans une autre application, ou raccourci | Actif après activation tant que le téléphone est déverrouillé |
 
+### Sur l’écran verrouillé du Pixel
+
+1. Déverrouille le téléphone, teste la dictée une fois et autorise le microphone. Pour la torche, accorde aussi la permission caméra en essayant la commande.
+2. Dans **Préférences**, sélectionne **À la demande**, active **À la demande sur écran verrouillé** (désactivé par défaut), puis **Ajouter la tuile Mentor**. On peut aussi l’ajouter avec le crayon des réglages rapides.
+3. Réveille l’écran sans déverrouiller, déroule les réglages rapides, touche **Mentor** et attends le bip. Essaie « réveil à 7 h 30 ». Si Android transmet le geste d’assistance depuis l’écran verrouillé, confirme le démarrage du micro en touchant **Parler à Mentor**.
+
+Toute personne ayant accès au téléphone peut alors demander une alarme, un minuteur ou la torche. Les autres demandes nécessitent de déverrouiller puis de répéter. Aucune commande privée n’est mise en attente. Le réglage des actions rapides reste respecté. Aucune écoute permanente sur écran verrouillé. Éteindre l’écran ou quitter le panneau annule la capture. Android peut imposer le déverrouillage pour ouvrir un panneau ou transmettre la demande à Horloge. Vérifie le résultat dans Horloge.
+
 **À la demande** ouvre un [panneau en bas de l’écran](docs/panneau.png) sans permission de superposition. Donne ta commande sans mot d’activation après le bip. En cas de silence, de fermeture ou de verrouillage, Mentor abandonne la capture. Si une vérification manuelle est requise, le micro est libéré et le texte reste modifiable dans le panneau. Le témoin Android peut rester visible quelques secondes après la fin de la capture.
 
 **Hybride et Permanente** permettent de choisir Mentor, Lola ou Athéna. Reviens à l’accueil puis touche **Activer l’écoute**. Essaie « Lola, mets un minuteur de cinq minutes » ou dis le nom seul et attends le bip avant ta commande. En hybride, quitter Mentor coupe le micro et revenir dans la même session réactive l’écoute. En permanente, autorise aussi les notifications. En mode permanent, le panneau s’ouvre dès que le nom est reconnu de façon stable. Il affiche la dictée au fil des résultats fournis par Android, puis l’action ou la demande de confirmation dans la même fenêtre. Fermer le panneau pendant la dictée annule la demande.

@@ -37,6 +37,12 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
+        <activity android:name=".TilePanel" android:exported="false"
+            android:theme="@style/AssistantSheet" android:taskAffinity="" android:excludeFromRecents="true"/>
+        <service android:name=".DemandTile" android:label="Mentor" android:icon="@drawable/ic_mic"
+            android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
+        </service>
         <service android:name=".ListeningService" android:foregroundServiceType="microphone" android:exported="false"/>
     </application>
 </manifest>

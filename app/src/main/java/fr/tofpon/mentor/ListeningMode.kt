@@ -20,9 +20,16 @@ enum class ListeningMode(val title: String, val description: String) {
     }
 }
 
-internal fun Context.canListen(): Boolean {
-    val lock = getSystemService(KeyguardManager::class.java)!!
+internal fun Context.locked(): Boolean {
+    val guard = getSystemService(KeyguardManager::class.java)!!
+    return guard.isKeyguardLocked || guard.isDeviceLocked
+}
+
+internal fun Context.lockDemandEnabled() = ListeningMode.read(this) == ListeningMode.DEMAND &&
+    getSharedPreferences("prefs", Context.MODE_PRIVATE).getBoolean("lockDemand", false)
+
+internal fun Context.canListen(lockedTurn: Boolean = false): Boolean {
     return getSystemService(PowerManager::class.java)!!.isInteractive &&
-        !lock.isKeyguardLocked && !lock.isDeviceLocked &&
+        (if (lockedTurn) lockDemandEnabled() else !locked()) &&
         getSystemService(AudioManager::class.java)!!.mode == AudioManager.MODE_NORMAL
 }

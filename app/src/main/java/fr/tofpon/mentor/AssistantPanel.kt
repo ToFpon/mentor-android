@@ -12,7 +12,10 @@ import android.view.WindowManager
 import android.widget.*
 
 /** A transient Android assistant activity. Never requests the draw-over-other-apps permission. */
-class AssistantPanel : CommandActivity() {
+open class AssistantPanel : CommandActivity() {
+    private var lockedTurn = false
+    private fun permitted() = canListen(lockedTurn)
+    private fun permitted(command: Command) = permitted() && (!lockedTurn || command.lockSafe)
     private lateinit var status: TextView
     private lateinit var receipt: TextView
     private var observing: WakePanel? = null
@@ -23,7 +26,7 @@ class AssistantPanel : CommandActivity() {
     private val openTarget = Runnable {
         val command = pendingLaunch
         pendingLaunch = null
-        if (command != null && resumed && !isFinishing && canListen()) execute(command)
+        if (command != null && resumed && !isFinishing && permitted(command)) execute(command)
         else finish()
     }
     private lateinit var entry: EditText
@@ -36,10 +39,12 @@ class AssistantPanel : CommandActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState != null || !canListen()) {
+        lockedTurn = locked() && intent.action == Intent.ACTION_ASSIST && lockDemandEnabled()
+        if (savedInstanceState != null || !permitted()) {
             finish()
             return
         }
+        if (lockedTurn) setShowWhenLocked(true)
         pendingResult = PanelRequest.take(intent)
         if (intent.action != Intent.ACTION_ASSIST && intent.action != WakePanel.ACTION && pendingResult == null) {
             finish()
@@ -155,7 +160,21 @@ class AssistantPanel : CommandActivity() {
             }
             return
         }
-        if (checkSelfPermission(RECORD_AUDIO) == PERMISSION_GRANTED) listen()
+        if (lockedTurn && checkSelfPermission(RECORD_AUDIO) != PERMISSION_GRANTED) {
+            report("Autorise d’abord le micro dans Mentor, téléphone déverrouillé.")
+        } else if (lockedTurn && this !is TilePanel) {
+            // ACTION_ASSIST is exported. Require a real tap before using the microphone over keyguard.
+            status.text = "Écran verrouillé · Réveil, minuteur ou torche"
+            accept.text = "Parler à Mentor"
+            accept.filterTouchesWhenObscured = true
+            accept.visibility = View.VISIBLE
+            accept.setOnClickListener {
+                status.removeCallbacks(dismiss)
+                accept.visibility = View.GONE
+                listen()
+            }
+            status.postDelayed(dismiss, 12000)
+        } else if (checkSelfPermission(RECORD_AUDIO) == PERMISSION_GRANTED) listen()
         else {
             requestPermissions(arrayOf(RECORD_AUDIO), 1)
         }
@@ -170,10 +189,10 @@ class AssistantPanel : CommandActivity() {
     }
 
     private fun listen() {
-        if (!canListen() || !resumed) { finish(); return }
+        if (!permitted() || !resumed) { finish(); return }
         Session.panelVisible = true
         status.text = "Préparation de la dictée Android…"
-        val turn = SingleRequest(applicationContext) { message ->
+        val turn = SingleRequest(applicationContext, lockedTurn) { message ->
             runOnUiThread { if (request != null) status.text = message }
         }
         request = turn
@@ -182,7 +201,7 @@ class AssistantPanel : CommandActivity() {
             runOnUiThread {
                 if (request !== turn || isFinishing || isDestroyed) return@runOnUiThread
                 request = null
-                if (!canListen()) { finish(); return@runOnUiThread }
+                if (!permitted()) { finish(); return@runOnUiThread }
                 display(result.getOrNull())
             }
         }.start()
@@ -192,6 +211,17 @@ class AssistantPanel : CommandActivity() {
         when (outcome) {
             is TurnResult.Accepted -> submit(outcome.command)
             is TurnResult.Review -> {
+                if (lockedTurn) {
+                    val safe = Commands.parse(outcome.text)?.takeIf { it.lockSafe }
+                        ?: return report("Déverrouille le téléphone et répète ta demande.")
+                    status.text = safe.label
+                    accept.text = "Confirmer"
+                    accept.visibility = View.VISIBLE
+                    accept.filterTouchesWhenObscured = true
+                    accept.setOnClickListener { submit(safe) }
+                    status.postDelayed(dismiss, 12000)
+                    return
+                }
                 status.text = outcome.message
                 entry.setText(outcome.text)
                 entry.visibility = View.VISIBLE
@@ -221,6 +251,16 @@ class AssistantPanel : CommandActivity() {
 
     internal fun submit(command: Command) {
         if (receipt.visibility == View.VISIBLE || isFinishing) return
+        if (!permitted(command) || (lockedTurn && !resumed)) {
+            report("Déverrouille le téléphone et répète ta demande.")
+            return
+        }
+        if (lockedTurn && command is Command.Torch &&
+            checkSelfPermission(android.Manifest.permission.CAMERA) != PERMISSION_GRANTED) {
+            report("Autorise d’abord la caméra dans Mentor pour utiliser la torche.")
+            return
+        }
+        status.removeCallbacks(dismiss)
         entry.visibility = View.GONE
         accept.visibility = View.GONE
         submitted = command
@@ -280,8 +320,8 @@ class AssistantPanel : CommandActivity() {
         request?.cancel()
         request = null
         Session.panelVisible = false
-        if (recording || pendingLaunch != null) {
-            status.removeCallbacks(openTarget)
+        if (lockedTurn || recording || pendingLaunch != null) {
+            if (::status.isInitialized) status.removeCallbacks(openTarget)
             pendingLaunch = null
             finish()
         }

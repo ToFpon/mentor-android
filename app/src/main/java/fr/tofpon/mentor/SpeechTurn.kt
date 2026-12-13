@@ -16,7 +16,7 @@ internal class SpeechTurn(
     private val status: (String) -> Unit
 ) {
     // A one-breath command includes the name. A button or the name alone starts live dictation.
-    fun run(tone: ToneGenerator, samples: ShortArray? = null): TurnResult {
+    fun run(tone: ToneGenerator, samples: ShortArray? = null, lockedTurn: Boolean = false): TurnResult {
         if (!allowed()) return TurnResult.Cancelled
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val speak = prefs.getBoolean("spoken", true)
@@ -50,6 +50,8 @@ internal class SpeechTurn(
         if (!allowed() || transcript == null) return TurnResult.Cancelled
         val text = transcript.removeActivation(name)
         val command = Commands.parse(text)
+        if (lockedTurn && command?.lockSafe != true)
+            return TurnResult.Unavailable("Déverrouille le téléphone et répète ta demande.")
         if (command != null && command.quick && context.quickEnabled()) return TurnResult.Accepted(command)
         if (command == null) return TurnResult.Review(text, "Commande non reconnue. Corrige le texte.")
         val review = TurnResult.Review(text, if (command.quick) "Commande à vérifier · Actions rapides désactivées"
