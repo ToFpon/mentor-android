@@ -1,6 +1,6 @@
 # Mentor Android
 
-Prototype en français pour Pixel 8a et Android 12+ ARM64. Vosk reconnaît la voix sur le téléphone. Le modèle est inclus dans l’APK. Mentor ne demande pas l’accès Internet et n’enregistre pas les conversations. Une recherche confirmée transmet le texte au navigateur et à DuckDuckGo.
+Prototype en français pour Pixel 8a et Android 12+ ARM64. Vosk reconnaît la voix sur le téléphone. Le modèle est inclus dans l’APK. Mentor ne demande pas l’accès Internet et n’enregistre pas les conversations. Une recherche transmet le texte au navigateur et à DuckDuckGo.
 
 ## Interface
 
@@ -14,8 +14,21 @@ Aperçus générés sous Android 15 simulé. Les rubans de l’orbe réagissent 
 
 1. Dans [Actions → Android](https://github.com/ToFpon/mentor-android/actions/workflows/android.yml), ouvre une exécution réussie et télécharge l’archive de test `Mentor-debug-arm64` en étant connecté à GitHub. Décompresse-la, puis ouvre `app-debug.apk`. Les APK de débogage de différentes exécutions peuvent avoir des signatures différentes. Dans ce cas, désinstaller le précédent efface les préférences.
 2. Touche l’orbe ou **Parler à Mentor**. Autorise le micro, attends le bip et dis directement « Réveil à sept heures trente ». Avec Mentor comme assistant par défaut, tu peux aussi utiliser l’appui long depuis une autre application, téléphone déverrouillé.
-3. Mentor relit la demande à voix haute. Après le bip, réponds **oui** ou **confirme** dans les sept secondes. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
-4. Le panneau se ferme après la demande. Pour un réveil ou un minuteur, Mentor demande à Horloge de ne pas ouvrir son interface. Vérifie le résultat sur ton téléphone. Certaines actions ouvrent nécessairement une application, par exemple pour enregistrer un rendez-vous ou appeler un contact.
+3. Avec **Actions rapides**, Mentor transmet le réveil à Horloge si la dictée est suffisamment sûre. Vérifie le résultat dans Horloge, car Android ne renvoie pas de preuve de création.
+4. Si Mentor demande confirmation, attends le bip et réponds **oui** ou **confirme** dans les sept secondes. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
+
+## Actions rapides
+
+Le [panneau de résultat](docs/resultat.png) grandit vers le haut et affiche la demande. Les commandes suivantes partent sans deuxième validation lorsque **Préférences → Actions rapides** est activé (par défaut).
+
+- **Recherche** affiche la requête puis ouvre le navigateur. Fermer le panneau avant l’ouverture annule l’envoi.
+- **Réveil et minuteur** demandent à Horloge de rester en arrière-plan. « Timer de cinq minutes » fonctionne aussi.
+- **Lampe torche** utilise l’autorisation caméra au premier usage.
+- **Rendez-vous** demande l’accès en lecture et écriture à l’agenda au premier usage. Mentor lit les noms et comptes des agendas visibles et accessibles en écriture pour proposer une destination, sans consulter les événements. S’il y a plusieurs agendas, choisis celui à retenir. Pour modifier ce choix, ouvre **Préférences → Oublier l’agenda choisi**. En cas de refus ou d’absence d’agenda accessible, Mentor ouvre une fiche à enregistrer manuellement. Un événement enregistré peut être synchronisé par le compte choisi.
+
+À la voix, chaque mot doit atteindre 0,85 de confiance Vosk en dictée libre. Ce seuil expérimental ne garantit pas une transcription correcte. Les suggestions du vocabulaire de secours et les autres commandes demandent confirmation. Au clavier ou après correction, la flèche ou **Envoyer** lance directement une action rapide. Désactive **Actions rapides** pour retrouver la confirmation systématique.
+
+Voir aussi [l’étude sur la reconnaissance locale](docs/reconnaissance.md).
 
 ## Modes d’écoute
 
@@ -29,9 +42,9 @@ La roue dentée ouvre les **Préférences**. Le mode choisi est mémorisé. Chan
 
 **À la demande** ouvre un [panneau en bas de l’écran](docs/panneau.png) sans permission de superposition. Donne ta commande sans mot d’activation dans les dix secondes. En cas de silence, de fermeture ou de verrouillage, Mentor abandonne la capture. Si une vérification manuelle est requise, le micro est libéré et le texte reste modifiable dans le panneau. Le témoin Android peut rester visible quelques secondes après la fin de la capture.
 
-**Hybride et Permanente** permettent de choisir Mentor, Lola ou Athéna. Reviens à l’accueil puis touche **Activer l’écoute**. Essaie « Lola, mets un minuteur de cinq minutes » ou dis le nom seul et attends le bip avant ta commande. En hybride, quitter Mentor coupe le micro et revenir dans la même session réactive l’écoute. En permanente, autorise aussi les notifications. Pour une commande donnée au mot d’activation en arrière-plan, touche la notification dans les 30 secondes après confirmation. Le raccourci est à usage unique.
+**Hybride et Permanente** permettent de choisir Mentor, Lola ou Athéna. Reviens à l’accueil puis touche **Activer l’écoute**. Essaie « Lola, mets un minuteur de cinq minutes » ou dis le nom seul et attends le bip avant ta commande. En hybride, quitter Mentor coupe le micro et revenir dans la même session réactive l’écoute. En permanente, autorise aussi les notifications. Pour une commande donnée au mot d’activation en arrière-plan, touche la notification dans les 30 secondes pour lancer l’action. Le raccourci est à usage unique.
 
-La synthèse utilise une voix française hors ligne installée dans le moteur Android. Si elle est indisponible, si la réponse est incertaine ou si tu gardes le silence, retrouve le texte dans Mentor et touche la flèche à droite de la commande. Pour garder ce mode manuel, arrête l’écoute, décoche « Réponses et confirmation vocales », puis relance l’écoute. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
+La synthèse utilise une voix française hors ligne installée dans le moteur Android. Si elle est indisponible, si la réponse est incertaine ou si tu gardes le silence, retrouve le texte dans Mentor et touche la flèche à droite de la commande. Pour garder ce mode manuel, arrête l’écoute, désactive les actions rapides, décoche « Réponses et confirmation vocales », puis relance l’écoute. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
 
 | Exemple | Résultat attendu |
 | --- | --- |
@@ -39,7 +52,7 @@ La synthèse utilise une voix française hors ligne installée dans le moteur An
 | Réveil à six heures quinze | Même alarme à 6 h 15, en une phrase avec « Lola » ou après le bip |
 | Minuteur de cinq minutes | Horloge, 300 secondes |
 | Recherche recette de crêpes | Navigateur, recherche DuckDuckGo |
-| Rendez-vous dentiste demain à quatorze heures | Fiche à enregistrer dans l’agenda, durée proposée d’une heure |
+| Rendez-vous dentiste demain à quatorze heures | Rendez-vous d’une heure dans l’agenda choisi |
 | Météo à Lyon demain | Recherche DuckDuckGo dans le navigateur |
 | Allume la lampe torche / Éteins la lampe torche | Flash arrière, autorisation caméra demandée à la première utilisation |
 | Mets le volume à cinquante pour cent | Volume multimédia uniquement, y compris les bips |

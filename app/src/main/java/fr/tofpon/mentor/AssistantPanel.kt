@@ -14,6 +14,14 @@ import android.widget.*
 /** A transient Android assistant activity. Never requests the draw-over-other-apps permission. */
 class AssistantPanel : CommandActivity() {
     private lateinit var status: TextView
+    private lateinit var receipt: TextView
+    private var pendingSearch: Command.Search? = null
+    private val openSearch = Runnable {
+        val command = pendingSearch
+        pendingSearch = null
+        if (command != null && resumed && !isFinishing && canListen()) execute(command)
+        else finish()
+    }
     private lateinit var entry: EditText
     private lateinit var accept: Button
     private var request: SingleRequest? = null
@@ -49,9 +57,10 @@ class AssistantPanel : CommandActivity() {
             textSize = 18f
         }, LinearLayout.LayoutParams(0,-2,1f))
         header.addView(ImageButton(this).apply {
-            setImageResource(R.drawable.ic_stop)
+            setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+            setColorFilter(0xffdfceff.toInt())
             contentDescription = "Fermer"
-            setBackgroundColor(Color.TRANSPARENT)
+            background = rounded(0xff302442, 24)
             setOnClickListener { finish() }
         }, dp(48),dp(48))
         sheet.addView(header,-1,-2)
@@ -65,25 +74,35 @@ class AssistantPanel : CommandActivity() {
             setPadding(0,0,0,dp(10))
         }
         sheet.addView(status,-1,-2)
+        receipt = TextView(this).apply {
+            visibility = View.GONE
+            textSize = 21f
+            gravity = Gravity.CENTER
+            setTextColor(0xffeadfff.toInt())
+            background = rounded(0xff352451, 20)
+            setPadding(dp(16),dp(20),dp(16),dp(20))
+        }
+        sheet.addView(receipt,-1,-2)
         entry = EditText(this).apply {
             visibility = View.GONE
             setTextColor(Color.WHITE)
             maxLines = 3
+            background = rounded(0xff302442, 18)
+            setPadding(dp(16),dp(12),dp(16),dp(12))
         }
         sheet.addView(entry,-1,-2)
         accept = Button(this).apply {
             visibility = View.GONE
-            text = "Vérifier"
-            isAllCaps = false
+            text = "Envoyer"
+            pill()
             setOnClickListener {
                 val command = Commands.parse(entry.text.toString())
                 if (command == null) status.text = "Commande non reconnue. Corrige le texte."
-                else android.app.AlertDialog.Builder(this@AssistantPanel)
-                    .setMessage(command.label).setNegativeButton("Annuler") { _, _ -> finish() }
-                    .setPositiveButton("Confirmer") { _, _ -> submit(command) }.show()
+                else if (command.quick && quickEnabled()) submit(command)
+                else sheet("Confirmer la demande", command.label, listOf("Confirmer")) { submit(command) }
             }
         }
-        sheet.addView(accept,-1,-2)
+        sheet.addView(accept, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(12) })
         setContentView(ScrollView(this).apply {
             setPadding(dp(12),dp(8),dp(12),dp(16))
             addView(sheet)
@@ -138,16 +157,39 @@ class AssistantPanel : CommandActivity() {
         }.start()
     }
 
-    private fun submit(command: Command) {
+    internal fun submit(command: Command) {
+        if (receipt.visibility == View.VISIBLE || isFinishing) return
         entry.visibility = View.GONE
         accept.visibility = View.GONE
-        status.text = command.label
-        execute(command)
+        receipt.text = command.label
+        receipt.visibility = View.VISIBLE
+        if (receipt.isAttachedToWindow && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            receipt.measure(View.MeasureSpec.makeMeasureSpec((receipt.parent as View).width - dp(36),
+                View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED)
+            val height = receipt.measuredHeight
+            android.animation.ValueAnimator.ofInt(0, height).apply {
+                duration = 240
+                addUpdateListener {
+                    receipt.alpha = it.animatedFraction
+                    receipt.layoutParams = receipt.layoutParams.apply {
+                        this.height = if (it.animatedFraction >= 1f) -2 else it.animatedValue as Int
+                    }
+                }
+                start()
+            }
+        }
+        status.text = "En cours…"
+        if (command is Command.Search) {
+            status.text = "Ouverture du navigateur…"
+            pendingSearch = command
+            status.postDelayed(openSearch, 900)
+        } else execute(command)
     }
 
     override fun report(message: String) {
-        status.text = message
-        status.postDelayed(dismiss, 1400)
+        status.text = message.removeSuffix(" · ${receipt.text}")
+        status.removeCallbacks(dismiss)
+        status.postDelayed(dismiss, 3300)
     }
 
     override fun onPause() {
@@ -156,12 +198,19 @@ class AssistantPanel : CommandActivity() {
         request?.cancel()
         request = null
         Session.panelVisible = false
-        if (recording) finish()
+        if (recording || pendingSearch != null) {
+            status.removeCallbacks(openSearch)
+            pendingSearch = null
+            finish()
+        }
         super.onPause()
     }
 
     override fun onDestroy() {
-        if (::status.isInitialized) status.removeCallbacks(dismiss)
+        if (::status.isInitialized) {
+            status.removeCallbacks(dismiss)
+            status.removeCallbacks(openSearch)
+        }
         super.onDestroy()
     }
 }

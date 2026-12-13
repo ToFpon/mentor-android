@@ -137,7 +137,7 @@ class ListeningService : Service() {
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
                 handoff = PendingIntent.getActivity(this, 2, open,
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_CANCEL_CURRENT)
-                Session.status = "Demande confirmée · Touche la notification"
+                Session.status = "Commande prête · Touche la notification"
                 main.postDelayed(expire, 30000)
             }
             Session.render?.invoke()
@@ -178,6 +178,7 @@ class ListeningService : Service() {
         try {
             Recognizer(model, rate.toFloat(), """["$word", "[unk]"]""").use { wake ->
                 Recognizer(model, rate.toFloat()).use { speech ->
+                    speech.setWords(true)
                     while (active) {
                         if (!allowed()) {
                             update("Micro en pause")
@@ -218,7 +219,8 @@ class ListeningService : Service() {
                                     if (deadline == 0L || combined) history.append(buffer, count)
                                     val engine = if (deadline == 0L) wake else speech
                                     if (!engine.acceptWaveForm(buffer, count)) continue
-                                    val text = JSONObject(engine.result).optString("text").trim()
+                                    val decoded = JSONObject(engine.result)
+                                    val text = decoded.optString("text").trim()
                                     if (deadline == 0L) {
                                         combined = text.startsWith("$word [unk]")
                                         used = if (combined) replay(model, word, history.snapshot(), utterance) else 0
@@ -235,7 +237,8 @@ class ListeningService : Service() {
                                         // the end of the command, not the end of the wake grammar.
                                         if (!speech.acceptWaveForm(utterance, used)) continue
                                     }
-                                    val transcript = if (engine === wake) JSONObject(speech.result).optString("text").trim() else text
+                                    val spoken = if (engine === wake) JSONObject(speech.result) else decoded
+                                    val transcript = spoken.optString("text").trim()
                                     if (transcript.isNotBlank() || used >= rate) {
                                         deadline = 0
                                         wake.reset()
@@ -251,7 +254,8 @@ class ListeningService : Service() {
                                         used = 0
                                         if (!allowed()) break
                                         val textHeard = alternative ?: transcript
-                                        val result = turn.confirm(model, mic, buffer, voice, tone, textHeard)
+                                        val result = turn.confirm(model, mic, buffer, voice, tone, textHeard,
+                                            quickEnabled() && alternative == null && spoken.reliableFor(transcript))
                                         if (!allowed()) break
                                         when (result) {
                                             is TurnResult.Accepted -> confirmed(result.command, name)

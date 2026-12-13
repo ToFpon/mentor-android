@@ -1,7 +1,6 @@
 package fr.tofpon.mentor
 
 import android.Manifest.permission.*
-import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.provider.Settings
 import android.content.Intent
@@ -166,10 +165,13 @@ class MainActivity : CommandActivity() {
             background = null
             setSingleLine()
             imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEND
-            setOnEditorActionListener { _, _, _ -> review(); true }
+            setOnEditorActionListener { _, _, event ->
+                if (event == null || event.action == android.view.KeyEvent.ACTION_UP) review()
+                true
+            }
         }
         input.addView(field, LinearLayout.LayoutParams(0,dp(48),1f))
-        input.addView(iconButton(R.drawable.ic_arrow,"Vérifier la commande") { review() }.apply {
+        input.addView(iconButton(R.drawable.ic_arrow,"Envoyer la commande") { review() }.apply {
             background = ripple(panel(0xff493570.toInt(),24))
         }, dp(48),dp(48))
         addView(input,-1,-2)
@@ -238,6 +240,16 @@ class MainActivity : CommandActivity() {
         }
         addView(spoken,-1,-2)
         preferencesHint = label("",15f)
+        gap(14)
+        addView(Switch(context).apply {
+            text = "Actions rapides"
+            textSize = 16f
+            setTextColor(light)
+            minHeight = dp(52)
+            isChecked = prefs.getBoolean("quick", true)
+            setOnCheckedChangeListener { _, value -> prefs.edit().putBoolean("quick", value).apply() }
+        }, -1, -2)
+        label("Sans confirmation pour les recherches, réveils, minuteurs, la torche et les rendez-vous. En cas de doute, Mentor te demande de vérifier.", 15f)
         gap(24)
         label("Assistant Android",19f,light)
         gap(8)
@@ -249,6 +261,13 @@ class MainActivity : CommandActivity() {
         gap(8)
         label("Choisis Mentor dans les applications par défaut pour utiliser le raccourci de ton téléphone.",15f)
         gap(20)
+        label("Agenda",19f,light)
+        gap(8)
+        addView(button("Oublier l’agenda choisi") {
+            prefs.edit().remove("agendaId").apply()
+            sheet("Choix effacé", "Si plusieurs agendas sont disponibles, choisis-en un au prochain rendez-vous.", listOf("Compris"), cancel = false) {}
+        },-1,-2)
+        gap(18)
         label("Confidentialité",19f,light)
         label("La reconnaissance vocale reste sur ton téléphone. L’écoute se coupe au verrouillage.",15f)
     }
@@ -343,8 +362,7 @@ class MainActivity : CommandActivity() {
         for (action in listOf(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)) {
             if (tryLaunch { startActivity(Intent(action)) }) return
         }
-        AlertDialog.Builder(this).setTitle("Ouvre les paramètres du téléphone")
-            .setMessage(ASSISTANT_PATH).setPositiveButton("Compris", null).show()
+        sheet("Paramètres du téléphone", ASSISTANT_PATH, listOf("Compris"), cancel = false) {}
     }
 
     private fun receive(request: Intent) {
@@ -461,11 +479,11 @@ class MainActivity : CommandActivity() {
             feedback.text = "Commande non reconnue. Essaie un exemple."
             return
         }
-        android.app.AlertDialog.Builder(this).setTitle("Confirmer la demande")
-            .setMessage(command.label).setNegativeButton("Annuler", null)
-            .setPositiveButton("Continuer") { _, _ ->
-                launch(command)
-            }.show()
+        if (command.quick && quickEnabled()) {
+            field.text.clear()
+            launch(command)
+        }
+        else sheet("Confirmer la demande", command.label, listOf("Continuer")) { launch(command) }
     }
 
     private fun launch(command: Command) {

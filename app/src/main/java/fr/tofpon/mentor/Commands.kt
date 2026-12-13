@@ -79,8 +79,8 @@ object Commands {
     fun parse(input: String, today: LocalDate = LocalDate.now()): Command? {
         val raw = input.trim().replace(Regex("""\s+"""), " ")
         val s = raw.lowercase()
-        Regex("""(allume|éteins|éteint) (?:la )?(?:lampe torche|torche)""").matchEntire(s)?.let {
-            return Command.Torch(it.groupValues[1] == "allume")
+        Regex("""(allumer?|éteins|éteint|éteindre) (?:la )?(?:lampe torche|torche)""").matchEntire(s)?.let {
+            return Command.Torch(it.groupValues[1].startsWith("allume"))
         }
         Regex("""(?:mets? )?(?:le )?volume (?:à )?(.+?) *(?:%|pour cent)""").matchEntire(s)?.let {
             return number(it.groupValues[1])?.takeIf { n -> n in 0..100 }?.let(Command::Volume)
@@ -93,14 +93,14 @@ object Commands {
             when (it.groupValues[1]) {
                 "appelle" -> return Command.Dial(target)
                 "ouvre" -> return Command.App(target)
-                "lance" -> if (!it.groupValues[2].contains("minuteur")) return Command.App(target)
+                "lance" -> if (!Regex("""(?:minuteur|timer)""").containsMatchIn(it.groupValues[2])) return Command.App(target)
                 else -> return Command.Navigate(target)
             }
         }
         Regex("""(?:recherche|cherche) (.+)""").matchEntire(s)?.let {
             return Command.Search(raw.substringAfter(' '))
         }
-        Regex("""(?:mets? |lance )?(?:un )?minuteur (?:de )?(.+) minutes?""").matchEntire(s)?.let {
+        Regex("""(?:mets? |lance )?(?:un )?(?:minuteur|timer) (?:de )?(.+) minutes?""").matchEntire(s)?.let {
             return number(it.groupValues[1])?.takeIf { n -> n in 1..1440 }?.let(Command::Timer)
         }
         Regex("""(?:(?:mets? |crée )?(?:une )?alarme|réveil(?:le)?|réveille[- ]moi) à (.+)""").matchEntire(s)?.let {

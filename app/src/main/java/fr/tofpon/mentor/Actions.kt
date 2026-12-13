@@ -6,7 +6,6 @@ import android.provider.AlarmClock
 import android.provider.CalendarContract
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
@@ -45,13 +44,13 @@ private fun Activity.choose(title: String, options: List<Pair<String, Intent>>):
         startActivity(options.first().second)
         return "Demande transmise à l’application."
     }
-    AlertDialog.Builder(this).setTitle(title).setItems(options.map { it.first }.toTypedArray()) { _, i ->
+    sheet("Choisir · $title", "", options.map { it.first },
+        onCancel = { if (this is AssistantPanel) finish() }) { i ->
         runCatching { startActivity(options[i].second) }.onFailure {
             android.widget.Toast.makeText(this, "Application indisponible.", android.widget.Toast.LENGTH_SHORT).show()
         }
-    }.setNegativeButton("Annuler", null).setOnDismissListener {
         if (this is AssistantPanel) finish()
-    }.show()
+    }
     return null
 }
 
@@ -118,11 +117,16 @@ fun Activity.perform(command: Command, report: (String) -> Unit) {
         }
         else -> {
             val target = command.toIntent()
-            if (this is AssistantPanel && (command is Command.Alarm || command is Command.Timer)) {
+            if (command is Command.Alarm || command is Command.Timer) {
                 target.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             }
             startActivity(target)
-            "Demande transmise à l’application."
+            when (command) {
+                is Command.Timer, is Command.Alarm -> "Transmis à Horloge · ${command.label}"
+                is Command.Meeting -> "Fiche ouverte · Enregistre le rendez-vous dans Agenda."
+                is Command.Search -> "Recherche envoyée au navigateur."
+                else -> "Demande transmise à l’application."
+            }
         }
     }
     message?.let(report)

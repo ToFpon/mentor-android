@@ -47,11 +47,12 @@ class SpeechTurn(private val allowed: () -> Boolean, private val status: (String
 
 
     fun confirm(model: Model, mic: AudioRecord, buffer: ShortArray, voice: LocalVoice?,
-                tone: ToneGenerator, text: String): TurnResult {
+                tone: ToneGenerator, text: String, reliable: Boolean): TurnResult {
         mic.stop()
         AudioLevel.clear()
         if (!allowed() || text.isBlank()) return TurnResult.Cancelled
         val command = Commands.parse(text)
+        if (command != null && command.quick && reliable) return TurnResult.Accepted(command)
         val review = TurnResult.Review(text, "Commande à vérifier")
         if (voice == null) return review
         if (command == null) {

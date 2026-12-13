@@ -8,7 +8,17 @@ abstract class CommandActivity : Activity() {
     private var awaitingPermission: Command? = null
     protected abstract fun report(message: String)
 
-    protected fun execute(command: Command) {
+    protected fun execute(command: Command, useForm: Boolean = false) {
+        if (command is Command.Meeting && !useForm) {
+            val calendar = arrayOf(READ_CALENDAR, WRITE_CALENDAR)
+            if (calendar.all { checkSelfPermission(it) == PERMISSION_GRANTED }) {
+                saveMeeting(command, ::report)
+            } else {
+                awaitingPermission = command
+                requestPermissions(calendar, 2)
+            }
+            return
+        }
         val permission = when (command) {
             is Command.Torch -> CAMERA
             is Command.Dial -> READ_CONTACTS
@@ -37,7 +47,10 @@ abstract class CommandActivity : Activity() {
         if (code != 2) return
         val command = awaitingPermission
         awaitingPermission = null
-        if (command != null && results.firstOrNull() == PERMISSION_GRANTED) execute(command)
+        if (isFinishing || isDestroyed) return
+        if (command is Command.Meeting) {
+            execute(command, useForm = results.size != 2 || results.any { it != PERMISSION_GRANTED })
+        } else if (command != null && results.firstOrNull() == PERMISSION_GRANTED) execute(command)
         else report("Action annulée. Autorisation manquante.")
     }
 }

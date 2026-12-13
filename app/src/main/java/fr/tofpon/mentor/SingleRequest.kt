@@ -49,7 +49,7 @@ class SingleRequest(private val context: Context, private val status: (String) -
             val mic = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, channel, format, size)
             try {
                 var used = 0
-                val transcript = Recognizer(model, rate.toFloat()).use { speech ->
+                val decoded = Recognizer(model, rate.toFloat()).use { speech ->
                     if (!allowed()) return TurnResult.Cancelled
                     tone.startTone(ToneGenerator.TONE_PROP_BEEP, 90)
                     Thread.sleep(110)
@@ -58,7 +58,8 @@ class SingleRequest(private val context: Context, private val status: (String) -
                     check(mic.recordingState == AudioRecord.RECORDSTATE_RECORDING)
                     status("Je t’écoute…")
                     val deadline = SystemClock.elapsedRealtime() + 10000
-                    var text = ""
+                    speech.setWords(true)
+                    var result = JSONObject()
                     while (allowed() && SystemClock.elapsedRealtime() < deadline && used < utterance.size) {
                         val count = mic.read(buffer, 0, minOf(buffer.size, utterance.size - used))
                         check(count > 0)
@@ -66,15 +67,16 @@ class SingleRequest(private val context: Context, private val status: (String) -
                         buffer.copyInto(utterance, used, 0, count)
                         used += count
                         if (!speech.acceptWaveForm(buffer, count)) continue
-                        text = JSONObject(speech.result).optString("text").trim()
-                        if (text.isNotBlank()) break
+                        result = JSONObject(speech.result)
+                        if (result.optString("text").isNotBlank()) break
                     }
-                    text
+                    result
                 }
+                val transcript = decoded.optString("text").trim()
                 if (!allowed() || transcript.isBlank()) return TurnResult.Cancelled
                 val text = if (Commands.parse(transcript) == null)
                     turn.suggest(model, utterance, used) ?: transcript else transcript
-                return turn.confirm(model, mic, buffer, voice, tone, text)
+                return turn.confirm(model, mic, buffer, voice, tone, text, context.quickEnabled() && decoded.reliableFor(text))
             } finally {
                 mic.release()
                 AudioLevel.clear()
