@@ -15,22 +15,35 @@ internal class SpeechTurn(
     private val allowed: () -> Boolean,
     private val status: (String) -> Unit
 ) {
-    fun run(tone: ToneGenerator, samples: ShortArray? = null): TurnResult {
+    /**
+     * [samples]: the whole utterance that woke Mentor, name included. The on-device dictation must
+     * hear the name at its start, otherwise it was a false alarm (conversation, TV) and nothing runs.
+     * [afterName]: Vosk heard words after the name (one-breath command).
+     */
+    fun run(tone: ToneGenerator, samples: ShortArray? = null, afterName: Boolean = false): TurnResult {
         if (!allowed()) return TurnResult.Cancelled
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val speak = prefs.getBoolean("spoken", true)
-        val clip = samples?.let {
+        val name = prefs.getString("name", "Mentor")!!
+        var spokenCommand: String? = null
+        if (samples != null) {
             status("Dictée Android…")
-            runCatching { context.listenLocally(allowed, status, it) {} }.getOrNull()
-        }
-        if (!allowed()) return TurnResult.Cancelled
-        if (samples != null && clip == null) {
-            val retry = "Répète la commande après le bip."
-            status(retry)
-            if (speak) runCatching { LocalVoice(context).use { it.say(retry, allowed) } }
+            val replay = runCatching { context.listenLocally(allowed, status, samples) {} }
             if (!allowed()) return TurnResult.Cancelled
+            if (replay.isSuccess) {
+                // Nothing heard, or not the name: a false alarm. Stay silent, run nothing.
+                val rest = replay.getOrNull()?.text?.let { WakeCheck.rest(it, name) }
+                    ?: return TurnResult.Cancelled
+                if (rest.isNotEmpty()) spokenCommand = rest
+            } else if (afterName) {
+                // This dictation service cannot read the clip (Android 12, other services).
+                val retry = "Répète la commande après le bip."
+                status(retry)
+                if (speak) runCatching { LocalVoice(context).use { it.say(retry, allowed) } }
+                if (!allowed()) return TurnResult.Cancelled
+            }
         }
-        val transcript = clip?.text ?: try {
+        val transcript = spokenCommand ?: try {
             context.listenLocally(allowed, status, null) {
                 status("Je t’écoute · Android")
                 tone.startTone(ToneGenerator.TONE_PROP_BEEP, 90)
@@ -39,7 +52,6 @@ internal class SpeechTurn(
             return TurnResult.Unavailable("Dictée Android indisponible. Vérifie le français hors connexion.")
         }
         if (!allowed() || transcript == null) return TurnResult.Cancelled
-        val name = prefs.getString("name", "Mentor")!!
         val text = transcript.removeActivation(name)
         val command = Commands.parse(text)
         if (command != null && command.quick && context.quickEnabled()) return TurnResult.Accepted(command)
