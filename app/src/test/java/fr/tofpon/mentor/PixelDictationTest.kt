@@ -122,7 +122,7 @@ class PixelDictationTest {
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
         val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
         val result = CompletableFuture.supplyAsync {
-            SpeechTurn(panel, { true }) { messages.add(it) }.run(tone, ShortArray(1600), afterName = true)
+            SpeechTurn(panel, { true }) { messages.add(it) }.run(tone, ShortArray(1600))
         }
         val replay = recognizer()
         val previous = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
@@ -160,7 +160,7 @@ class PixelDictationTest {
         val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
         val previous = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
         val result = CompletableFuture.supplyAsync {
-            SpeechTurn(panel, { true }, {}).run(tone, ShortArray(1600), afterName = true)
+            SpeechTurn(panel, { true }, {}).run(tone, ShortArray(1600))
         }
         waitFor { ShadowSpeechRecognizer.getLatestSpeechRecognizer().let { it != null && it !== previous } }
         val speech = recognizer()
@@ -184,7 +184,28 @@ class PixelDictationTest {
         assertEquals(90, timer.minutes)
     }
 
-    @Test fun nameAloneThenLiveDictation() {
+    @Test fun isolatedLolaStartsLiveDictationWithoutReplay() {
+        prefs.edit().putString("name", "Lola").putBoolean("quick", true).apply()
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val service = Robolectric.buildService(ListeningService::class.java).create().get()
+        val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+        val messages = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val result = CompletableFuture.supplyAsync {
+            SpeechTurn(service, { true }, { messages.add(it) }).run(tone)
+        }
+        val live = recognizer()
+        assertFalse(live.lastRecognizerIntent.hasExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE))
+        live.triggerOnReadyForSpeech(Bundle())
+        assertTrue(messages.contains("Je t’écoute · Android"))
+        assertFalse(result.isDone)
+        live.triggerOnResults(results("Alarme à 15h30"))
+        waitFor { result.isDone }
+        val alarm = (result.get() as TurnResult.Accepted).command as Command.Alarm
+        assertEquals(java.time.LocalTime.of(15, 30), alarm.time)
+        tone.release()
+    }
+
+    @Test fun replayWithOnlyNameThenLiveDictation() {
         prefs.edit().putString("name", "Lola").putBoolean("spoken", false).putBoolean("quick", true).apply()
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
         val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)

@@ -252,18 +252,16 @@ class ListeningService : Service() {
                                 }
                                 cue.reset()
                                 val text = JSONObject(wake.result).optString("text").trim()
-                                val afterName = text.startsWith("$word [unk]")
-                                // The history holds this utterance only (cleared at each result), name first.
-                                val clip = if (text == word || afterName) history.snapshot() else null
-                                history.clear()
-                                if (clip == null || !allowed() || preview?.cancelled == true) {
-                                    clip?.fill(0)
+                                val input = WakeCheck.input(text, word)
+                                if (input == WakeCheck.Input.IGNORE || !allowed() || preview?.cancelled == true) {
+                                    history.clear()
                                     preview?.let { finishWakePanel(it, TurnResult.Cancelled, name) }
                                     preview = null
                                     continue
                                 }
                                 if (mode == ListeningMode.ALWAYS && preview == null) preview = openWakePanel()
-                                // Android checks the name on the whole utterance, then takes the mic if needed.
+                                val clip = if (input == WakeCheck.Input.REPLAY) history.snapshot() else null
+                                history.clear()
                                 mic.stop()
                                 AudioLevel.clear()
                                 wake.reset()
@@ -272,7 +270,7 @@ class ListeningService : Service() {
                                 val turn = SpeechTurn(this, { allowed() && panel?.cancelled != true }) {
                                     update(it, busy = true)
                                 }
-                                val result = try { turn.run(tone, clip, afterName) } finally { clip.fill(0) }
+                                val result = try { turn.run(tone, clip) } finally { clip?.fill(0) }
                                 if (!allowed()) break
                                 if (panel != null) finishWakePanel(panel, result, name)
                                 else handleResult(result, name)

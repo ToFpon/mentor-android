@@ -9,6 +9,15 @@ import java.text.Normalizer
  * name included, and only accepts it when the transcript starts with the name.
  */
 internal object WakeCheck {
+    enum class Input { IGNORE, LIVE, REPLAY }
+
+    // Only replay a possible command. Android can return NO_MATCH for a short isolated name.
+    fun input(text: String, word: String): Input = when {
+        text == word -> Input.LIVE
+        text.startsWith("$word [unk]") -> Input.REPLAY
+        else -> Input.IGNORE
+    }
+
     // Forms seen on the desktop Mentor, accents and case ignored. Under a loud TV the first
     // syllable of Athéna is often lost ("téna"). "Athènes" stays out: it is the usual false alarm.
     private val variants = mapOf(

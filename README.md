@@ -32,7 +32,7 @@ Avec **Actions rapides**, une commande finale reconnue dans ces cinq catégories
 
 Le service français sur l’appareil est utilisé systématiquement, même si l’ancienne option était désactivée. Au bouton ou avec l’orbe, attends « Je t’écoute · Android ». Après le nom seul, attends le bip. Dans les deux cas, la dictée du Pixel prend le micro. Lorsqu’une confirmation est nécessaire, le Pixel transcrit aussi la réponse.
 
-Pour une commande en une phrase comme « Lola, minuteur de cinq minutes », Mentor transmet au moteur local l’extrait audio qui commence par le nom. Cette fonction nécessite Android 13 ou plus récent et dépend du service de dictée installé. La dictée du Pixel sert aussi de deuxième juge : la commande ne part que si la transcription commence bien par le nom (une interjection comme « hé » ou « OK » est tolérée, de même que « Menteur » ou « Téna », vus en vrai). Vosk, avec sa grammaire fermée, prend pour le nom tout son qui lui ressemble (« maintenant », « mon tort »…). Sans cette vérification, une conversation ou la télévision pouvait réveiller Mentor et lancer une action rapide. Après le nom seul, la vérification se fait aussi, juste avant le bip.
+Pour une commande en une phrase comme « Lola, minuteur de cinq minutes », Mentor transmet au moteur local l’extrait audio qui commence par le nom. Cette fonction nécessite Android 13 ou plus récent et dépend du service de dictée installé. La dictée du Pixel sert aussi de deuxième juge : la commande ne part que si la transcription commence bien par le nom (une interjection comme « hé » ou « OK » est tolérée, de même que « Menteur » ou « Téna », vus en vrai). Vosk, avec sa grammaire fermée, prend pour le nom tout son qui lui ressemble (« maintenant », « mon tort »…). Sans cette vérification, une conversation ou la télévision pouvait réveiller Mentor et lancer une action rapide. Quand Vosk reconnaît le nom seul, Mentor passe directement à la dictée en direct et émet le bip dès que le micro est prêt. Android peut laisser vide la transcription d’un nom isolé. Dans ce mode, un faux déclenchement reste possible et seule la phrase entendue après le bip peut lancer une action.
 
 Si le service de dictée ne sait pas lire l’extrait (Android 12, autre service), le nom ne peut pas être vérifié : Mentor indique « Répète la commande après le bip » et le dit à voix haute si la synthèse est activée et disponible. Si la dictée locale est indisponible, vérifie que le français est installé ou utilise le clavier. Mentor ne bascule pas vers un service en ligne.
 
@@ -72,7 +72,7 @@ La synthèse utilise une voix française hors ligne installée dans le moteur An
 | Appelle Paul | Recherche locale avec autorisation Contacts, choix si nécessaire puis composeur. Tu passes toi-même l’appel |
 | Itinéraire vers Nantes | Destination transmise à Google Maps dans l’application ou le navigateur |
 
-Pour les commandes en une phrase, une mémoire tampon de dix secondes maximum permet de réécouter la partie après le nom. Aucun fichier audio n’est créé.
+Pour les commandes en une phrase, une mémoire tampon de dix secondes maximum permet de réécouter la phrase avec le nom. Aucun fichier audio n’est créé.
 
 Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la date, l’heure et le titre dans l’agenda. Les alarmes ne prennent pas encore de date. Vérifie le résultat dans Horloge.
 

@@ -15,12 +15,8 @@ internal class SpeechTurn(
     private val allowed: () -> Boolean,
     private val status: (String) -> Unit
 ) {
-    /**
-     * [samples]: the whole utterance that woke Mentor, name included. The on-device dictation must
-     * hear the name at its start, otherwise it was a false alarm (conversation, TV) and nothing runs.
-     * [afterName]: Vosk heard words after the name (one-breath command).
-     */
-    fun run(tone: ToneGenerator, samples: ShortArray? = null, afterName: Boolean = false): TurnResult {
+    // A one-breath command includes the name. A button or the name alone starts live dictation.
+    fun run(tone: ToneGenerator, samples: ShortArray? = null): TurnResult {
         if (!allowed()) return TurnResult.Cancelled
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         val speak = prefs.getBoolean("spoken", true)
@@ -35,7 +31,7 @@ internal class SpeechTurn(
                 val rest = replay.getOrNull()?.text?.let { WakeCheck.rest(it, name) }
                     ?: return TurnResult.Cancelled
                 if (rest.isNotEmpty()) spokenCommand = rest
-            } else if (afterName) {
+            } else {
                 // This dictation service cannot read the clip (Android 12, other services).
                 val retry = "Répète la commande après le bip."
                 status(retry)

@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class WakeCheckTest {
+    @Test fun onlyOneBreathCommandsNeedReplay() {
+        for (word in listOf("lola", "mentor", "athéna")) {
+            assertEquals(WakeCheck.Input.LIVE, WakeCheck.input(word, word))
+            assertEquals(WakeCheck.Input.REPLAY, WakeCheck.input("$word [unk]", word))
+            assertEquals(WakeCheck.Input.IGNORE, WakeCheck.input("[unk] $word", word))
+            assertEquals(WakeCheck.Input.IGNORE, WakeCheck.input("", word))
+        }
+    }
+
     @Test fun nameThenCommand() {
         assertEquals("minuteur de cinq minutes", WakeCheck.rest("Lola, minuteur de cinq minutes", "Lola"))
         assertEquals("alarme à 7h30", WakeCheck.rest("lola alarme à 7h30", "Lola"))
