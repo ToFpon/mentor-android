@@ -1,0 +1,89 @@
+name: Signature Android
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag de la version à signer (ex. v1.0)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Vérifier la provenance du tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+(\.[0-9]+){1,2}$ ]]
+          commit=$(git rev-parse --verify "refs/tags/$TAG^{commit}")
+          git merge-base --is-ancestor "$commit" "$GITHUB_SHA"
+          git checkout --detach "$commit"
+          echo "Version $TAG — $commit" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: ./gradlew testReleaseUnitTest lintRelease assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned
+      - name: Contrôler le paquet et la version
+        run: |
+          echo "$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app-release-unsigned.apk > badging.txt
+          grep -F "package: name='fr.tofpon.mentor'" badging.txt | grep -F "versionName='${TAG#v}'"
+          grep -Fx "native-code: 'arm64-v8a'" badging.txt
+          if grep -q '^application-debuggable' badging.txt; then exit 1; fi
+      - name: Signer avec la clé de publication
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp "$RUNNER_TEMP/mentor-XXXXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$key"
+          unset ANDROID_KEYSTORE_BASE64
+          apksigner sign --ks "$key" --ks-type PKCS12 --ks-key-alias "$ANDROID_KEY_ALIAS" \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --out "Mentor-${TAG#v}.apk" app-release-unsigned.apk
+      - name: Vérifier la signature et le certificat
+        run: |
+          apk="Mentor-${TAG#v}.apk"
+          zipalign -c -P 16 4 "$apk"
+          apksigner verify --verbose --print-certs "$apk" > verification.txt
+          expected=e26e2cd4b0f54026a95e49dcc3401e9d820a082b8b211a1f25b5bdc0e174bddd
+          actual=$(awk '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print $NF}' verification.txt)
+          test "$actual" = "$expected"
+          echo "Certificat SHA-256 `$actual`" >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$apk" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mentor-${{ inputs.tag }}-signed
+          path: Mentor-*.apk
+          if-no-files-found: error
+          retention-days: 7
