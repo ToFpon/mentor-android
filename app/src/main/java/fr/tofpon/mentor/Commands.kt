@@ -52,13 +52,13 @@ object Commands {
             "" -> 0
             "et demie", "et demi" -> 30
             "et quart" -> 15
-            else -> number(end) ?: return null
+            else -> number(end.removeSuffix(" minutes").removeSuffix(" minute").removeSuffix(" min")) ?: return null
         }
         return if (hour in 0..23 && minutes in 0..59) LocalTime.of(hour, minutes) else null
     }
 
     fun parse(input: String, today: LocalDate = LocalDate.now()): Command? {
-        val raw = input.trim().replace(Regex("""\s+"""), " ")
+        val raw = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ")
         val s = raw.lowercase()
         Regex("""(allumer?|éteins|éteint|éteindre) (?:la )?(?:lampe torche|torche)""").matchEntire(s)?.let {
             return Command.Torch(it.groupValues[1].startsWith("allume"))
@@ -84,7 +84,8 @@ object Commands {
         Regex("""(?:mets? |lance )?(?:un )?(?:minuteur|timer) (?:de )?(.+) minutes?""").matchEntire(s)?.let {
             return number(it.groupValues[1])?.takeIf { n -> n in 1..1440 }?.let(Command::Timer)
         }
-        Regex("""(?:(?:mets? |crée )?(?:une )?alarme|(?:mets? )?(?:un )?réveil(?:le)?|réveille[- ]moi) à (.+)""").matchEntire(s)?.let {
+        Regex("""(?:(?:mets? |crée )?(?:une )?alarme|(?:mets? )?(?:un )?réveil(?:le)?|réveille[- ]moi) *(?:,|:)? +(?:(?:à|a) )?(.+)""")
+            .matchEntire(s.trimEnd('.', '!', '?').trim())?.let {
             return time(it.groupValues[1])?.let(Command::Alarm)
         }
         Regex("""(?:(?:ajoute|crée) (?:un )?)?rendez[- ]vous (.+?) (demain|aujourd'hui|aujourd’hui) à (.+)""")

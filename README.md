@@ -15,7 +15,7 @@ Aperçus générés sous Android 15 simulé. Les rubans de l’orbe réagissent 
 1. Dans [Actions → Android](https://github.com/ToFpon/mentor-android/actions/workflows/android.yml), ouvre une exécution réussie et télécharge l’archive de test `Mentor-debug-arm64` en étant connecté à GitHub. Décompresse-la, puis ouvre `app-debug.apk`. Les APK de débogage de différentes exécutions peuvent avoir des signatures différentes. Dans ce cas, désinstaller le précédent efface les préférences.
 2. Touche l’orbe ou **Parler à Mentor**. Autorise le micro, attends le bip et dis directement « Réveil à sept heures trente ». Avec Mentor comme assistant par défaut, tu peux aussi utiliser l’appui long depuis une autre application, téléphone déverrouillé.
 3. Avec **Actions rapides**, Mentor transmet le réveil à Horloge dès que la commande finale correspond à un réveil valide. Vérifie le résultat dans Horloge, car Android ne renvoie pas de preuve de création.
-4. Si Mentor demande confirmation, attends le bip et réponds **oui** ou **confirme**. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
+4. Le bip simple indique que le micro écoute. Si Mentor demande confirmation, attends le double bip et réponds **oui** ou **confirme**. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
 
 ## Actions rapides
 
@@ -32,7 +32,7 @@ Avec **Actions rapides**, une commande finale reconnue dans ces cinq catégories
 
 Le service français sur l’appareil est utilisé systématiquement, même si l’ancienne option était désactivée. Au bouton ou avec l’orbe, attends « Je t’écoute · Android ». Après le nom seul, attends le bip. Dans les deux cas, la dictée du Pixel prend le micro. Lorsqu’une confirmation est nécessaire, le Pixel transcrit aussi la réponse.
 
-Pour une commande en une phrase comme « Lola, minuteur de cinq minutes », Mentor transmet au moteur local uniquement l’extrait audio qui suit le nom. Cette fonction nécessite Android 13 ou plus récent et dépend du service de dictée installé. Si l’extrait ne produit aucune transcription, répète la commande après le bip. Si la dictée locale est indisponible, vérifie que le français est installé ou utilise le clavier. Mentor ne bascule pas vers un service en ligne.
+Pour une commande en une phrase comme « Lola, minuteur de cinq minutes », Mentor transmet au moteur local uniquement l’extrait audio qui suit le nom. Cette fonction nécessite Android 13 ou plus récent et dépend du service de dictée installé. Si l’extrait ne produit aucune transcription, Mentor indique « Répète la commande après le bip » et le dit à voix haute si la synthèse est activée et disponible. Si la dictée locale est indisponible, vérifie que le français est installé ou utilise le clavier. Mentor ne bascule pas vers un service en ligne.
 
 Voir aussi [l’étude sur la reconnaissance locale](docs/reconnaissance.md).
 
@@ -48,11 +48,11 @@ La roue dentée ouvre les **Préférences**. Le mode choisi est mémorisé. Chan
 
 **À la demande** ouvre un [panneau en bas de l’écran](docs/panneau.png) sans permission de superposition. Donne ta commande sans mot d’activation après le bip. En cas de silence, de fermeture ou de verrouillage, Mentor abandonne la capture. Si une vérification manuelle est requise, le micro est libéré et le texte reste modifiable dans le panneau. Le témoin Android peut rester visible quelques secondes après la fin de la capture.
 
-**Hybride et Permanente** permettent de choisir Mentor, Lola ou Athéna. Reviens à l’accueil puis touche **Activer l’écoute**. Essaie « Lola, mets un minuteur de cinq minutes » ou dis le nom seul et attends le bip avant ta commande. En hybride, quitter Mentor coupe le micro et revenir dans la même session réactive l’écoute. En permanente, autorise aussi les notifications. Pour une commande donnée au mot d’activation en arrière-plan, touche la notification dans les 30 secondes pour lancer l’action. Le raccourci est à usage unique. Pour une action rapide, il ouvre le panneau directement.
+**Hybride et Permanente** permettent de choisir Mentor, Lola ou Athéna. Reviens à l’accueil puis touche **Activer l’écoute**. Essaie « Lola, mets un minuteur de cinq minutes » ou dis le nom seul et attends le bip avant ta commande. En hybride, quitter Mentor coupe le micro et revenir dans la même session réactive l’écoute. En permanente, autorise aussi les notifications. Le panneau présente aussi les demandes qui nécessitent une correction ou une confirmation.
 
-**Panneau en arrière-plan** est facultatif. En écoute permanente, ce bouton ouvre les paramètres Android. Choisis Mentor et autorise l’affichage par-dessus les autres applications pour permettre à Mentor de tenter d’ouvrir le panneau automatiquement après une action rapide au mot d’activation. Si Android refuse encore le lancement, la notification reste disponible. Révoque cet accès au même endroit pour revenir au déclenchement par notification. L’appui long fonctionne indépendamment de ce réglage.
+**Panneau en arrière-plan** est facultatif. En écoute permanente, ce bouton ouvre les paramètres Android. Choisis Mentor et autorise l’affichage par-dessus les autres applications pour permettre à Mentor de tenter d’ouvrir le panneau automatiquement après une commande au mot d’activation. Si Android bloque le panneau, une notification « Action en attente » précise s’il faut lancer, confirmer ou corriger la commande. Touche-la dans les 30 secondes. Le raccourci est à usage unique, sans texte dicté sur l’écran verrouillé. Révoque cet accès au même endroit pour revenir au déclenchement par notification. L’appui long fonctionne indépendamment de ce réglage.
 
-La synthèse utilise une voix française hors ligne installée dans le moteur Android. Si elle est indisponible, si la réponse est incertaine ou si tu gardes le silence, retrouve le texte dans Mentor et touche la flèche à droite de la commande. Pour garder ce mode manuel, arrête l’écoute, désactive les actions rapides, décoche « Réponses et confirmation vocales », puis relance l’écoute. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
+La synthèse utilise une voix française hors ligne installée dans le moteur Android. Si elle est indisponible, si la réponse est incertaine ou si tu gardes le silence, vérifie le texte dans le panneau. Le bouton **Confirmer** valide la commande affichée en une fois. Tu peux aussi corriger le texte. Pour garder ce mode manuel, arrête l’écoute, désactive les actions rapides, décoche « Réponses et confirmation vocales », puis relance l’écoute. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
 
 | Exemple | Résultat attendu |
 | --- | --- |
@@ -85,6 +85,7 @@ Cette intégration utilise le rôle Android d’assistant et ACTION_ASSIST. « H
 
 - À la demande, vérifier que le micro reste coupé au repos et après fermeture du panneau. Tester le bouton, l’orbe, le raccourci, le silence et une commande confirmée.
 - En hybride, activer l’écoute puis ouvrir une autre application. Vérifier la disparition du témoin et la reprise au retour.
+- Tester « alarme à 15h30 » avec les actions rapides activées depuis l’accueil et après « Lola ». Vérifier une seule transmission à Horloge. Refaire le test sans autorisation de superposition et vérifier le raccourci de notification.
 - En permanente, ouvrir une autre application et tester chacun des trois noms séparément. Essayer aussi une conversation sans le nom.
 - Verrouiller le téléphone et vérifier que le micro est libéré dans le tableau de bord de confidentialité. Rallumer sans déverrouiller, puis déverrouiller et réessayer. Vérifier également la pause pendant un appel.
 - Utiliser « Arrêter » dans la notification et vérifier que l’écoute ne reprend plus. Après arrêt du service par Android ou redémarrage, la relancer manuellement.

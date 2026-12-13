@@ -71,6 +71,33 @@ class PixelDictationTest {
         controller.pause().destroy()
     }
 
+    @Test fun exactAlarmWithHomeOpenNeedsNoAnswer() {
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup()
+        dictate("alarme à 15h30")
+        val clock = shadow.nextStartedActivity
+        assertEquals(15, clock.getIntExtra(AlarmClock.EXTRA_HOUR,-1))
+        assertEquals(30, clock.getIntExtra(AlarmClock.EXTRA_MINUTES,-1))
+        assertNull(shadow.nextStartedActivity)
+        home.pause().destroy()
+    }
+
+    @Test fun permanentAlarmUsesQuickSettingEvenWithSpokenResponsesEnabled() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        prefs.edit().putString("mode", "ALWAYS").putString("name", "Lola")
+            .putBoolean("spoken",true).putBoolean("quick",true).apply()
+        val service = Robolectric.buildService(ListeningService::class.java).create().get()
+        val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+        val result = CompletableFuture.supplyAsync {
+            SpeechTurn(service, { true }, {}).run(tone, ShortArray(1600))
+        }
+        val speech = recognizer()
+        speech.triggerOnResults(results("Lola, alarme à 15h30"))
+        waitFor { result.isDone }
+        val command = (result.get() as TurnResult.Accepted).command as Command.Alarm
+        assertEquals(java.time.LocalTime.of(15,30), command.time)
+        tone.release()
+    }
+
     @Test fun missingScoreDoesNotPromptOrUsePartialTime() {
         dictate("Réveil à 07:30.")
         val clock = shadow.nextStartedActivity
@@ -90,15 +117,18 @@ class PixelDictationTest {
     }
 
     @Test fun unsupportedWakeClipRetriesWithLocalMicrophone() {
+        prefs.edit().putBoolean("spoken", false).apply()
+        val messages = java.util.concurrent.ConcurrentLinkedQueue<String>()
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
         val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
         val result = CompletableFuture.supplyAsync {
-            SpeechTurn(panel, { true }, {}).run(tone, ShortArray(1600))
+            SpeechTurn(panel, { true }) { messages.add(it) }.run(tone, ShortArray(1600))
         }
         val replay = recognizer()
         val previous = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
         replay.triggerOnError(SpeechRecognizer.ERROR_NO_MATCH)
         waitFor { ShadowSpeechRecognizer.getLatestSpeechRecognizer() !== previous }
+        assertTrue(messages.contains("Répète la commande après le bip."))
         val live = recognizer()
         assertFalse(live.lastRecognizerIntent.hasExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE))
         live.triggerOnResults(results("Minuteur de 2 minutes"))

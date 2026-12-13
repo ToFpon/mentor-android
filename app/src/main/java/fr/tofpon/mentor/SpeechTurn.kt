@@ -17,12 +17,20 @@ internal class SpeechTurn(
 ) {
     fun run(tone: ToneGenerator, samples: ShortArray? = null): TurnResult {
         if (!allowed()) return TurnResult.Cancelled
+        val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        val speak = prefs.getBoolean("spoken", true)
         val clip = samples?.let {
             status("Dictée Android…")
             runCatching { context.listenLocally(allowed, status, it) {} }.getOrNull()
         }
         if (!allowed()) return TurnResult.Cancelled
-        val text = clip?.text ?: try {
+        if (samples != null && clip == null) {
+            val retry = "Répète la commande après le bip."
+            status(retry)
+            if (speak) runCatching { LocalVoice(context).use { it.say(retry, allowed) } }
+            if (!allowed()) return TurnResult.Cancelled
+        }
+        val transcript = clip?.text ?: try {
             context.listenLocally(allowed, status, null) {
                 status("Je t’écoute · Android")
                 tone.startTone(ToneGenerator.TONE_PROP_BEEP, 90)
@@ -30,13 +38,15 @@ internal class SpeechTurn(
         } catch (_: java.util.concurrent.ExecutionException) {
             return TurnResult.Unavailable("Dictée Android indisponible. Vérifie le français hors connexion.")
         }
-        if (!allowed() || text == null) return TurnResult.Cancelled
+        if (!allowed() || transcript == null) return TurnResult.Cancelled
+        val name = prefs.getString("name", "Mentor")!!
+        val text = transcript.removeActivation(name)
         val command = Commands.parse(text)
         if (command != null && command.quick && context.quickEnabled()) return TurnResult.Accepted(command)
-        val review = TurnResult.Review(text, "Commande à vérifier")
-        if (command == null || !context.getSharedPreferences("prefs", Context.MODE_PRIVATE).getBoolean("spoken",true)) {
-            return review
-        }
+        if (command == null) return TurnResult.Review(text, "Commande non reconnue. Corrige le texte.")
+        val review = TurnResult.Review(text, if (command.quick) "Commande à vérifier · Actions rapides désactivées"
+            else "Commande à vérifier")
+        if (!speak) return review
         status("Je relis la commande…")
         val spoken = runCatching {
             LocalVoice(context).use { it.say(Dialogue.prompt(command), allowed) }
@@ -46,14 +56,29 @@ internal class SpeechTurn(
         val response = runCatching {
             context.listenLocally(allowed, status, null, timeoutMs = 7000) {
                 status("Oui, non ou annule ?")
-                tone.startTone(ToneGenerator.TONE_PROP_BEEP, 90)
+                tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 200)
             }
         }.getOrNull()
         if (!allowed()) return TurnResult.Cancelled
         return when (Dialogue.decide(response?.text.orEmpty().lowercase(), response?.confidence)) {
             Answer.YES -> TurnResult.Accepted(command)
             Answer.NO -> TurnResult.Cancelled
-            Answer.MANUAL -> review
+            Answer.MANUAL -> TurnResult.Review(text, "Réponse incertaine. Confirme à l’écran.")
         }
     }
+}
+
+internal fun TurnResult.notificationPrompt(): String = when (this) {
+    is TurnResult.Review -> if (Commands.parse(text) == null) "Touche pour corriger la commande"
+        else "Touche pour confirmer la commande"
+    is TurnResult.Accepted -> "Touche pour lancer la commande"
+    is TurnResult.Unavailable -> message
+    TurnResult.Cancelled -> "Demande annulée"
+}
+
+// Some final transcripts still include the wake word, especially in one-breath commands.
+internal fun String.removeActivation(name: String): String {
+    if (name.isBlank()) return this
+    return replaceFirst(Regex("^" + Regex.escape(name) + """[\s\p{Zs},:!.-]+""",
+        RegexOption.IGNORE_CASE), "")
 }

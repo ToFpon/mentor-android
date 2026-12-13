@@ -13,21 +13,23 @@ import java.util.UUID
 /** An external ASSIST intent cannot supply executable command text. Main thread only. */
 internal object PanelRequest {
     const val ACTION = "fr.tofpon.mentor.SHOW_COMMAND"
-    private var pending: Pair<String, Command>? = null
+    private var pending: Pair<String, TurnResult>? = null
 
     fun intent(context: Context, token: String) = Intent(context, AssistantPanel::class.java)
         .setAction(ACTION).putExtra("confirmed", token)
 
-    fun open(context: Context, command: Command) {
+    fun open(context: Context, command: Command) = open(context, TurnResult.Accepted(command))
+
+    fun open(context: Context, result: TurnResult) {
         val token = UUID.randomUUID().toString()
-        pending = token to command
+        pending = token to result
         Handler(Looper.getMainLooper()).postDelayed({
             if (pending?.first == token) pending = null
         }, 5000)
         context.startActivity(intent(context, token))
     }
 
-    fun take(intent: Intent): Command? {
+    fun take(intent: Intent): TurnResult? {
         if (intent.action != ACTION) return null
         val token = intent.getStringExtra("confirmed") ?: return null
         val current = pending
@@ -35,7 +37,7 @@ internal object PanelRequest {
             pending = null
             return current.second
         }
-        return Session.takeConfirmed?.invoke(token)
+        return Session.takeResult?.invoke(token)
     }
 }
 

@@ -13,12 +13,11 @@ import org.vosk.Recognizer
 object Session {
     var running = false
     var status = "Micro coupé"
-    var heard: String? = null
     @Volatile var homeVisible = false
     @Volatile var panelVisible = false
     val recorder = Any()
-    var takeConfirmed: ((String) -> Command?)? = null
-    var launch: ((Command) -> Unit)? = null
+    var takeResult: ((String) -> TurnResult?)? = null
+    var launch: ((TurnResult) -> Unit)? = null
     var busy = false
     var render: (() -> Unit)? = null
 }
@@ -33,9 +32,10 @@ class ListeningService : Service() {
     private var handoff: PendingIntent? = null
 
     private fun clearHandoff() {
+        if (handoff != null) notices.cancel(2)
         handoff?.cancel()
         handoff = null
-        Session.takeConfirmed = null
+        Session.takeResult = null
         main.removeCallbacks(expire)
     }
 
@@ -95,50 +95,67 @@ class ListeningService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun update(message: String, heard: String? = null, busy: Boolean = false) {
+    private fun update(message: String, busy: Boolean = false) {
         main.post {
             if (active) {
                 clearHandoff()
                 Session.busy = busy
                 Session.status = message
-                if (busy) Session.heard = null
-                if (heard != null && allowed()) Session.heard = heard
                 Session.render?.invoke()
                 if (mode == ListeningMode.ALWAYS) notices.notify(1, notification(message))
             }
         }
     }
 
+    internal fun pendingNotice(result: TurnResult, open: PendingIntent): Notification {
+        notices.createNotificationChannel(NotificationChannel(
+            "pending", "Commandes en attente", NotificationManager.IMPORTANCE_HIGH))
+        return Notification.Builder(this, "pending")
+            .setSmallIcon(R.drawable.orb)
+            .setContentTitle("Mentor · Action en attente")
+            .setContentText(result.notificationPrompt())
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .setTimeoutAfter(30000)
+            .setVisibility(Notification.VISIBILITY_SECRET)
+            .build()
+    }
+
     private fun allowed() = active && !Session.panelVisible &&
         mode.acceptsWakeWord(Session.homeVisible) && canListen()
 
-    private fun confirmed(command: Command, name: String) {
+    private fun deliver(result: TurnResult, name: String) {
         main.post {
             if (!allowed()) return@post
             Session.busy = false
             val launch = Session.launch
             if (launch != null) {
                 Session.status = "Dis « $name »"
-                launch(command)
+                launch(result)
             } else if (mode == ListeningMode.ALWAYS) {
                 // The optional automatic launch and notification share one single-use token.
                 val token = java.util.UUID.randomUUID().toString()
-                Session.takeConfirmed = { supplied ->
+                Session.takeResult = { supplied ->
                     if (supplied == token && allowed()) {
                         clearHandoff()
                         update("Dis « $name »")
-                        command
+                        result
                     } else null
                 }
-                val open = if (command.quick) {
-                    PanelRequest.intent(this, token).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
-                } else Intent(this, MainActivity::class.java).putExtra("confirmed", token)
-                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                val open = PanelRequest.intent(this, token)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
                 handoff = PendingIntent.getActivity(this, 2, open,
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_CANCEL_CURRENT)
-                Session.status = "Commande prête · Touche la notification"
+                Session.status = result.notificationPrompt()
                 main.postDelayed(expire, 30000)
-                if (command.quick && android.provider.Settings.canDrawOverlays(this)) {
+                val automatic = android.provider.Settings.canDrawOverlays(this)
+                val pending = handoff
+                main.postDelayed({
+                    if (pending != null && pending === handoff && allowed()) {
+                        notices.notify(2, pendingNotice(result, pending))
+                    }
+                }, if (automatic) 1500L else 0L)
+                if (automatic) {
                     // Android may still deny a background launch. Keep the notification until consumed.
                     runCatching { startActivity(open) }
                 }
@@ -216,8 +233,7 @@ class ListeningService : Service() {
                                 val result = try { turn.run(tone, clip) } finally { clip?.fill(0) }
                                 if (!allowed()) break
                                 when (result) {
-                                    is TurnResult.Accepted -> confirmed(result.command, name)
-                                    is TurnResult.Review -> update(result.message, result.text)
+                                    is TurnResult.Accepted, is TurnResult.Review -> deliver(result, name)
                                     is TurnResult.Unavailable -> update(result.message)
                                     TurnResult.Cancelled -> update("Demande annulée · Dis « $name »")
                                 }

@@ -15,7 +15,7 @@ import android.widget.*
 class AssistantPanel : CommandActivity() {
     private lateinit var status: TextView
     private lateinit var receipt: TextView
-    private var toSubmit: Command? = null
+    private var pendingResult: TurnResult? = null
     private var submitted: Command? = null
     private var reported = false
     private var pendingLaunch: Command? = null
@@ -39,8 +39,8 @@ class AssistantPanel : CommandActivity() {
             finish()
             return
         }
-        toSubmit = PanelRequest.take(intent)
-        if (intent.action != Intent.ACTION_ASSIST && toSubmit == null) {
+        pendingResult = PanelRequest.take(intent)
+        if (intent.action != Intent.ACTION_ASSIST && pendingResult == null) {
             finish()
             return
         }
@@ -104,12 +104,7 @@ class AssistantPanel : CommandActivity() {
             visibility = View.GONE
             text = "Envoyer"
             pill()
-            setOnClickListener {
-                val command = Commands.parse(entry.text.toString())
-                if (command == null) status.text = "Commande non reconnue. Corrige le texte."
-                else if (command.quick && quickEnabled()) submit(command)
-                else sheet("Confirmer la demande", command.label, listOf("Confirmer")) { submit(command) }
-            }
+            setOnClickListener { reviewEdit() }
         }
         sheet.addView(accept, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(12) })
         setContentView(ScrollView(this).apply {
@@ -132,15 +127,15 @@ class AssistantPanel : CommandActivity() {
         super.onResume()
         resumed = true
         if (isFinishing) return
-        if (submitted != null) Session.panelVisible = true
+        if (submitted != null || entry.visibility == View.VISIBLE) Session.panelVisible = true
         if (reported) scheduleDismiss()
         if (!firstResume) return
         firstResume = false
-        toSubmit?.let { command ->
-            toSubmit = null
+        pendingResult?.let { result ->
+            pendingResult = null
             Session.panelVisible = true
             status.post {
-                if (resumed && !isFinishing && canListen()) submit(command) else finish()
+                if (resumed && !isFinishing && canListen()) display(result) else finish()
             }
             return
         }
@@ -172,20 +167,40 @@ class AssistantPanel : CommandActivity() {
                 if (request !== turn || isFinishing || isDestroyed) return@runOnUiThread
                 request = null
                 if (!canListen()) { finish(); return@runOnUiThread }
-                when (val outcome = result.getOrNull()) {
-                    is TurnResult.Accepted -> submit(outcome.command)
-                    is TurnResult.Review -> {
-                        status.text = outcome.message
-                        entry.setText(outcome.text)
-                        entry.visibility = View.VISIBLE
-                        accept.visibility = View.VISIBLE
-                    }
-                    is TurnResult.Unavailable -> report(outcome.message)
-                    TurnResult.Cancelled -> finish()
-                    null -> report("Écoute indisponible. Réessaie dans Mentor.")
-                }
+                display(result.getOrNull())
             }
         }.start()
+    }
+
+    private fun display(outcome: TurnResult?) {
+        when (outcome) {
+            is TurnResult.Accepted -> submit(outcome.command)
+            is TurnResult.Review -> {
+                status.text = outcome.message
+                entry.setText(outcome.text)
+                entry.visibility = View.VISIBLE
+                accept.visibility = View.VISIBLE
+                val command = Commands.parse(outcome.text)
+                if (command != null) {
+                    status.text = "${outcome.message}\n${command.label}"
+                    accept.text = "Confirmer"
+                    accept.setOnClickListener {
+                        if (entry.text.toString() == outcome.text) submit(command)
+                        else reviewEdit()
+                    }
+                }
+            }
+            is TurnResult.Unavailable -> report(outcome.message)
+            TurnResult.Cancelled -> finish()
+            null -> report("Écoute indisponible. Réessaie dans Mentor.")
+        }
+    }
+
+    private fun reviewEdit() {
+        val command = Commands.parse(entry.text.toString())
+        if (command == null) status.text = "Commande non reconnue. Corrige le texte."
+        else if (command.quick && quickEnabled()) submit(command)
+        else sheet("Confirmer la demande", command.label, listOf("Confirmer")) { submit(command) }
     }
 
     internal fun submit(command: Command) {

@@ -16,11 +16,11 @@ class MainActivity : CommandActivity() {
         const val ASSISTANT_PATH = "Paramètres → Applications → Applications par défaut → Application d’assistance numérique → Mentor"
     }
     private lateinit var assistant: Button
+    private lateinit var backgroundPanel: Button
     private val mode get() = ListeningMode.read(this)
     private var hybridArmed = false
     private val modeButtons = mutableMapOf<ListeningMode, RadioButton>()
     private val listener get() = Intent(this, ListeningService::class.java)
-    private var pendingToken: String? = null
     private val prefs by lazy { getSharedPreferences("prefs", MODE_PRIVATE) }
     private val lavender = 0xffc7acff.toInt()
     private val muted = 0xffb7afca.toInt()
@@ -264,13 +264,14 @@ class MainActivity : CommandActivity() {
         gap(8)
         label("Choisis Mentor dans les applications par défaut pour utiliser le raccourci de ton téléphone.",15f)
         gap(20)
-        addView(button("Panneau en arrière-plan") {
+        backgroundPanel = button("Panneau en arrière-plan") {
             if (!tryLaunch { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     android.net.Uri.parse("package:$packageName"))) }) {
                 sheet("Affichage par-dessus les applis", "Ouvre les accès spéciaux dans les paramètres Android.", listOf("Compris"), cancel = false) {}
             }
-        },-1,-2)
-        label("Facultatif en écoute permanente. Autorise Mentor à s’afficher par-dessus les applis pour ouvrir le panneau après une action rapide. Sinon, touche la notification.",15f)
+        }
+        addView(backgroundPanel,-1,-2)
+        label("Facultatif en écoute permanente. Autorise Mentor à s’afficher par-dessus les applis pour ouvrir le panneau après une commande. Sinon, touche la notification.",15f)
         gap(20)
         label("Agenda",19f,light)
         gap(8)
@@ -340,7 +341,6 @@ class MainActivity : CommandActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hybridArmed = savedInstanceState?.getBoolean("hybrid") == true
-        if (savedInstanceState == null) receive(intent)
         screens = ViewFlipper(this).apply {
             setBackgroundColor(ink)
             setOnApplyWindowInsetsListener { v, insets ->
@@ -376,28 +376,17 @@ class MainActivity : CommandActivity() {
         sheet("Paramètres du téléphone", ASSISTANT_PATH, listOf("Compris"), cancel = false) {}
     }
 
-    private fun receive(request: Intent) {
-        pendingToken = request.getStringExtra("confirmed")
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        receive(intent)
-    }
-
     override fun onResume() {
         super.onResume()
+        backgroundPanel.text = if (Settings.canDrawOverlays(this)) "Panneau en arrière-plan · Autorisé"
+            else "Panneau en arrière-plan · Autoriser"
         assistant.text = if (isAssistant()) "Assistant par défaut · Mentor" else "Assistant par défaut"
-        Session.launch = ::launch
+        Session.launch = { result -> PanelRequest.open(this, result) }
         Session.homeVisible = true
         Session.render = ::render
         render()
         if (hybridArmed && mode == ListeningMode.HYBRID && checkSelfPermission(RECORD_AUDIO) == PERMISSION_GRANTED) {
             startService(listener)
-        }
-        pendingToken?.let { token ->
-            pendingToken = null
-            Session.takeConfirmed?.invoke(token)?.let { launch(it) }
         }
     }
 
@@ -448,12 +437,6 @@ class MainActivity : CommandActivity() {
             choice.isSelected = selected
             choice.background = ripple(panel(if (selected) lavender else surface))
             choice.setTextColor(if (selected) ink else muted)
-        }
-        Session.heard?.let {
-            show(Page.HOME)
-            field.setText(it)
-            feedback.text = "Vérifie ce que j’ai entendu."
-            Session.heard = null
         }
     }
 

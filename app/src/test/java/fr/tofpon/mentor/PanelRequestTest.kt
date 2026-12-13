@@ -36,8 +36,8 @@ class PanelRequestTest {
         val home = Robolectric.buildActivity(MainActivity::class.java).setup()
         home.pause().stop()
         val command = Command.Alarm(LocalTime.of(7,30))
-        Session.takeConfirmed = { token ->
-            if (token == "once") { Session.takeConfirmed = null; command } else null
+        Session.takeResult = { token ->
+            if (token == "once") { Session.takeResult = null; TurnResult.Accepted(command) } else null
         }
         val intent = PanelRequest.intent(home.get(), "once")
         val controller = Robolectric.buildActivity(AssistantPanel::class.java, intent).setup()
