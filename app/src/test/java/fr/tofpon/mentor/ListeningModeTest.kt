@@ -34,6 +34,29 @@ class ListeningModeTest {
         tap("Retour à l’accueil",true)
     }
 
+    @Test fun permanentModeOffersPanelPermissionUntilGranted() {
+        val label = "Autoriser le panneau flottant"
+        fun visible(): Boolean {
+            val matches = arrayListOf<View>()
+            activity.window.decorView.findViewsWithText(matches, label, View.FIND_VIEWS_WITH_TEXT)
+            return matches.any { it.isShown }
+        }
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(false)
+        assertFalse(visible())
+        select(ListeningMode.HYBRID)
+        assertFalse(visible())
+        select(ListeningMode.ALWAYS)
+        assertTrue(visible())
+        tap(label)
+        val settings = shadow.nextStartedActivity
+        assertEquals(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, settings.action)
+        assertEquals("package:${activity.packageName}", settings.dataString)
+        controller.pause()
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true)
+        controller.resume()
+        assertFalse(visible())
+    }
+
     @Test fun defaultOpensPanelAndNeverStartsService() {
         assertEquals(ListeningMode.DEMAND, ListeningMode.read(activity))
         tap("Parler à Mentor")

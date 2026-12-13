@@ -148,10 +148,14 @@ class ListeningService : Service() {
     internal fun pendingNotice(result: TurnResult, open: PendingIntent): Notification {
         notices.createNotificationChannel(NotificationChannel(
             "pending", "Commandes en attente", NotificationManager.IMPORTANCE_HIGH))
+        val reason = if (android.provider.Settings.canDrawOverlays(this))
+            "Le panneau n’a pas pu s’ouvrir."
+        else "Pour afficher le panneau automatiquement, ouvre Mentor et touche « Autoriser le panneau flottant »."
         return Notification.Builder(this, "pending")
             .setSmallIcon(R.drawable.orb)
             .setContentTitle("Mentor · Action en attente")
             .setContentText(result.notificationPrompt())
+            .setStyle(Notification.BigTextStyle().bigText("${result.notificationPrompt()}\n$reason"))
             .setContentIntent(open)
             .setAutoCancel(true)
             .setTimeoutAfter(30000)

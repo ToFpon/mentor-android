@@ -17,6 +17,7 @@ class MainActivity : CommandActivity() {
     }
     private lateinit var assistant: Button
     private lateinit var backgroundPanel: Button
+    private lateinit var allowPanel: Button
     private val mode get() = ListeningMode.read(this)
     private var hybridArmed = false
     private val modeButtons = mutableMapOf<ListeningMode, RadioButton>()
@@ -130,6 +131,11 @@ class MainActivity : CommandActivity() {
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
         hint = label("", 15f, muted, true)
+        allowPanel = button("Autoriser le panneau flottant", ::openPanelSettings).apply {
+            setTextColor(lavender)
+            visibility = View.GONE
+        }
+        addView(allowPanel, -1, -2)
         gap(20, 1f)
         toggle = button("") {
             when {
@@ -264,12 +270,7 @@ class MainActivity : CommandActivity() {
         gap(8)
         label("Choisis Mentor dans les applications par défaut pour utiliser le raccourci de ton téléphone.",15f)
         gap(20)
-        backgroundPanel = button("Panneau en arrière-plan") {
-            if (!tryLaunch { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    android.net.Uri.parse("package:$packageName"))) }) {
-                sheet("Affichage par-dessus les applis", "Ouvre les accès spéciaux dans les paramètres Android.", listOf("Compris"), cancel = false) {}
-            }
-        }
+        backgroundPanel = button("Panneau en arrière-plan", ::openPanelSettings)
         addView(backgroundPanel,-1,-2)
         label("Facultatif en écoute permanente. Autorise Mentor à s’afficher par-dessus les applis pour voir le panneau dès que le nom est reconnu. Sinon, touche la notification.",15f)
         gap(20)
@@ -369,6 +370,13 @@ class MainActivity : CommandActivity() {
         false
     }
 
+    private fun openPanelSettings() {
+        if (!tryLaunch { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                android.net.Uri.parse("package:$packageName"))) }) {
+            sheet("Affichage par-dessus les applis", "Dans les accès spéciaux des paramètres Android, choisis Mentor et autorise l’affichage par-dessus les autres applis.", listOf("Compris"), cancel = false) {}
+        }
+    }
+
     private fun openDefaults() {
         for (action in listOf(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, Settings.ACTION_SETTINGS)) {
             if (tryLaunch { startActivity(Intent(action)) }) return
@@ -413,7 +421,10 @@ class MainActivity : CommandActivity() {
             else -> "Activer l’écoute"
         }
         val name = prefs.getString("name", "Mentor")
+        val needsPanel = selectedMode == ListeningMode.ALWAYS && !Settings.canDrawOverlays(this)
+        allowPanel.visibility = if (needsPanel) View.VISIBLE else View.GONE
         hint.text = when {
+            needsPanel -> "En arrière-plan, touche la notification pour lancer la commande."
             selectedMode == ListeningMode.DEMAND -> "À la demande · Touche l’orbe pour parler"
             !Session.running -> "${selectedMode.title} · Mot d’activation · $name"
             Session.busy -> "Commande en cours"
