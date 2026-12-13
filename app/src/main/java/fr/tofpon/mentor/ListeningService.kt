@@ -203,31 +203,12 @@ class ListeningService : Service() {
         }
     }
 
-    // A fresh decoder measures the wake word relative to this buffer, even after long silences.
-    private fun replay(model: Model, word: String, audio: ShortArray, target: ShortArray): Int {
-        try {
-            Recognizer(model, 16000f, """["$word", "[unk]"]""").use { decoder ->
-                decoder.setWords(true)
-                decoder.acceptWaveForm(audio, audio.size)
-                val first = JSONObject(decoder.finalResult).optJSONArray("result")?.optJSONObject(0) ?: return 0
-                if (first.optString("word") != word || first.optDouble("conf", 0.0) < .75) return 0
-                val end = (first.optDouble("end", 0.0) * 16000).toInt()
-                if (end !in 1 until audio.size) return 0
-                audio.copyInto(target, 0, end, audio.size)
-                return audio.size - end
-            }
-        } finally {
-            audio.fill(0)
-        }
-    }
-
     @SuppressLint("MissingPermission")
     private fun listen(model: Model, name: String) {
         val word = name.lowercase()
         val rate = 16000
         val buffer = ShortArray(1600)
         val history = RecentAudio(rate * 10)
-        val utterance = ShortArray(rate * 10)
         val channel = AudioFormat.CHANNEL_IN_MONO
         val format = AudioFormat.ENCODING_PCM_16BIT
         val size = maxOf(64000, AudioRecord.getMinBufferSize(rate, channel, format))
@@ -271,28 +252,27 @@ class ListeningService : Service() {
                                 }
                                 cue.reset()
                                 val text = JSONObject(wake.result).optString("text").trim()
-                                val used = if (text.startsWith("$word [unk]")) {
-                                    replay(model, word, history.snapshot(), utterance)
-                                } else 0
+                                val afterName = text.startsWith("$word [unk]")
+                                // The history holds this utterance only (cleared at each result), name first.
+                                val clip = if (text == word || afterName) history.snapshot() else null
                                 history.clear()
-                                if ((text != word && used == 0) || !allowed() || preview?.cancelled == true) {
+                                if (clip == null || !allowed() || preview?.cancelled == true) {
+                                    clip?.fill(0)
                                     preview?.let { finishWakePanel(it, TurnResult.Cancelled, name) }
                                     preview = null
                                     continue
                                 }
                                 if (mode == ListeningMode.ALWAYS && preview == null) preview = openWakePanel()
-                                // Hand the mic to Android, or replay only the PCM following the name.
+                                // Android checks the name on the whole utterance, then takes the mic if needed.
                                 mic.stop()
                                 AudioLevel.clear()
                                 wake.reset()
                                 update("Dictée Android…", busy = true)
-                                val clip = if (used > 0) utterance.copyOf(used) else null
-                                utterance.fill(0)
                                 val panel = preview
                                 val turn = SpeechTurn(this, { allowed() && panel?.cancelled != true }) {
                                     update(it, busy = true)
                                 }
-                                val result = try { turn.run(tone, clip) } finally { clip?.fill(0) }
+                                val result = try { turn.run(tone, clip, afterName) } finally { clip.fill(0) }
                                 if (!allowed()) break
                                 if (panel != null) finishWakePanel(panel, result, name)
                                 else handleResult(result, name)
@@ -304,7 +284,6 @@ class ListeningService : Service() {
                             history.clear()
                             AudioLevel.clear()
                             mic.release()
-                            utterance.fill(0)
                         }
                     }
                 }

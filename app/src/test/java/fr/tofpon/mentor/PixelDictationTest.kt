@@ -122,11 +122,12 @@ class PixelDictationTest {
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
         val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
         val result = CompletableFuture.supplyAsync {
-            SpeechTurn(panel, { true }) { messages.add(it) }.run(tone, ShortArray(1600))
+            SpeechTurn(panel, { true }) { messages.add(it) }.run(tone, ShortArray(1600), afterName = true)
         }
         val replay = recognizer()
         val previous = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
-        replay.triggerOnError(SpeechRecognizer.ERROR_NO_MATCH)
+        // A service that cannot read the clip fails: the name cannot be checked, the old flow stays.
+        replay.triggerOnError(SpeechRecognizer.ERROR_CLIENT)
         waitFor { ShadowSpeechRecognizer.getLatestSpeechRecognizer() !== previous }
         assertTrue(messages.contains("Répète la commande après le bip."))
         val live = recognizer()
@@ -147,9 +148,58 @@ class PixelDictationTest {
         val intent = speech.lastRecognizerIntent
         assertTrue(intent.hasExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE))
         assertEquals(16000, intent.getIntExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE,0))
-        speech.triggerOnResults(results("Allume la torche", -1f))
+        speech.triggerOnResults(results("Mentor, allume la torche", -1f))
         waitFor { result.isDone }
         assertTrue(((result.get() as TurnResult.Accepted).command as Command.Torch).on)
+        tone.release()
+    }
+
+    private fun wakeClip(transcript: String?): TurnResult {
+        prefs.edit().putString("name", "Lola").putBoolean("spoken", false).putBoolean("quick", true).apply()
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+        val previous = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
+        val result = CompletableFuture.supplyAsync {
+            SpeechTurn(panel, { true }, {}).run(tone, ShortArray(1600), afterName = true)
+        }
+        waitFor { ShadowSpeechRecognizer.getLatestSpeechRecognizer().let { it != null && it !== previous } }
+        val speech = recognizer()
+        if (transcript == null) speech.triggerOnError(SpeechRecognizer.ERROR_NO_MATCH)
+        else speech.triggerOnResults(results(transcript, 1f))
+        waitFor { result.isDone }
+        tone.release()
+        return result.get()
+    }
+
+    // Vosk took the TV or a conversation for the name: Android hears the real words, nothing runs.
+    @Test fun falseWakeRunsNothing() {
+        assertEquals(TurnResult.Cancelled, wakeClip("maintenant minuteur de cinq minutes"))
+        assertEquals(TurnResult.Cancelled, wakeClip("allô la recherche crêpes"))
+        assertEquals(TurnResult.Cancelled, wakeClip(null))
+        assertNull(shadow.nextStartedActivity)
+    }
+
+    @Test fun confirmedWakeRunsTheCommandAfterTheName() {
+        val timer = (wakeClip("Lola, minuteur d'une heure et demie") as TurnResult.Accepted).command as Command.Timer
+        assertEquals(90, timer.minutes)
+    }
+
+    @Test fun nameAloneThenLiveDictation() {
+        prefs.edit().putString("name", "Lola").putBoolean("spoken", false).putBoolean("quick", true).apply()
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 55)
+        val result = CompletableFuture.supplyAsync {
+            SpeechTurn(panel, { true }, {}).run(tone, ShortArray(1600))
+        }
+        val replay = recognizer()
+        val previous = ShadowSpeechRecognizer.getLatestSpeechRecognizer()
+        replay.triggerOnResults(results("Lola", 1f))
+        waitFor { ShadowSpeechRecognizer.getLatestSpeechRecognizer() !== previous }
+        val live = recognizer()
+        assertFalse(live.lastRecognizerIntent.hasExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE))
+        live.triggerOnResults(results("réveil à midi"))
+        waitFor { result.isDone }
+        assertEquals(java.time.LocalTime.NOON, ((result.get() as TurnResult.Accepted).command as Command.Alarm).time)
         tone.release()
     }
 }

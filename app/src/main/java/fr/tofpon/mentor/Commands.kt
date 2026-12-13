@@ -45,16 +45,42 @@ object Commands {
     }
 
     private fun number(s: String) = s.toIntOrNull() ?: numbers[s.replace(' ', '-')]
+    private fun minutesPart(end: String): Int? = when (end) {
+        "" -> 0
+        "et demie", "et demi" -> 30
+        "et quart" -> 15
+        else -> number(end.removeSuffix(" minutes").removeSuffix(" minute").removeSuffix(" min"))
+    }
+
     private fun time(value: String): LocalTime? {
-        val match = Regex("""(.+?) *(?:heures?|[hH]|:) *(.*)""").matchEntire(value) ?: return null
-        val hour = number(match.groupValues[1]) ?: return null
-        val minutes = when (val end = match.groupValues[2]) {
-            "" -> 0
-            "et demie", "et demi" -> 30
-            "et quart" -> 15
-            else -> number(end.removeSuffix(" minutes").removeSuffix(" minute").removeSuffix(" min")) ?: return null
+        val noon = Regex("""(midi|minuit) *(.*)""").matchEntire(value)
+        val hour: Int
+        val minutes: Int
+        if (noon != null) {
+            hour = if (noon.groupValues[1] == "midi") 12 else 0
+            minutes = minutesPart(noon.groupValues[2]) ?: return null
+        } else {
+            val match = Regex("""(.+?) *(?:heures?|[hH]|:) *(.*)""").matchEntire(value) ?: return null
+            hour = number(match.groupValues[1]) ?: return null
+            minutes = minutesPart(match.groupValues[2]) ?: return null
         }
         return if (hour in 0..23 && minutes in 0..59) LocalTime.of(hour, minutes) else null
+    }
+
+    /** Timer length in minutes: "5 minutes", "une heure", "1 h 30", "une heure et demie", "une demi-heure". */
+    private fun duration(value: String): Int? {
+        val v = value.trim()
+        when (v) {
+            "une demi-heure", "une demi heure", "demi-heure" -> return 30
+            "un quart d'heure", "un quart d’heure" -> return 15
+            "trois quarts d'heure", "trois quarts d’heure" -> return 45
+        }
+        // "une heure trente minutes": not minutes alone, the hours branch below reads it.
+        Regex("""(.+?) *(?:minutes?|min)""").matchEntire(v)?.let { m -> number(m.groupValues[1])?.let { return it } }
+        val match = Regex("""(.+?) *(?:heures?|[hH]) *(.*)""").matchEntire(v) ?: return null
+        val hours = number(match.groupValues[1]) ?: return null
+        val minutes = minutesPart(match.groupValues[2]) ?: return null
+        return if (minutes in 0..59) hours * 60 + minutes else null
     }
 
     fun parse(input: String, today: LocalDate = LocalDate.now()): Command? {
@@ -63,11 +89,14 @@ object Commands {
         Regex("""(allumer?|éteins|éteint|éteindre) (?:la )?(?:lampe torche|torche)""").matchEntire(s)?.let {
             return Command.Torch(it.groupValues[1].startsWith("allume"))
         }
-        Regex("""(?:mets? )?(?:le )?volume (?:à )?(.+?) *(?:%|pour cent)""").matchEntire(s)?.let {
+        Regex("""(?:mets? )?(?:le )?(?:volume|son) (?:à )?(.+?) *(?:%|pour cent)""").matchEntire(s)?.let {
             return number(it.groupValues[1])?.takeIf { n -> n in 0..100 }?.let(Command::Volume)
         }
         Regex("""(?:météo|quel temps(?: fait[- ]il| fera[- ]t[- ]il)?)(?: (.+))?""").matchEntire(s.removeSuffix("?").trim())?.let {
             return Command.Weather(it.groupValues[1])
+        }
+        Regex("""(?:lance |fais )une recherche (?:sur |de |pour )?(.+)""").matchEntire(s)?.let {
+            return Command.Search(raw.substring(it.groups[1]!!.range))
         }
         Regex("""(ouvre|lance|appelle|itinéraire vers|emmène[- ]moi à|guide[- ]moi vers) (.+)""").matchEntire(s)?.let {
             val target = raw.substring(it.groups[2]!!.range)
@@ -81,8 +110,8 @@ object Commands {
         Regex("""(?:recherche|cherche) (.+)""").matchEntire(s)?.let {
             return Command.Search(raw.substringAfter(' '))
         }
-        Regex("""(?:mets? |lance )?(?:un )?(?:minuteur|timer) (?:de )?(.+) minutes?""").matchEntire(s)?.let {
-            return number(it.groupValues[1])?.takeIf { n -> n in 1..1440 }?.let(Command::Timer)
+        Regex("""(?:mets? |lance )?(?:un )?(?:minuteur|timer) (?:de |d'|d’)?(.+)""").matchEntire(s.trimEnd('.', '!'))?.let {
+            return duration(it.groupValues[1])?.takeIf { n -> n in 1..1440 }?.let(Command::Timer)
         }
         Regex("""(?:(?:mets? |crée )?(?:une )?alarme|(?:mets? )?(?:un )?réveil(?:le)?|réveille[- ]moi) *(?:,|:)? +(?:(?:à|a) )?(.+)""")
             .matchEntire(s.trimEnd('.', '!', '?').trim())?.let {
