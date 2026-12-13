@@ -67,7 +67,9 @@ class CommandsTest {
             "minuteur d'une heure" to 60, "minuteur d’une heure et demie" to 90,
             "minuteur de deux heures" to 120, "mets un minuteur de 1 h 30" to 90,
             "minuteur d'une demi-heure" to 30, "minuteur d'un quart d'heure" to 15,
-            "timer de 1h15" to 75, "minuteur de 90 minutes" to 90, "Minuteur de 5 minutes." to 5
+            "timer de 1h15" to 75, "minuteur de 90 minutes" to 90, "Minuteur de 5 minutes." to 5,
+            "minuteur d'une heure trente minutes" to 90, "minuteur de 1 h 30 min" to 90,
+            "minuteur de deux heures cinq minutes" to 125
         )) {
             assertEquals(text, minutes, (Commands.parse(text) as Command.Timer).minutes)
         }

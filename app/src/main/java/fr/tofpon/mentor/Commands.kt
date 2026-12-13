@@ -75,7 +75,8 @@ object Commands {
             "un quart d'heure", "un quart d’heure" -> return 15
             "trois quarts d'heure", "trois quarts d’heure" -> return 45
         }
-        Regex("""(.+?) *(?:minutes?|min)""").matchEntire(v)?.let { return number(it.groupValues[1]) }
+        // "une heure trente minutes": not minutes alone, the hours branch below reads it.
+        Regex("""(.+?) *(?:minutes?|min)""").matchEntire(v)?.let { m -> number(m.groupValues[1])?.let { return it } }
         val match = Regex("""(.+?) *(?:heures?|[hH]) *(.*)""").matchEntire(v) ?: return null
         val hours = number(match.groupValues[1]) ?: return null
         val minutes = minutesPart(match.groupValues[2]) ?: return null
