@@ -113,3 +113,5 @@ Pour vérifier et compiler la variante de publication, exécuter `./gradlew test
 Après autorisation du propriétaire, lancer **Actions → Signature Android → Run workflow** sur `main` avec le tag existant (par exemple `v1.0`). Le workflow vérifie que le commit appartient à l’historique de `main`, teste la variante de publication puis signe l’APK sur une machine distincte. Les secrets GitHub Actions `ANDROID_KEYSTORE_BASE64` (PKCS12 en Base64), `ANDROID_KEYSTORE_PASSWORD` (mot de passe commun au fichier et à la clé) et `ANDROID_KEY_ALIAS` sont réservés à l’étape de signature.
 
 Le workflow contrôle le certificat et fournit un artefact signé pendant sept jours. Toute personne connectée ayant accès au dépôt peut le télécharger. L’ajout de l’APK à une publication GitHub reste manuel et nécessite l’autorisation du propriétaire pour cette version.
+
+Pour joindre le fichier après autorisation explicite, lancer **Joindre un APK signé à une publication existante** sur `main` avec le tag, le numéro d’exécution de la signature et le SHA-256 du fichier APK vérifié. Cette action manuelle ne crée aucune version et ne remplace aucun fichier.
