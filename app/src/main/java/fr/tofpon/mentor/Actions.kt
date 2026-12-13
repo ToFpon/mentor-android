@@ -18,7 +18,7 @@ fun Command.toIntent(): Intent = when (val command = this) {
     is Command.Weather -> Command.Search("météo $location".trim()).toIntent()
     is Command.Navigate -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/")
         .buildUpon().appendQueryParameter("api", "1").appendQueryParameter("destination", place).build())
-    is Command.Torch, is Command.App, is Command.Dial, is Command.Volume -> error("Action locale")
+    is Command.Scene, is Command.Torch, is Command.App, is Command.Dial, is Command.Volume -> error("Action locale")
     is Command.Alarm -> Intent(AlarmClock.ACTION_SET_ALARM)
         .putExtra(AlarmClock.EXTRA_HOUR, command.time.hour)
         .putExtra(AlarmClock.EXTRA_MINUTES, command.time.minute)
@@ -95,6 +95,7 @@ private fun Activity.dial(name: String, report: (String) -> Unit) {
 
 fun Activity.perform(command: Command, report: (String) -> Unit) {
     val message = when (command) {
+        is Command.Scene -> SmartLife.send(this, command)
         is Command.App -> openApp(command.name)
         is Command.Dial -> return dial(command.name, report)
         is Command.Torch -> {

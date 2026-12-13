@@ -297,6 +297,10 @@ class MainActivity : CommandActivity() {
         addView(backgroundPanel,-1,-2)
         label("Facultatif en écoute permanente. Autorise Mentor à s’afficher par-dessus les applis pour voir le panneau dès que le nom est reconnu. Sinon, touche la notification.",15f)
         gap(20)
+        label("Smart Life · Relais expérimental", 19f, light)
+        label("Nécessite MacroDroid et une automatisation reliée à Smart Life. Ajoute une scène, puis touche son nom pour copier son action. Déverrouillage et confirmation obligatoires.", 14f)
+        SmartLife.settings(this@MainActivity, this)
+        gap(20)
         label("Agenda",19f,light)
         gap(8)
         addView(button("Oublier l’agenda choisi") {
