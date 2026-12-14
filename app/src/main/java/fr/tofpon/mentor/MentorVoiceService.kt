@@ -7,6 +7,10 @@ import android.service.voice.VoiceInteractionService
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
 
+// VoiceInteractionSession.SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT (API 37, compileSdk 35).
+// This is context metadata, never evidence of a gesture.
+private const val SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT = 0x100
+
 /** System-bound entry point. No audio capture in the resident service. */
 class MentorVoiceService : VoiceInteractionService() {
     companion object {
@@ -73,13 +77,14 @@ internal fun Context.openSystemPanel(
             // Context bits can accompany either physical or on-screen gestures.
             val contextFlags = VoiceInteractionSession.SHOW_WITH_ASSIST or
                 VoiceInteractionSession.SHOW_WITH_SCREENSHOT
-            val source = showFlags and contextFlags.inv()
+            val source = showFlags and (contextFlags or SHOW_WITH_ASSIST_STRUCTURE_SCREEN_CONTENT).inv()
             val gestures = VoiceInteractionSession.SHOW_SOURCE_ASSIST_GESTURE or
                 VoiceInteractionSession.SHOW_SOURCE_PUSH_TO_TALK
             val direct = fromKeyguard || when {
-                source == 0 -> getSharedPreferences("prefs", Context.MODE_PRIVATE)
+                // Keep compatibility mode limited to the original codes 0..3.
+                (showFlags and contextFlags.inv()) == 0 -> getSharedPreferences("prefs", Context.MODE_PRIVATE)
                     .getBoolean("lockUnspecifiedSession", false)
-                else -> (source and gestures.inv()) == 0
+                else -> source != 0 && (source and gestures.inv()) == 0
             }
             val panel = if (direct) LockedVoicePanel::class.java else LockedAssistPanel::class.java
             try {

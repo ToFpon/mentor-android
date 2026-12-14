@@ -70,6 +70,14 @@ class LockedDemandTest {
         assertHandsFreeAlarm(LockedVoicePanel::class.java, intent)
     }
 
+    @Test fun pixelLockedSession263StartsDictationWithoutCompatibilityOption() {
+        var target: Intent? = null
+        home.openSystemPanel(false, 263) { target = it }
+        val intent = requireNotNull(target)
+        assertEquals(LockedVoicePanel::class.java.name, intent.component?.className)
+        assertHandsFreeAlarm(LockedVoicePanel::class.java, intent)
+    }
+
     @Test fun physicalButtonStartsDictationWithoutCompatibilityOption() {
         var target: Intent? = null
         home.openSystemPanel(false, VoiceInteractionSession.SHOW_SOURCE_PUSH_TO_TALK) { target = it }

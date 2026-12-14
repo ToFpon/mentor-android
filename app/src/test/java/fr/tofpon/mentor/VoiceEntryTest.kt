@@ -94,7 +94,9 @@ class VoiceEntryTest {
         prefs.edit().putBoolean("lockUnspecifiedSession", true).commit()
         assertEquals(LockedVoicePanel::class.java.name, panel(0))
         assertEquals(LockedVoicePanel::class.java.name, panel(context))
-        for (flags in listOf(VoiceInteractionSession.SHOW_SOURCE_APPLICATION,
+        for (flags in listOf(256, 259, 263 or VoiceInteractionSession.SHOW_SOURCE_APPLICATION,
+            263 or VoiceInteractionSession.SHOW_SOURCE_ACTIVITY, 263 or (1 shl 30),
+            VoiceInteractionSession.SHOW_SOURCE_APPLICATION,
             button or VoiceInteractionSession.SHOW_SOURCE_ACTIVITY, VoiceInteractionSession.SHOW_SOURCE_NOTIFICATION,
             VoiceInteractionSession.SHOW_SOURCE_ACTIVITY, gesture or VoiceInteractionSession.SHOW_SOURCE_APPLICATION,
             gesture or (1 shl 30))) {
