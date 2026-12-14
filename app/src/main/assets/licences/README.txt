@@ -1,5 +1,5 @@
-Mentor Android 1.2.0 — GPL v3
-https://github.com/ToFpon/mentor-android/tree/v1.2.0
+Mentor Android 1.3.0 — GPL v3
+https://github.com/ToFpon/mentor-android/tree/v1.3.0
 
 Composants distribués sous licence Apache 2.0 (voir Apache-2.0.txt)
 
