@@ -48,10 +48,6 @@ La roue dentée ouvre les **Préférences**. Le mode choisi est mémorisé. Chan
 | Hybride | Mot d’activation dans Mentor, raccourci ailleurs | Actif seulement dans Mentor après activation |
 | Permanente | Mot d’activation même dans une autre application, ou raccourci | Actif après activation tant que le téléphone est déverrouillé |
 
-### Smart Life
-
-La commande « Smart Life salon » fonctionne avec un [relais MacroDroid à configurer](docs/smart-life.md). Elle exige un téléphone déverrouillé et une confirmation. Mentor indique l’envoi du signal uniquement. L’application Smart Life seule ne suffit pas.
-
 ### Sur l’écran verrouillé du Pixel
 
 1. Déverrouille le téléphone, teste la dictée une fois et autorise le microphone. Pour la torche, accorde aussi la permission caméra en essayant la commande.

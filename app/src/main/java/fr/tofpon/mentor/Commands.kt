@@ -5,7 +5,6 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 sealed class Command(val label: String) {
-    class Scene(val name: String) : Command("Smart Life · $name")
     class Torch(val on: Boolean) : Command(if (on) "Allumer la lampe torche" else "Éteindre la lampe torche")
     class Volume(val percent: Int) : Command("Volume multimédia à $percent pour cent")
     class App(val name: String) : Command("Ouvrir $name")
@@ -87,9 +86,6 @@ object Commands {
     fun parse(input: String, today: LocalDate = LocalDate.now()): Command? {
         val raw = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ")
         val s = raw.lowercase()
-        Regex("""(?:lance |active )?smart ?life (.+)""").matchEntire(s)?.let {
-            return Command.Scene(it.groupValues[1])
-        }
         Regex("""(allumer?|éteins|éteint|éteindre) (?:la )?(?:lampe torche|torche)""").matchEntire(s)?.let {
             return Command.Torch(it.groupValues[1].startsWith("allume"))
         }
