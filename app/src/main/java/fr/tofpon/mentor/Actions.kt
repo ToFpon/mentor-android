@@ -38,15 +38,19 @@ fun Command.toIntent(): Intent = when (val command = this) {
 private fun String.key() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
     .replace(Regex("""\p{M}+"""), "").replace(Regex("[^a-z0-9]+"), " ").trim()
 
-private fun Activity.choose(title: String, options: List<Pair<String, Intent>>): String? {
-    if (options.isEmpty()) return "Aucun résultat pour « $title »."
+data class ActionReport(val text: String, val speech: String = text)
+
+private fun Activity.choose(title: String, options: List<Pair<String, Intent>>, report: (ActionReport) -> Unit): ActionReport? {
+    if (options.isEmpty()) return ActionReport("Aucun résultat pour « $title ».", "Aucun résultat.")
     if (options.size == 1) {
         startActivity(options.first().second)
-        return "Demande transmise à l’application."
+        return ActionReport("Demande transmise à l’application.")
     }
     sheet("Choisir · $title", "", options.map { it.first },
         onCancel = { if (this is AssistantPanel) finish() }) { i ->
-        runCatching { startActivity(options[i].second) }.onFailure {
+        runCatching { startActivity(options[i].second) }.onSuccess {
+            report(ActionReport("Demande transmise à l’application."))
+        }.onFailure {
             android.widget.Toast.makeText(this, "Application indisponible.", android.widget.Toast.LENGTH_SHORT).show()
         }
         if (this is AssistantPanel) finish()
@@ -54,21 +58,21 @@ private fun Activity.choose(title: String, options: List<Pair<String, Intent>>):
     return null
 }
 
-private fun Activity.openApp(name: String): String? {
+private fun Activity.openApp(name: String, report: (ActionReport) -> Unit): ActionReport? {
     val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
     val key = name.key().replace(" ", "")
-    if (key.isEmpty()) return "Nom d’application manquant."
+    if (key.isEmpty()) return ActionReport("Nom d’application manquant.")
     val matches = packageManager.queryIntentActivities(launcher, 0).mapNotNull { item ->
         val label = item.loadLabel(packageManager).toString()
         if (label.key().replace(" ", "") != key || item.activityInfo.packageName == packageName) null
         else label to Intent.makeMainActivity(android.content.ComponentName(item.activityInfo.packageName, item.activityInfo.name))
     }
-    return choose(name, matches)
+    return choose(name, matches, report)
 }
 
-private fun Activity.dial(name: String, report: (String) -> Unit) {
+private fun Activity.dial(name: String, report: (ActionReport) -> Unit) {
     val key = name.key()
-    if (key.isBlank()) return report("Nom du contact manquant.")
+    if (key.isBlank()) return report(ActionReport("Nom du contact manquant."))
     Thread {
         val options = runCatching {
             val result = mutableListOf<Pair<String, Intent>>()
@@ -86,16 +90,16 @@ private fun Activity.dial(name: String, report: (String) -> Unit) {
         }.getOrNull()
         runOnUiThread {
             if (!isDestroyed && !isFinishing && (Session.launch != null || this is AssistantPanel && hasWindowFocus())) {
-                runCatching { choose(name, options ?: error("Contacts")) }
-                    .getOrDefault("Contacts ou composeur indisponibles.")?.let(report)
+                runCatching { choose(name, options ?: error("Contacts"), report) }
+                    .getOrDefault(ActionReport("Contacts ou composeur indisponibles."))?.let(report)
             }
         }
     }.start()
 }
 
-fun Activity.perform(command: Command, report: (String) -> Unit) {
+fun Activity.perform(command: Command, report: (ActionReport) -> Unit) {
     val message = when (command) {
-        is Command.App -> openApp(command.name)
+        is Command.App -> openApp(command.name, report)
         is Command.Dial -> return dial(command.name, report)
         is Command.Torch -> {
             val camera = getSystemService(CameraManager::class.java)!!
@@ -103,17 +107,17 @@ fun Activity.perform(command: Command, report: (String) -> Unit) {
                 val info = camera.getCameraCharacteristics(it)
                 info[CameraCharacteristics.FLASH_INFO_AVAILABLE] == true &&
                     info[CameraCharacteristics.LENS_FACING] == CameraCharacteristics.LENS_FACING_BACK
-            } ?: return report("Lampe torche indisponible.")
+            } ?: return report(ActionReport("Lampe torche indisponible."))
             camera.setTorchMode(id, command.on)
-            if (command.on) "Lampe allumée." else "Lampe éteinte."
+            ActionReport(if (command.on) "Lampe allumée." else "Lampe éteinte.")
         }
         is Command.Volume -> {
             val audio = getSystemService(AudioManager::class.java)!!
             val stream = AudioManager.STREAM_MUSIC
-            if (audio.isVolumeFixed) return report("Le volume est fixe sur cet appareil.")
+            if (audio.isVolumeFixed) return report(ActionReport("Le volume est fixe sur cet appareil."))
             val value = (audio.getStreamMaxVolume(stream) * command.percent / 100.0).roundToInt()
             audio.setStreamVolume(stream, value, AudioManager.FLAG_SHOW_UI)
-            command.label
+            ActionReport(command.label)
         }
         else -> {
             val target = command.toIntent()
@@ -122,10 +126,10 @@ fun Activity.perform(command: Command, report: (String) -> Unit) {
             }
             startActivity(target)
             when (command) {
-                is Command.Timer, is Command.Alarm -> "Transmis à Horloge · ${command.label}"
-                is Command.Meeting -> "Fiche ouverte · Enregistre le rendez-vous dans Agenda."
-                is Command.Search -> "Recherche envoyée au navigateur."
-                else -> "Demande transmise à l’application."
+                is Command.Timer, is Command.Alarm -> ActionReport("Transmis à Horloge · ${command.label}", Dialogue.clockRequest(command))
+                is Command.Meeting -> ActionReport("Fiche ouverte · Enregistre le rendez-vous dans Agenda.")
+                is Command.Search -> ActionReport("Recherche envoyée au navigateur.")
+                else -> ActionReport("Demande transmise à l’application.")
             }
         }
     }

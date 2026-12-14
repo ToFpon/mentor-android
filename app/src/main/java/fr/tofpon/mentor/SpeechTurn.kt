@@ -19,7 +19,6 @@ internal class SpeechTurn(
     fun run(tone: ToneGenerator, samples: ShortArray? = null, lockedTurn: Boolean = false): TurnResult {
         if (!allowed()) return TurnResult.Cancelled
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
-        val speak = prefs.getBoolean("spoken", true)
         val name = prefs.getString("name", "Mentor")!!
         var spokenCommand: String? = null
         if (samples != null) {
@@ -35,7 +34,7 @@ internal class SpeechTurn(
                 // This dictation service cannot read the clip (Android 12, other services).
                 val retry = "Répète la commande après le bip."
                 status(retry)
-                if (speak) runCatching { LocalVoice(context).use { it.say(retry, allowed) } }
+                if (prefs.voiceEnabled("responses")) runCatching { LocalVoice(context).use { it.say(retry, allowed) } }
                 if (!allowed()) return TurnResult.Cancelled
             }
         }
@@ -56,7 +55,7 @@ internal class SpeechTurn(
         if (command == null) return TurnResult.Review(text, "Commande non reconnue. Corrige le texte.")
         val review = TurnResult.Review(text, if (command.quick) "Commande à vérifier · Actions rapides désactivées"
             else "Commande à vérifier")
-        if (!speak) return review
+        if (!prefs.voiceEnabled("confirmation")) return review
         status("Je relis la commande…")
         val spoken = runCatching {
             LocalVoice(context).use { it.say(Dialogue.prompt(command), allowed) }

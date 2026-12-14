@@ -23,12 +23,12 @@ internal fun Command.Meeting.valuesFor(id: Long, zone: ZoneId): ContentValues {
     }
 }
 
-internal fun Activity.saveMeeting(meeting: Command.Meeting, report: (String) -> Unit) {
+internal fun Activity.saveMeeting(meeting: Command.Meeting, report: (ActionReport) -> Unit) {
     val prefs = getSharedPreferences("prefs", Activity.MODE_PRIVATE)
     fun active(): Boolean {
         if (isFinishing || isDestroyed) return false
         if (getSystemService(android.app.KeyguardManager::class.java)!!.isDeviceLocked) {
-            report("Téléphone verrouillé. Rendez-vous annulé.")
+            report(ActionReport("Téléphone verrouillé. Rendez-vous annulé."))
             return false
         }
         return true
@@ -45,8 +45,8 @@ internal fun Activity.saveMeeting(meeting: Command.Meeting, report: (String) -> 
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (saved) {
                     prefs.edit().putLong("agendaId", agenda.id).apply()
-                    report("Ajouté à « ${agenda.name} » · ${meeting.label}")
-                } else report("Enregistrement non confirmé. Vérifie ton agenda.")
+                    report(ActionReport("Ajouté à « ${agenda.name} » · ${meeting.label}", "Rendez-vous enregistré."))
+                } else report(ActionReport("Enregistrement non confirmé. Vérifie ton agenda."))
             }
         }.start()
     }
@@ -69,10 +69,10 @@ internal fun Activity.saveMeeting(meeting: Command.Meeting, report: (String) -> 
             when {
                 chosen != null -> save(chosen)
                 agendas.isEmpty() -> runCatching { perform(meeting, report) }
-                    .onFailure { report("Aucun agenda disponible.") }
+                    .onFailure { report(ActionReport("Aucun agenda disponible.")) }
                 else -> sheet("Choisir ton agenda", "Mentor retiendra ce choix pour les prochains rendez-vous.",
                     agendas.map { "${it.name} · ${it.account}" },
-                    onCancel = { report("Rendez-vous annulé.") }) { save(agendas[it]) }
+                    onCancel = { report(ActionReport("Rendez-vous annulé.")) }) { save(agendas[it]) }
             }
         }
     }.start()

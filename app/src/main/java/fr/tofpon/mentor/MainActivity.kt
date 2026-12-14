@@ -29,7 +29,6 @@ class MainActivity : CommandActivity() {
     private val ink = 0xff100d1c.toInt()
     private val surface = 0xff211b32.toInt()
     private val light = 0xfff8f5ff.toInt()
-    private lateinit var spoken: Switch
     private lateinit var toggle: Button
     private lateinit var state: TextView
     private lateinit var hint: TextView
@@ -274,16 +273,23 @@ class MainActivity : CommandActivity() {
             })
         }
         gap(18)
-        spoken = Switch(context).apply {
-            text = "Réponses et confirmation vocales"
-            textSize = 16f
-            setTextColor(light)
-            switchPadding = dp(12)
-            minHeight = dp(56)
-            isChecked = prefs.getBoolean("spoken",true)
-            setOnCheckedChangeListener { _, value -> prefs.edit().putBoolean("spoken",value).apply() }
+        fun voiceSwitch(key: String, title: String, hint: String) {
+            addView(Switch(context).apply {
+                text = title
+                textSize = 16f
+                setTextColor(light)
+                switchPadding = dp(12)
+                minHeight = dp(52)
+                isChecked = prefs.voiceEnabled(key)
+                setOnCheckedChangeListener { _, value ->
+                    prefs.edit().putBoolean(key, value).apply()
+                    if (key == "responses" && !value) Session.results.cancel()
+                }
+            }, -1, -2)
+            label(hint, 14f)
         }
-        addView(spoken,-1,-2)
+        voiceSwitch("responses", "Réponses vocales", "Annonce le résultat, même pour les actions rapides.")
+        voiceSwitch("confirmation", "Confirmation vocale", "Quand une validation est nécessaire, écoute la demande et réponds oui ou non. Sinon, confirme à l’écran.")
         preferencesHint = label("",15f)
         gap(14)
         addView(Switch(context).apply {
@@ -458,7 +464,6 @@ class MainActivity : CommandActivity() {
     private fun render() {
         val selectedMode = mode
         for ((option, item) in modeButtons) item.isChecked = option == selectedMode
-        spoken.isEnabled = !Session.running
         state.text = Session.status
         toggle.text = when {
             selectedMode == ListeningMode.DEMAND -> "Parler à Mentor"
@@ -476,7 +481,7 @@ class MainActivity : CommandActivity() {
             else -> "L’écoute se coupe au verrouillage"
         }
         preferencesHint.text = when {
-            Session.running -> "Arrête l’écoute sur l’accueil pour modifier le nom ou la voix."
+            Session.running -> "Arrête l’écoute sur l’accueil pour modifier le nom."
             selectedMode == ListeningMode.DEMAND -> "À la demande, parle après le bip sans dire le nom."
             else -> "Active l’écoute sur l’accueil pour utiliser le mot d’activation."
         }

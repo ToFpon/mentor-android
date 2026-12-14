@@ -16,6 +16,7 @@ object Session {
     @Volatile var homeVisible = false
     @Volatile var panelVisible = false
     val recorder = Any()
+    internal val results = ResultVoice()
     var takeResult: ((String) -> TurnResult?)? = null
     var launch: ((TurnResult) -> Unit)? = null
     var busy = false
@@ -163,7 +164,7 @@ class ListeningService : Service() {
             .build()
     }
 
-    private fun allowed() = active && !Session.panelVisible &&
+    private fun allowed() = active && !Session.panelVisible && !Session.results.active &&
         mode.acceptsWakeWord(Session.homeVisible) && canListen()
 
     private fun deliver(result: TurnResult, name: String) {

@@ -17,7 +17,8 @@ class LockedVoicePanel : LockedAssistPanel()
 
 /** A transient Android assistant activity. Never requests the draw-over-other-apps permission. */
 open class AssistantPanel : CommandActivity() {
-    private var lockedTurn = false
+    final override var lockedTurn = false
+        private set
     private fun permitted() = canListen(lockedTurn)
     private fun permitted(command: Command) = permitted() && (!lockedTurn || command.lockSafe)
     private lateinit var status: TextView
@@ -200,6 +201,7 @@ open class AssistantPanel : CommandActivity() {
     private fun listen() {
         if (!permitted() || !resumed) { finish(); return }
         Session.panelVisible = true
+        Session.results.cancel()
         status.text = "Préparation de la dictée Android…"
         val turn = SingleRequest(applicationContext, lockedTurn) { message ->
             runOnUiThread { if (request != null) status.text = message }

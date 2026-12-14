@@ -34,7 +34,7 @@ Le service français sur l’appareil est utilisé systématiquement, même si l
 
 Pour une commande en une phrase comme « Lola, minuteur de cinq minutes », Mentor transmet au moteur local l’extrait audio qui commence par le nom. Cette fonction nécessite Android 13 ou plus récent et dépend du service de dictée installé. La dictée du Pixel sert aussi de deuxième juge : la commande ne part que si la transcription commence bien par le nom (une interjection comme « hé » ou « OK » est tolérée, de même que « Menteur » ou « Téna », vus en vrai). Vosk, avec sa grammaire fermée, prend pour le nom tout son qui lui ressemble (« maintenant », « mon tort »…). Sans cette vérification, une conversation ou la télévision pouvait réveiller Mentor et lancer une action rapide. Quand Vosk reconnaît le nom seul, Mentor passe directement à la dictée en direct et émet le bip dès que le micro est prêt. Android peut laisser vide la transcription d’un nom isolé. Dans ce mode, un faux déclenchement reste possible et seule la phrase entendue après le bip peut lancer une action.
 
-Si le service de dictée ne sait pas lire l’extrait (Android 12, autre service), le nom ne peut pas être vérifié : Mentor indique « Répète la commande après le bip » et le dit à voix haute si la synthèse est activée et disponible. Si la dictée locale est indisponible, vérifie que le français est installé ou utilise le clavier. Mentor ne bascule pas vers un service en ligne.
+Si le service de dictée ne sait pas lire l’extrait (Android 12, autre service), le nom ne peut pas être vérifié : Mentor indique « Répète la commande après le bip » et le dit à voix haute si les réponses vocales sont activées et la voix disponible. Si la dictée locale est indisponible, vérifie que le français est installé ou utilise le clavier. Mentor ne bascule pas vers un service en ligne.
 
 Voir aussi [l’étude sur la reconnaissance locale](docs/reconnaissance.md).
 
@@ -66,7 +66,17 @@ Toute personne ayant accès au téléphone peut alors demander une alarme, un mi
 
 **Panneau en arrière-plan** est facultatif. En écoute permanente, si l’autorisation manque, touche **Autoriser le panneau flottant** sur l’accueil. Vérifie cet accès après une réinstallation. Choisis Mentor et autorise l’affichage par-dessus les autres applications pour permettre à Mentor de tenter d’ouvrir le panneau dès le mot d’activation. Si Android bloque le panneau, une notification « Action en attente » précise s’il faut lancer, confirmer ou corriger la commande. Touche-la dans les 30 secondes. Le raccourci est à usage unique, sans texte dicté sur l’écran verrouillé. Révoque cet accès au même endroit pour revenir au déclenchement par notification. L’appui long fonctionne indépendamment de ce réglage.
 
-La synthèse utilise une voix française hors ligne installée dans le moteur Android. Si elle est indisponible, si la réponse est incertaine ou si tu gardes le silence, vérifie le texte dans le panneau. Le bouton **Confirmer** valide la commande affichée en une fois. Tu peux aussi corriger le texte. Pour garder ce mode manuel, arrête l’écoute, désactive les actions rapides, décoche « Réponses et confirmation vocales », puis relance l’écoute. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
+### Voix et actions rapides
+
+Dans **Préférences**, trois réglages sont indépendants.
+
+- **Réponses vocales** annonce le résultat après l’action, y compris pour les actions rapides et les commandes autorisées sur écran verrouillé. Pour les réveils et minuteurs, Mentor annonce l’envoi à Horloge. Vérifie la programmation dans Horloge. Les recherches et titres des rendez-vous ne sont pas relus dans les annonces de résultat.
+- **Confirmation vocale** permet de répondre « oui » ou « non » quand une commande dictée nécessite une validation. Si tu désactives cette option, tu confirmes à l’écran.
+- **Actions rapides** dispense de validation les recherches, réveils, minuteurs, commandes de la torche et rendez-vous. Tu peux conserver les réponses vocales sans devoir dire « oui ».
+
+Les deux réglages de voix reprennent la valeur de l’ancien interrupteur à la mise à jour. La synthèse utilise une voix française hors ligne installée dans le moteur Android. En son absence, le résultat reste affiché. Une nouvelle dictée interrompt l’annonce en cours. L’écoute du mot d’activation se met en pause pendant la synthèse.
+
+Pour toujours valider à l’écran, désactive **Actions rapides** et **Confirmation vocale**. En cas de silence ou de réponse incertaine, vérifie le texte dans le panneau. Le bouton **Confirmer** valide la commande affichée en une fois. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
 
 | Exemple | Résultat attendu |
 | --- | --- |

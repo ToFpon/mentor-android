@@ -1,12 +1,13 @@
 package fr.tofpon.mentor
 
 import android.content.Context
-import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /** Used only by the audio worker, while AudioRecord is stopped. */
 class LocalVoice(context: Context) : AutoCloseable {
@@ -15,10 +16,15 @@ class LocalVoice(context: Context) : AutoCloseable {
     private var configured = false
 
     private fun await(signal: CompletableFuture<Boolean>, timeout: Long, allowed: () -> Boolean): Boolean {
-        val until = SystemClock.elapsedRealtime() + timeout
-        while (allowed() && SystemClock.elapsedRealtime() < until) {
-            if (signal.isDone) return signal.get()
-            Thread.sleep(50)
+        // Bound the wait even if the TTS service never calls back.
+        var remaining = timeout
+        while (remaining > 0 && allowed()) {
+            val slice = minOf(remaining, 50L)
+            try {
+                return signal.get(slice, TimeUnit.MILLISECONDS)
+            } catch (_: TimeoutException) {
+                remaining -= slice
+            }
         }
         engine.stop()
         return false
