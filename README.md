@@ -51,8 +51,11 @@ La roue dentée ouvre les **Préférences**. Le mode choisi est mémorisé. Chan
 ### Sur l’écran verrouillé du Pixel
 
 1. Déverrouille le téléphone, teste la dictée une fois et autorise le microphone. Pour la torche, accorde aussi la permission caméra en essayant la commande.
-2. Dans **Préférences**, sélectionne **À la demande**, active **À la demande sur écran verrouillé** (désactivé par défaut), puis **Ajouter la tuile Mentor**. On peut aussi l’ajouter avec le crayon des réglages rapides.
-3. Réveille l’écran sans déverrouiller, déroule les réglages rapides, touche **Mentor** et attends le bip. Essaie « réveil à 7 h 30 ». Si Android transmet le geste d’assistance depuis l’écran verrouillé, confirme le démarrage du micro en touchant **Parler à Mentor**.
+2. Dans **Préférences**, sélectionne **À la demande** et active **À la demande sur écran verrouillé** (désactivé par défaut).
+3. Choisis Mentor comme assistant numérique par défaut. Après une mise à jour, sélectionne **Aucun** puis **Mentor** si les préférences n’affichent pas **Service vocal actif**. Configure l’appui long sur Marche/Arrêt pour appeler l’assistant.
+4. Réveille l’écran sans déverrouiller et maintiens Marche/Arrêt. Si Android appelle le service depuis le verrouillage, attends le bip. Si le panneau affiche **Parler à Mentor**, touche le bouton pour démarrer la dictée. Essaie « réveil à 7 h 30 ».
+5. Si seul le vibreur réagit, vérifie dans **Préférences → Assistant Android** si le nombre d’appels reçus a augmenté. Ce compteur en mémoire repart de zéro quand le processus redémarre. Le système peut ne pas transmettre le geste sur certains appareils.
+6. Autre accès possible depuis **Ajouter la tuile Mentor**. Déroule les réglages rapides et touche **Mentor**. Si Android indique que la tuile est déjà présente, cherche-la dans les pages actives des réglages rapides.
 
 Toute personne ayant accès au téléphone peut alors demander une alarme, un minuteur ou la torche. Les autres demandes nécessitent de déverrouiller puis de répéter. Aucune commande privée n’est mise en attente. Le réglage des actions rapides reste respecté. Aucune écoute permanente sur écran verrouillé. Éteindre l’écran ou quitter le panneau annule la capture. Android peut imposer le déverrouillage pour ouvrir un panneau ou transmettre la demande à Horloge. Vérifie le résultat dans Horloge.
 
@@ -91,7 +94,7 @@ Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la 
 3. Teste l’appui long depuis une autre application, téléphone déverrouillé. Le panneau doit apparaître par-dessus celle-ci. Attends le bip et parle directement. Si le raccourci ne fonctionne plus après la mise à jour, sélectionne à nouveau Mentor dans les paramètres.
 4. Pour revenir à Gemini, choisis de nouveau Google dans les paramètres d’assistance et désactive l’écoute de Mentor.
 
-Cette intégration utilise le rôle Android d’assistant et ACTION_ASSIST. « Hey Google » reste propre à Google. Le comportement du raccourci et des autorisations doit être vérifié sur le téléphone.
+Cette intégration utilise le rôle Android d’assistant, VoiceInteractionService et ACTION_ASSIST. Le service demande à Android de désactiver la transmission du contenu de l’écran et des captures. Il ne maintient pas le micro ouvert. « Hey Google » reste propre à Google. Le comportement du raccourci et des autorisations doit être vérifié sur le téléphone.
 
 ## Vérifications sur appareil
 

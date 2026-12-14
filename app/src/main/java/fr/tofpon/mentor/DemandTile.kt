@@ -7,6 +7,14 @@ import android.service.quicksettings.TileService
 
 /** Only System UI can bind this service. The private panel may start a turn on a tile tap. */
 class DemandTile : TileService() {
+    override fun onStartListening() {
+        super.onStartListening()
+        qsTile?.apply {
+            state = android.service.quicksettings.Tile.STATE_INACTIVE
+            updateTile()
+        }
+    }
+
     @Suppress("DEPRECATION")
     override fun onClick() {
         super.onClick()

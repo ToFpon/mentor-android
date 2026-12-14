@@ -16,6 +16,7 @@ class MainActivity : CommandActivity() {
         const val ASSISTANT_PATH = "Paramètres → Applications → Applications par défaut → Application d’assistance numérique → Mentor"
     }
     private lateinit var assistant: Button
+    private lateinit var voiceStatus: TextView
     private lateinit var backgroundPanel: Button
     private lateinit var allowPanel: Button
     private val mode get() = ListeningMode.read(this)
@@ -226,7 +227,7 @@ class MainActivity : CommandActivity() {
             isChecked = prefs.getBoolean("lockDemand", false)
             setOnCheckedChangeListener { _, enabled -> prefs.edit().putBoolean("lockDemand", enabled).apply() }
         }, -1, -2)
-        label("En mode À la demande, toute personne peut régler un réveil, lancer un minuteur ou utiliser la torche. Ajoute la tuile Mentor aux réglages rapides.", 14f)
+        label("En mode À la demande, toute personne peut régler un réveil, lancer un minuteur ou utiliser la torche. Choisis Mentor comme assistant par défaut pour tester l’appui long sur Marche/Arrêt, écran allumé. Tu peux aussi utiliser la tuile Mentor.", 14f)
         if (Build.VERSION.SDK_INT >= 33) {
             gap(8)
             addView(button("Ajouter la tuile Mentor") {
@@ -235,9 +236,14 @@ class MainActivity : CommandActivity() {
                     "Mentor", android.graphics.drawable.Icon.createWithResource(this@MainActivity, R.drawable.ic_mic),
                     mainExecutor
                 ) { result ->
-                    if (result != android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED &&
-                        result != android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED)
-                        Toast.makeText(this@MainActivity, "Ajoute Mentor depuis le crayon des réglages rapides.", Toast.LENGTH_LONG).show()
+                    val message = when (result) {
+                        android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED ->
+                            "Tuile ajoutée. Déroule les réglages rapides pour trouver Mentor."
+                        android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED ->
+                            "Mentor est déjà dans les réglages rapides. Vérifie les autres pages."
+                        else -> "Ajoute Mentor depuis le crayon des réglages rapides."
+                    }
+                    Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
                 }
             }, -1, -2)
         }
@@ -291,7 +297,7 @@ class MainActivity : CommandActivity() {
         }
         addView(assistant,-1,-2)
         gap(8)
-        label("Choisis Mentor dans les applications par défaut pour utiliser le raccourci de ton téléphone.",15f)
+        voiceStatus = label("", 15f)
         gap(20)
         backgroundPanel = button("Panneau en arrière-plan", ::openPanelSettings)
         addView(backgroundPanel,-1,-2)
@@ -412,6 +418,11 @@ class MainActivity : CommandActivity() {
         backgroundPanel.text = if (Settings.canDrawOverlays(this)) "Panneau en arrière-plan · Autorisé"
             else "Panneau en arrière-plan · Autoriser"
         assistant.text = if (isAssistant()) "Assistant par défaut · Mentor" else "Assistant par défaut"
+        val voiceActive = android.service.voice.VoiceInteractionService.isActiveService(
+            this, android.content.ComponentName(this, MentorVoiceService::class.java))
+        voiceStatus.text = if (voiceActive) {
+            "Service vocal actif · Appels reçus sur écran verrouillé depuis le démarrage de Mentor : ${MentorVoiceService.lockedRequests}"
+        } else "Pour l’appui long, choisis Mentor comme assistant par défaut. Si nécessaire, sélectionne « Aucun » puis Mentor."
         Session.launch = { result -> PanelRequest.open(this, result) }
         Session.homeVisible = true
         Session.render = ::render

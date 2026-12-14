@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ uses the system recognizer. The framework parser requires a non-null
+     recognitionService attribute, even when no legacy recognizer is supplied. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="fr.tofpon.mentor.MentorSessionService"
+    android:recognitionService=""
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="true" />

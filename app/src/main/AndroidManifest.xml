@@ -39,6 +39,13 @@
         </activity>
         <activity android:name=".TilePanel" android:exported="false"
             android:theme="@style/AssistantSheet" android:taskAffinity="" android:excludeFromRecents="true"/>
+        <service android:name=".MentorVoiceService" android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <intent-filter><action android:name="android.service.voice.VoiceInteractionService"/></intent-filter>
+            <meta-data android:name="android.voice_interaction" android:resource="@xml/voice_interaction"/>
+        </service>
+        <service android:name=".MentorSessionService" android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION"/>
         <service android:name=".DemandTile" android:label="Mentor" android:icon="@drawable/ic_mic"
             android:exported="true" android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE"/></intent-filter>
