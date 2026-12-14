@@ -39,7 +39,7 @@ class MentorSessionService : VoiceInteractionSessionService() {
             override fun onShow(args: Bundle?, showFlags: Int) {
                 // Use our existing sheet, without forwarding caller data or screen contents.
                 try {
-                    context.openSystemPanel(fromKeyguard = false) { intent ->
+                    context.openSystemPanel(fromKeyguard = false, showFlags = showFlags) { intent ->
                         startAssistantActivity(intent)
                     }
                 } finally {
@@ -51,6 +51,7 @@ class MentorSessionService : VoiceInteractionSessionService() {
 
 internal fun Context.openSystemPanel(
     fromKeyguard: Boolean,
+    showFlags: Int = 0,
     launchLocked: (Intent) -> Unit = { startActivity(it) }
 ) {
     val onLockScreen = locked()
@@ -66,8 +67,13 @@ internal fun Context.openSystemPanel(
         !lockDemandEnabled() -> "Active À la demande sur écran verrouillé"
         !canListen(true) -> "Écran éteint ou audio occupé"
         else -> {
-            // Only the protected keyguard callback may start a turn without a second tap.
-            val panel = if (fromKeyguard) LockedVoicePanel::class.java else LockedAssistPanel::class.java
+            // Trust only the protected callbacks. Ignore context bits, but require a tap
+            // for missing, mixed or unknown sources. Never infer a gesture from extras.
+            val contextFlags = VoiceInteractionSession.SHOW_WITH_ASSIST or
+                VoiceInteractionSession.SHOW_WITH_SCREENSHOT
+            val source = showFlags and contextFlags.inv()
+            val direct = fromKeyguard || source == VoiceInteractionSession.SHOW_SOURCE_ASSIST_GESTURE
+            val panel = if (direct) LockedVoicePanel::class.java else LockedAssistPanel::class.java
             try {
                 launchLocked(Intent(this, panel).setAction(Intent.ACTION_ASSIST)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

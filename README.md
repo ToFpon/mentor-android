@@ -53,7 +53,7 @@ La roue dentée ouvre les **Préférences**. Le mode choisi est mémorisé. Chan
 1. Déverrouille le téléphone, teste la dictée une fois et autorise le microphone. Pour la torche, accorde aussi la permission caméra en essayant la commande.
 2. Dans **Préférences**, sélectionne **À la demande** et active **À la demande sur écran verrouillé** (désactivé par défaut).
 3. Choisis Mentor comme assistant numérique par défaut. Après une mise à jour, sélectionne **Aucun** puis **Mentor** si les préférences n’affichent pas **Service vocal actif**. Configure l’appui long sur Marche/Arrêt pour appeler l’assistant.
-4. Réveille l’écran sans déverrouiller et maintiens Marche/Arrêt. Si Android appelle le service depuis le verrouillage, attends le bip. Si le panneau affiche **Parler à Mentor**, touche le bouton pour démarrer la dictée. Essaie « réveil à 7 h 30 ».
+4. Réveille l’écran sans déverrouiller et maintiens Marche/Arrêt. Quand Android identifie le geste système ou appelle directement le service de verrouillage, la dictée démarre dès l’ouverture du panneau. Attends le bip et dis « réveil à 7 h 30 ». Si l’origine du geste est incertaine, touche **Parler à Mentor** pour activer le micro.
 5. Si seul le vibreur réagit, vérifie dans **Préférences → Assistant Android** si le nombre d’appels reçus a augmenté. La ligne **Dernier appel** indique la dernière étape atteinte. Le compteur et cette indication sont en mémoire et disparaissent au redémarrage du processus. Le système peut ne pas transmettre le geste sur certains appareils.
 6. Autre accès possible depuis **Ajouter la tuile Mentor**. Déroule les réglages rapides et touche **Mentor**. Si Android indique que la tuile est déjà présente, cherche-la dans les pages actives des réglages rapides.
 

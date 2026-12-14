@@ -3,6 +3,7 @@ package fr.tofpon.mentor
 import android.Manifest.permission.RECORD_AUDIO
 import android.app.KeyguardManager
 import android.content.Intent
+import android.service.voice.VoiceInteractionSession
 import android.os.Bundle
 import android.os.Looper
 import android.speech.SpeechRecognizer
@@ -53,9 +54,24 @@ class LockedDemandTest {
     }
 
     @Test fun privateTileStartsOneLocalDictationOverKeyguard() {
+        assertHandsFreeAlarm(TilePanel::class.java,
+            Intent(home, TilePanel::class.java).setAction(Intent.ACTION_ASSIST))
+    }
+
+    @Test fun systemGestureStartsOneLocalDictationOverKeyguard() {
+        var target: Intent? = null
+        val flags = VoiceInteractionSession.SHOW_SOURCE_ASSIST_GESTURE or
+            VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT
+        home.openSystemPanel(false, flags) { target = it }
+        val intent = requireNotNull(target)
+        assertEquals(LockedVoicePanel::class.java.name, intent.component?.className)
+        assertNull(intent.extras)
+        assertHandsFreeAlarm(LockedVoicePanel::class.java, intent)
+    }
+
+    private fun <T : AssistantPanel> assertHandsFreeAlarm(type: Class<T>, intent: Intent) {
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
-        val controller = Robolectric.buildActivity(TilePanel::class.java,
-            Intent(home, TilePanel::class.java).setAction(Intent.ACTION_ASSIST)).setup()
+        val controller = Robolectric.buildActivity(type, intent).setup()
         val main = shadowOf(Looper.getMainLooper())
         fun waitUntil(condition: () -> Boolean) {
             repeat(500) {

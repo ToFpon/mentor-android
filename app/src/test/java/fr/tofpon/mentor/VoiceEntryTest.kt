@@ -3,6 +3,7 @@ package fr.tofpon.mentor
 import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Intent
+import android.service.voice.VoiceInteractionSession
 import android.content.pm.PackageManager
 import android.os.PowerManager
 import android.service.voice.VoiceInteractionService
@@ -70,6 +71,26 @@ class VoiceEntryTest {
         assertTrue(Robolectric.buildActivity(LockedAssistPanel::class.java, intent).create().get().isFinishing)
         service.openSystemPanel(false) { fail("Unexpected locked launch") }
         assertEquals(AssistantPanel::class.java.name, app.nextStartedActivity.component?.className)
+    }
+
+    @Test fun lockedGestureRequiresOptInAndUnambiguousSystemSource() {
+        guard.setKeyguardLocked(true)
+        val gesture = VoiceInteractionSession.SHOW_SOURCE_ASSIST_GESTURE
+        service.openSystemPanel(false, gesture) { fail("Unexpected launch without opt-in") }
+        prefs.edit().putBoolean("lockDemand", true).commit()
+        fun panel(flags: Int): String? {
+            var target: Intent? = null
+            service.openSystemPanel(false, flags) { target = it }
+            return requireNotNull(target).component?.className
+        }
+        assertEquals(LockedVoicePanel::class.java.name, panel(gesture))
+        for (flags in listOf(VoiceInteractionSession.SHOW_SOURCE_APPLICATION,
+            VoiceInteractionSession.SHOW_SOURCE_ACTIVITY, gesture or VoiceInteractionSession.SHOW_SOURCE_APPLICATION,
+            gesture or (1 shl 30))) {
+            assertEquals(LockedAssistPanel::class.java.name, panel(flags))
+        }
+        shadowOf(service.getSystemService(PowerManager::class.java)!!).setIsInteractive(false)
+        service.openSystemPanel(false, gesture) { fail("Unexpected launch with screen off") }
     }
 
     @Test fun blockedLaunchExplainsWhyWithoutStartingAnotherPanel() {
