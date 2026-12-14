@@ -228,6 +228,16 @@ class MainActivity : CommandActivity() {
             setOnCheckedChangeListener { _, enabled -> prefs.edit().putBoolean("lockDemand", enabled).apply() }
         }, -1, -2)
         label("En mode À la demande, toute personne peut régler un réveil, lancer un minuteur ou utiliser la torche. Choisis Mentor comme assistant par défaut pour tester l’appui long sur Marche/Arrêt, écran allumé. Tu peux aussi utiliser la tuile Mentor.", 14f)
+        addView(Switch(context).apply {
+            text = "Écoute directe sans geste identifié"
+            setTextColor(light)
+            minHeight = dp(48)
+            isChecked = prefs.getBoolean("lockUnspecifiedSession", false)
+            setOnCheckedChangeListener { _, enabled ->
+                prefs.edit().putBoolean("lockUnspecifiedSession", enabled).apply()
+            }
+        }, -1, -2)
+        label("Sur écran verrouillé, autorise une dictée à chaque ouverture de la session système sans origine indiquée, même si Mentor ne peut pas vérifier l’appui long. Désactivé par défaut.", 14f)
         if (Build.VERSION.SDK_INT >= 33) {
             gap(8)
             addView(button("Ajouter la tuile Mentor") {
@@ -422,7 +432,7 @@ class MainActivity : CommandActivity() {
             this, android.content.ComponentName(this, MentorVoiceService::class.java))
         voiceStatus.text = if (voiceActive) {
             "Service vocal actif · Appels reçus sur écran verrouillé depuis le démarrage de Mentor : ${MentorVoiceService.lockedRequests}" +
-                MentorVoiceService.lockStatus.let { if (it.isEmpty()) "" else "\nDernier appel · $it" }
+                MentorVoiceService.lockStatus.let { if (it.isEmpty()) "" else "\nDernier appel · ${MentorVoiceService.lockSource} · $it" }
         } else "Pour l’appui long, choisis Mentor comme assistant par défaut. Si nécessaire, sélectionne « Aucun » puis Mentor."
         Session.launch = { result -> PanelRequest.open(this, result) }
         Session.homeVisible = true

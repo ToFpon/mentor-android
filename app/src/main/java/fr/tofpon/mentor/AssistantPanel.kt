@@ -172,7 +172,8 @@ open class AssistantPanel : CommandActivity() {
             report("Autorise d’abord le micro dans Mentor, téléphone déverrouillé.")
         } else if (lockedTurn && this !is TilePanel && this !is LockedVoicePanel) {
             // ACTION_ASSIST is exported. Require a real tap before using the microphone over keyguard.
-            status.text = "Écran verrouillé · Réveil, minuteur ou torche"
+            val origin = if (this is LockedAssistPanel) MentorVoiceService.lockSource else "Appel externe"
+            status.text = "Écran verrouillé · Réveil, minuteur ou torche\n$origin"
             accept.text = "Parler à Mentor"
             accept.filterTouchesWhenObscured = true
             accept.visibility = View.VISIBLE

@@ -42,6 +42,7 @@ class LockedDemandTest {
     }
 
     @Test fun externalAssistWaitsForTapAndRefusesPrivateActions() {
+        prefs.edit().putBoolean("lockUnspecifiedSession", true).commit()
         val panel = Robolectric.buildActivity(AssistantPanel::class.java, assist).setup().get()
         assertFalse(panel.isFinishing)
         assertFalse(Session.panelVisible)
@@ -66,6 +67,14 @@ class LockedDemandTest {
         val intent = requireNotNull(target)
         assertEquals(LockedVoicePanel::class.java.name, intent.component?.className)
         assertNull(intent.extras)
+        assertHandsFreeAlarm(LockedVoicePanel::class.java, intent)
+    }
+
+    @Test fun physicalButtonStartsDictationWithoutCompatibilityOption() {
+        var target: Intent? = null
+        home.openSystemPanel(false, VoiceInteractionSession.SHOW_SOURCE_PUSH_TO_TALK) { target = it }
+        val intent = requireNotNull(target)
+        assertEquals(LockedVoicePanel::class.java.name, intent.component?.className)
         assertHandsFreeAlarm(LockedVoicePanel::class.java, intent)
     }
 

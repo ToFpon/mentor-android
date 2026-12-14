@@ -14,6 +14,7 @@ class MentorVoiceService : VoiceInteractionService() {
         internal var lockedRequests = 0
             private set
         internal var lockStatus = ""
+        internal var lockSource = ""
         internal fun noteLockedRequest() { lockedRequests++ }
     }
 
@@ -61,18 +62,25 @@ internal fun Context.openSystemPanel(
         return
     }
     MentorVoiceService.noteLockedRequest()
+    MentorVoiceService.lockSource = if (fromKeyguard) "Verrouillage" else "Session · code $showFlags"
     MentorVoiceService.lockStatus = when {
         !onLockScreen -> "Verrouillage non détecté"
         ListeningMode.read(this) != ListeningMode.DEMAND -> "Sélectionne le mode À la demande"
         !lockDemandEnabled() -> "Active À la demande sur écran verrouillé"
         !canListen(true) -> "Écran éteint ou audio occupé"
         else -> {
-            // Trust only the protected callbacks. Ignore context bits, but require a tap
-            // for missing, mixed or unknown sources. Never infer a gesture from extras.
+            // Only reached via protected callbacks. Never trust caller extras.
+            // Context bits can accompany either physical or on-screen gestures.
             val contextFlags = VoiceInteractionSession.SHOW_WITH_ASSIST or
                 VoiceInteractionSession.SHOW_WITH_SCREENSHOT
             val source = showFlags and contextFlags.inv()
-            val direct = fromKeyguard || source == VoiceInteractionSession.SHOW_SOURCE_ASSIST_GESTURE
+            val gestures = VoiceInteractionSession.SHOW_SOURCE_ASSIST_GESTURE or
+                VoiceInteractionSession.SHOW_SOURCE_PUSH_TO_TALK
+            val direct = fromKeyguard || when {
+                source == 0 -> getSharedPreferences("prefs", Context.MODE_PRIVATE)
+                    .getBoolean("lockUnspecifiedSession", false)
+                else -> (source and gestures.inv()) == 0
+            }
             val panel = if (direct) LockedVoicePanel::class.java else LockedAssistPanel::class.java
             try {
                 launchLocked(Intent(this, panel).setAction(Intent.ACTION_ASSIST)

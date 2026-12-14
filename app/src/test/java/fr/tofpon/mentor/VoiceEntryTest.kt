@@ -84,7 +84,18 @@ class VoiceEntryTest {
             return requireNotNull(target).component?.className
         }
         assertEquals(LockedVoicePanel::class.java.name, panel(gesture))
+        val button = VoiceInteractionSession.SHOW_SOURCE_PUSH_TO_TALK
+        val context = VoiceInteractionSession.SHOW_WITH_ASSIST or VoiceInteractionSession.SHOW_WITH_SCREENSHOT
+        for (flags in listOf(button, button or context, button or gesture)) {
+            assertEquals(LockedVoicePanel::class.java.name, panel(flags))
+        }
+        assertEquals(LockedAssistPanel::class.java.name, panel(context))
+        assertEquals("Session · code $context", MentorVoiceService.lockSource)
+        prefs.edit().putBoolean("lockUnspecifiedSession", true).commit()
+        assertEquals(LockedVoicePanel::class.java.name, panel(0))
+        assertEquals(LockedVoicePanel::class.java.name, panel(context))
         for (flags in listOf(VoiceInteractionSession.SHOW_SOURCE_APPLICATION,
+            button or VoiceInteractionSession.SHOW_SOURCE_ACTIVITY, VoiceInteractionSession.SHOW_SOURCE_NOTIFICATION,
             VoiceInteractionSession.SHOW_SOURCE_ACTIVITY, gesture or VoiceInteractionSession.SHOW_SOURCE_APPLICATION,
             gesture or (1 shl 30))) {
             assertEquals(LockedAssistPanel::class.java.name, panel(flags))
