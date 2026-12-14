@@ -119,7 +119,9 @@ internal class DeviceSpeech(
     override fun onEndOfSpeech() { if (!closed) message("Je vérifie la dictée…") }
     override fun onBeginningOfSpeech() {}
     override fun onBufferReceived(buffer: ByteArray?) {}
-    override fun onRmsChanged(rmsdB: Float) {}
+    override fun onRmsChanged(rmsdB: Float) {
+        if (!closed && rmsdB.isFinite()) AudioLevel.dictation(rmsdB)
+    }
     override fun onEvent(eventType: Int, params: Bundle?) {}
 }
 

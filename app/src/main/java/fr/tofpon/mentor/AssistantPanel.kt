@@ -22,7 +22,9 @@ open class AssistantPanel : CommandActivity() {
     private fun permitted() = canListen(lockedTurn)
     private fun permitted(command: Command) = permitted() && (!lockedTurn || command.lockSafe)
     private lateinit var status: TextView
-    private lateinit var receipt: TextView
+    private lateinit var receipt: LinearLayout
+    private lateinit var wave: VoiceRibbon
+    private var sent: TextView? = null
     private var observing: WakePanel? = null
     private var pendingResult: TurnResult? = null
     private var submitted: Command? = null
@@ -65,28 +67,41 @@ open class AssistantPanel : CommandActivity() {
         val sheet = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            background = GradientDrawable().apply {
-                setColor(0xff191329.toInt())
-                cornerRadius = dp(28).toFloat()
-                setStroke(dp(1), 0xff594177.toInt())
-            }
-            setPadding(dp(18), dp(12), dp(18), dp(16))
+            setPadding(dp(18), dp(10), dp(18), dp(18))
         }
+        sheet.addView(View(this).apply { background = rounded(0xbde2c6ff, 3) }, dp(40), dp(4))
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        header.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_glass_mark)
+            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xffab8bff.toInt(),0xff7432ac.toInt())).apply { shape = GradientDrawable.OVAL }
+        }, dp(34), dp(34))
+        val name = getSharedPreferences("prefs", MODE_PRIVATE).getString("name", "Mentor")
         header.addView(TextView(this).apply {
-            text = "Mentor"
-            setTextColor(0xffceb7ff.toInt())
-            textSize = 18f
+            text = name
+            setTextColor(Color.WHITE)
+            textSize = 21f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(dp(10),0,0,0)
         }, LinearLayout.LayoutParams(0,-2,1f))
         header.addView(ImageButton(this).apply {
-            setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
-            setColorFilter(0xffdfceff.toInt())
+            setImageResource(R.drawable.ic_glass_close)
+            scaleType = ImageView.ScaleType.CENTER
+            setPadding(0,0,0,0)
             contentDescription = "Fermer"
-            background = rounded(0xff302442, 24)
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x33ffffff), null, rounded(0xffffffff,24))
             setOnClickListener { finish() }
         }, dp(48),dp(48))
         sheet.addView(header,-1,-2)
-        sheet.addView(VoiceOrb(this),-1,dp(132))
+        receipt = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            visibility = View.GONE
+        }
+        sheet.addView(receipt,-1,-2)
+        wave = VoiceRibbon(this)
+        sheet.addView(wave,-1,dp(82))
         status = TextView(this).apply {
             text = "Préparation…"
             gravity = Gravity.CENTER
@@ -96,16 +111,6 @@ open class AssistantPanel : CommandActivity() {
             setPadding(0,0,0,dp(10))
         }
         sheet.addView(status,-1,-2)
-        receipt = TextView(this).apply {
-            visibility = View.GONE
-            textSize = 21f
-            gravity = Gravity.CENTER
-            setTextColor(0xffeadfff.toInt())
-            background = rounded(0xff352451, 20)
-            setPadding(dp(16),dp(20),dp(16),dp(20))
-        }
-        // Keep the result above the orb, clear of the system toast at the bottom.
-        sheet.addView(receipt,1,LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(10) })
         entry = EditText(this).apply {
             visibility = View.GONE
             setTextColor(Color.WHITE)
@@ -122,10 +127,9 @@ open class AssistantPanel : CommandActivity() {
         }
         sheet.addView(accept, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(12) })
         setContentView(ScrollView(this).apply {
-            setPadding(dp(12),dp(8),dp(12),dp(16))
             addView(sheet)
         })
-        window.setLayout(minOf(resources.displayMetrics.widthPixels,dp(520)), -2)
+        window.violetGlass(sheet)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -150,7 +154,7 @@ open class AssistantPanel : CommandActivity() {
             if (panel == null || !canListen()) { finish(); return }
             // The service still owns the mic until it hands us the final result.
             observing = panel
-            panel.attach({ status.text = it }) { result ->
+            panel.attach(::showStatus) { result ->
                 observing = null
                 if (!resumed || isFinishing || !canListen()) finish()
                 else {
@@ -204,7 +208,7 @@ open class AssistantPanel : CommandActivity() {
         Session.results.cancel()
         status.text = "Préparation de la dictée Android…"
         val turn = SingleRequest(applicationContext, lockedTurn) { message ->
-            runOnUiThread { if (request != null) status.text = message }
+            runOnUiThread { if (request != null) showStatus(message) }
         }
         request = turn
         Thread {
@@ -260,6 +264,74 @@ open class AssistantPanel : CommandActivity() {
         else sheet("Confirmer la demande", command.label, listOf("Confirmer")) { submit(command) }
     }
 
+    private fun showStatus(message: String) {
+        status.text = if (message == "Je t’écoute · Android") "Je t’écoute…" else message
+    }
+
+    private fun bindReceipt(command: Command) {
+        val lines = command.panelText().split('\n', limit = 2)
+        val clock = command is Command.Alarm || command is Command.Timer
+        val card = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            background = rounded(0x55210f36, 20).apply { setStroke(dp(1), 0x45e6cbff) }
+            setPadding(dp(14),dp(14),dp(14),dp(14))
+        }
+        if (clock) {
+            receipt.addView(TextView(this).apply {
+                text = "« ${lines.first()} »"
+                gravity = Gravity.CENTER
+                textSize = 17f
+                setTextColor(0xffead5ff.toInt())
+                setPadding(0,dp(5),0,dp(14))
+            }, -1,-2)
+            card.addView(ImageView(this).apply { setImageResource(R.drawable.ic_glass_clock) },
+                dp(38),dp(38))
+        }
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = if (clock) Gravity.START else Gravity.CENTER
+            if (clock) setPadding(dp(14),0,dp(6),0)
+        }
+        fields.addView(TextView(this).apply {
+            text = when (command) {
+                is Command.Alarm -> command.time.toString()
+                is Command.Timer -> "${command.minutes} min"
+                else -> lines.first()
+            }
+            textSize = if (clock) 32f else 20f
+            gravity = if (clock) Gravity.START else Gravity.CENTER
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(Color.WHITE)
+        })
+        lines.getOrNull(1)?.let { detail ->
+            fields.addView(TextView(this).apply {
+                text = detail
+                textSize = 16f
+                setTextColor(0xffefe3ff.toInt())
+            })
+        }
+        card.addView(fields, LinearLayout.LayoutParams(0,-2,1f))
+        if (clock) {
+            sent = TextView(this).apply {
+                text = "✓"
+                textSize = 18f
+                gravity = Gravity.CENTER
+                setTextColor(0xff361855.toInt())
+                background = rounded(0xffddbeff, 16)
+                visibility = View.INVISIBLE
+            }
+            card.addView(sent,dp(30),dp(30))
+        }
+        receipt.addView(card,-1,-2)
+        receipt.setPadding(0,0,0,dp(12))
+        // With the receipt above, move the smaller ribbon below the status.
+        val parent = wave.parent as LinearLayout
+        parent.removeView(wave)
+        parent.addView(wave, parent.indexOfChild(status) + 1,
+            LinearLayout.LayoutParams(dp(166),dp(36)))
+        status.setPadding(0,0,0,0)
+    }
+
     internal fun submit(command: Command) {
         if (receipt.visibility == View.VISIBLE || isFinishing) return
         if (!permitted(command) || (lockedTurn && !resumed)) {
@@ -275,14 +347,7 @@ open class AssistantPanel : CommandActivity() {
         entry.visibility = View.GONE
         accept.visibility = View.GONE
         submitted = command
-        val description = command.panelText()
-        receipt.text = android.text.SpannableString(description).apply {
-            val split = description.indexOf('\n')
-            if (split > 0) {
-                setSpan(android.text.style.RelativeSizeSpan(1.38f), 0, split, 0)
-                setSpan(android.text.style.ForegroundColorSpan(0xffcfb7ff.toInt()), split + 1, length, 0)
-            }
-        }
+        bindReceipt(command)
         receipt.visibility = View.VISIBLE
         if (receipt.isAttachedToWindow && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             receipt.measure(View.MeasureSpec.makeMeasureSpec((receipt.parent as View).width - dp(36),
@@ -311,6 +376,7 @@ open class AssistantPanel : CommandActivity() {
     override fun report(message: String) {
         val command = submitted
         status.text = message.removeSuffix(" · ${command?.label}")
+        if (message.startsWith("Transmis à Horloge · ")) sent?.visibility = View.VISIBLE
         reported = true
         if (resumed || !isClock()) scheduleDismiss()
     }

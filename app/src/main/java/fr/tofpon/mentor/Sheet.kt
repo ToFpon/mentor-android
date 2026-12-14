@@ -38,7 +38,7 @@ internal fun Activity.sheet(title: String, detail: String, choices: List<String>
     }
     val body = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        background = rounded(0xff191329, 30)
+        if (this@sheet !is AssistantPanel) background = rounded(0xff191329, 30)
         setPadding(px(22), px(24), px(22), px(18))
     }
     fun label(value: String, size: Float, color: Int) {
@@ -64,9 +64,10 @@ internal fun Activity.sheet(title: String, detail: String, choices: List<String>
     if (cancel) action("Annuler", false) { dialog.cancel() }
     dialog.setOnCancelListener { onCancel() }
     dialog.setContentView(ScrollView(this).apply {
-        setPadding(px(12),px(12),px(12),px(16))
+        if (this@sheet !is AssistantPanel) setPadding(px(12),px(12),px(12),px(16))
         addView(body)
     })
-    dialog.window!!.setLayout(minOf(resources.displayMetrics.widthPixels, px(520)), -2)
+    if (this is AssistantPanel) dialog.window!!.violetGlass(body)
+    else dialog.window!!.setLayout(minOf(resources.displayMetrics.widthPixels, px(520)), -2)
     dialog.show()
 }

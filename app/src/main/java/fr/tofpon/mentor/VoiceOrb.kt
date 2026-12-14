@@ -25,6 +25,11 @@ object AudioLevel {
         updated = SystemClock.elapsedRealtime()
     }
 
+    fun dictation(db: Float) {
+        level = ((db + 2f) / 12f).coerceIn(0f, 1f)
+        updated = SystemClock.elapsedRealtime()
+    }
+
     fun clear() { level = 0f }
     fun current() = if (SystemClock.elapsedRealtime() - updated < 260) level else 0f
 }
