@@ -37,6 +37,12 @@
                 <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
         </activity>
+        <activity android:name=".LockedAssistPanel" android:exported="false"
+            android:showWhenLocked="true" android:theme="@style/AssistantSheet"
+            android:taskAffinity="" android:excludeFromRecents="true"/>
+        <activity android:name=".LockedVoicePanel" android:exported="false"
+            android:showWhenLocked="true" android:theme="@style/AssistantSheet"
+            android:taskAffinity="" android:excludeFromRecents="true"/>
         <activity android:name=".TilePanel" android:exported="false"
             android:theme="@style/AssistantSheet" android:taskAffinity="" android:excludeFromRecents="true"/>
         <service android:name=".MentorVoiceService" android:exported="true"

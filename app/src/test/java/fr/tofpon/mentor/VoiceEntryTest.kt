@@ -30,7 +30,8 @@ class VoiceEntryTest {
         service.onLaunchVoiceAssistFromKeyguard()
         val target = app.nextStartedActivity
         assertEquals(Intent.ACTION_ASSIST, target.action)
-        assertEquals(TilePanel::class.java.name, target.component?.className)
+        assertEquals(LockedVoicePanel::class.java.name, target.component?.className)
+        assertFalse(service.packageManager.getActivityInfo(target.component!!, 0).exported)
         assertNull(target.extras)
         prefs.edit().putString("mode", ListeningMode.ALWAYS.name).commit()
         service.onLaunchVoiceAssistFromKeyguard()
@@ -41,13 +42,44 @@ class VoiceEntryTest {
         assertNull(app.nextStartedActivity)
     }
 
-    @Test fun normalSessionUsesTheStandardPanelEvenOnKeyguard() {
+    @Test fun lockedSessionUsesAssistantLayerWithPrivatePanel() {
+        guard.setKeyguardLocked(true)
+        var target: Intent? = null
+        service.openSystemPanel(false) { target = it }
+        assertNull(target)
         prefs.edit().putBoolean("lockDemand", true).commit()
-        for (locked in listOf(false, true)) {
-            guard.setKeyguardLocked(locked)
-            service.openSystemPanel(false)
-            assertEquals(AssistantPanel::class.java.name, app.nextStartedActivity.component?.className)
+        service.openSystemPanel(false) { target = it }
+        assertNull(app.nextStartedActivity)
+        val intent = requireNotNull(target)
+        assertEquals(LockedAssistPanel::class.java.name, intent.component?.className)
+        assertFalse(service.packageManager.getActivityInfo(intent.component!!, 0).exported)
+        assertNull(intent.extras)
+        shadowOf(service.application).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        val controller = Robolectric.buildActivity(LockedAssistPanel::class.java, intent).setup()
+        try {
+            val panel = controller.get()
+            assertFalse(panel.isFinishing)
+            val views = arrayListOf<android.view.View>()
+            panel.window.decorView.findViewsWithText(views, "Parler à Mentor", android.view.View.FIND_VIEWS_WITH_TEXT)
+            assertTrue(views.single().isShown)
+            assertEquals("Panneau au premier plan", MentorVoiceService.lockStatus)
+        } finally {
+            controller.pause().destroy()
         }
+        guard.setKeyguardLocked(false)
+        assertTrue(Robolectric.buildActivity(LockedAssistPanel::class.java, intent).create().get().isFinishing)
+        service.openSystemPanel(false) { fail("Unexpected locked launch") }
+        assertEquals(AssistantPanel::class.java.name, app.nextStartedActivity.component?.className)
+    }
+
+    @Test fun blockedLaunchExplainsWhyWithoutStartingAnotherPanel() {
+        guard.setKeyguardLocked(true)
+        service.openSystemPanel(false) { fail("Unexpected launch") }
+        assertTrue(MentorVoiceService.lockStatus.contains("Active"))
+        prefs.edit().putBoolean("lockDemand", true).commit()
+        service.openSystemPanel(false) { throw SecurityException() }
+        assertTrue(MentorVoiceService.lockStatus.contains("refusée"))
+        assertNull(app.nextStartedActivity)
     }
 
     @Test fun systemServicesRequireAndroidBindingPermission() {

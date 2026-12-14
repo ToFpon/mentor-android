@@ -11,6 +11,10 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.*
 
+/** Private system-assistant entry. Never downgrade a locked request to an unrestricted turn. */
+open class LockedAssistPanel : AssistantPanel()
+class LockedVoicePanel : LockedAssistPanel()
+
 /** A transient Android assistant activity. Never requests the draw-over-other-apps permission. */
 open class AssistantPanel : CommandActivity() {
     private var lockedTurn = false
@@ -40,11 +44,14 @@ open class AssistantPanel : CommandActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         lockedTurn = locked() && intent.action == Intent.ACTION_ASSIST && lockDemandEnabled()
-        if (savedInstanceState != null || !permitted()) {
+        if (savedInstanceState != null || !permitted() || (this is LockedAssistPanel && !lockedTurn)) {
             finish()
             return
         }
-        if (lockedTurn) setShowWhenLocked(true)
+        if (lockedTurn) {
+            setShowWhenLocked(true)
+            if (this is LockedAssistPanel) MentorVoiceService.lockStatus = "Panneau créé"
+        }
         pendingResult = PanelRequest.take(intent)
         if (intent.action != Intent.ACTION_ASSIST && intent.action != WakePanel.ACTION && pendingResult == null) {
             finish()
@@ -160,9 +167,10 @@ open class AssistantPanel : CommandActivity() {
             }
             return
         }
+        if (this is LockedAssistPanel) MentorVoiceService.lockStatus = "Panneau au premier plan"
         if (lockedTurn && checkSelfPermission(RECORD_AUDIO) != PERMISSION_GRANTED) {
             report("Autorise d’abord le micro dans Mentor, téléphone déverrouillé.")
-        } else if (lockedTurn && this !is TilePanel) {
+        } else if (lockedTurn && this !is TilePanel && this !is LockedVoicePanel) {
             // ACTION_ASSIST is exported. Require a real tap before using the microphone over keyguard.
             status.text = "Écran verrouillé · Réveil, minuteur ou torche"
             accept.text = "Parler à Mentor"

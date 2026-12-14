@@ -13,6 +13,7 @@ class MentorVoiceService : VoiceInteractionService() {
         // Diagnostic for a silent system gesture. No timestamps, audio or text retained.
         internal var lockedRequests = 0
             private set
+        internal var lockStatus = ""
         internal fun noteLockedRequest() { lockedRequests++ }
     }
 
@@ -38,7 +39,9 @@ class MentorSessionService : VoiceInteractionSessionService() {
             override fun onShow(args: Bundle?, showFlags: Int) {
                 // Use our existing sheet, without forwarding caller data or screen contents.
                 try {
-                    context.openSystemPanel(fromKeyguard = false)
+                    context.openSystemPanel(fromKeyguard = false) { intent ->
+                        startAssistantActivity(intent)
+                    }
                 } finally {
                     hide()
                 }
@@ -46,13 +49,36 @@ class MentorSessionService : VoiceInteractionSessionService() {
         }
 }
 
-internal fun Context.openSystemPanel(fromKeyguard: Boolean) {
+internal fun Context.openSystemPanel(
+    fromKeyguard: Boolean,
+    launchLocked: (Intent) -> Unit = { startActivity(it) }
+) {
     val onLockScreen = locked()
-    if (onLockScreen || fromKeyguard) MentorVoiceService.noteLockedRequest()
-    if (fromKeyguard && !onLockScreen) return
-    if (!canListen(onLockScreen)) return
-    // Only the protected keyguard callback may start a locked turn without a second tap.
-    val panel = if (fromKeyguard) TilePanel::class.java else AssistantPanel::class.java
-    startActivity(Intent(this, panel).setAction(Intent.ACTION_ASSIST)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    if (!onLockScreen && !fromKeyguard) {
+        if (canListen()) startActivity(Intent(this, AssistantPanel::class.java)
+            .setAction(Intent.ACTION_ASSIST).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return
+    }
+    MentorVoiceService.noteLockedRequest()
+    MentorVoiceService.lockStatus = when {
+        !onLockScreen -> "Verrouillage non détecté"
+        ListeningMode.read(this) != ListeningMode.DEMAND -> "Sélectionne le mode À la demande"
+        !lockDemandEnabled() -> "Active À la demande sur écran verrouillé"
+        !canListen(true) -> "Écran éteint ou audio occupé"
+        else -> {
+            // Only the protected keyguard callback may start a turn without a second tap.
+            val panel = if (fromKeyguard) LockedVoicePanel::class.java else LockedAssistPanel::class.java
+            try {
+                launchLocked(Intent(this, panel).setAction(Intent.ACTION_ASSIST)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                if (fromKeyguard) "Ouverture demandée par le verrouillage" else "Ouverture demandée par l’assistant"
+            } catch (_: SecurityException) {
+                "Ouverture refusée par Android"
+            } catch (_: IllegalStateException) {
+                "Session d’assistance indisponible"
+            } catch (_: android.content.ActivityNotFoundException) {
+                "Panneau indisponible"
+            }
+        }
+    }
 }

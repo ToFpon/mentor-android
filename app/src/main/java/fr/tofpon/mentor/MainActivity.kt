@@ -421,7 +421,8 @@ class MainActivity : CommandActivity() {
         val voiceActive = android.service.voice.VoiceInteractionService.isActiveService(
             this, android.content.ComponentName(this, MentorVoiceService::class.java))
         voiceStatus.text = if (voiceActive) {
-            "Service vocal actif · Appels reçus sur écran verrouillé depuis le démarrage de Mentor : ${MentorVoiceService.lockedRequests}"
+            "Service vocal actif · Appels reçus sur écran verrouillé depuis le démarrage de Mentor : ${MentorVoiceService.lockedRequests}" +
+                MentorVoiceService.lockStatus.let { if (it.isEmpty()) "" else "\nDernier appel · $it" }
         } else "Pour l’appui long, choisis Mentor comme assistant par défaut. Si nécessaire, sélectionne « Aucun » puis Mentor."
         Session.launch = { result -> PanelRequest.open(this, result) }
         Session.homeVisible = true
