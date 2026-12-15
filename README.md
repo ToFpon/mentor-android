@@ -19,13 +19,16 @@ Assistant vocal en français pour Pixel 8a et Android 12+ ARM64. Android transcr
 
 ## Actions rapides
 
-Le [panneau de résultat](docs/resultat.png) grandit vers le haut et affiche la demande. Seuls les appels demandent une confirmation dans Mentor. Les autres commandes reconnues partent directement, à la voix comme au clavier.
+Le [panneau de résultat](docs/resultat.png) grandit vers le haut et affiche la demande. Mentor demande confirmation pour les appels et les trajets vers une adresse précise. Les autres commandes reconnues partent directement, à la voix comme au clavier.
 
 - **Recherche et météo** affichent la requête puis ouvrent le navigateur. Fermer le panneau avant l’ouverture annule l’envoi.
 - **Réveil et minuteur** demandent à Horloge de rester en arrière-plan. Le panneau affiche le réveil demandé et le délai estimé ou la fin prévue du minuteur. Il se déploie avant l’envoi et reste huit secondes à l’écran à partir du retour d’Horloge. Android peut aussi afficher son propre message. Les délais sont calculés localement, sans lire les alarmes enregistrées. « Timer de cinq minutes » fonctionne aussi.
 - **Lampe torche** utilise l’autorisation caméra au premier usage.
 - **Rendez-vous** demande l’accès en lecture et écriture à l’agenda au premier usage. Mentor lit les noms et comptes des agendas visibles et accessibles en écriture pour proposer une destination, sans consulter les événements. S’il y a plusieurs agendas, choisis celui à retenir. Pour modifier ce choix, ouvre **Préférences → Oublier l’agenda choisi**. En cas de refus ou d’absence d’agenda accessible, Mentor ouvre une fiche à enregistrer manuellement. Un événement enregistré peut être synchronisé par le compte choisi.
-- **Applications, volume et itinéraires** sont lancés directement. Si plusieurs applications correspondent, choisis celle à ouvrir.
+- **Applications et volume** partent directement. Si plusieurs applications correspondent, choisis celle à ouvrir.
+- **Trajets** vers une ville ou un lieu simple comme « la gare » partent directement. Si Mentor repère un numéro en début de destination ou un type de voie comme « rue » ou « avenue », le panneau affiche l’adresse. Corrige-la si besoin, puis touche **Confirmer l’adresse**. La croix annule la demande. Cette détection locale ne vérifie pas que l’adresse existe.
+
+Android reçoit la destination via `geo:`. Si plusieurs applications compatibles sont installées, Android peut proposer un choix ponctuel ou mémoriser ton choix. Si une seule application convient ou si un choix par défaut existe, elle peut s’ouvrir directement. Selon l’application, touche ensuite **Itinéraire** ou **Démarrer**. Si aucune application ne gère `geo:`, Mentor utilise le lien Google Maps comme auparavant.
 
 Seule la transcription finale peut déclencher une action, même si Android renvoie un score faible ou aucun score. Une erreur de dictée peut donc lancer une action involontaire. L’ancien interrupteur **Actions rapides** a été retiré.
 
@@ -95,7 +98,8 @@ Pour les appels, en cas de silence ou de réponse incertaine, vérifie le texte 
 | Mets le volume à cinquante pour cent | Volume multimédia uniquement, y compris les bips. Aussi « mets le son à 50 % » |
 | Ouvre Horloge | Nom affiché de l’application, espaces et accents ignorés |
 | Appelle Paul | Recherche locale avec autorisation Contacts, choix si nécessaire puis composeur. Tu passes toi-même l’appel |
-| Itinéraire vers Nantes | Destination transmise à Google Maps dans l’application ou le navigateur |
+| Itinéraire vers Nantes | Ouverture directe de la destination. Aussi « trajet pour Nantes » ou « navigue vers Nantes » |
+| Naviguer vers 34 rue du Potager à Lalaland | Adresse modifiable à confirmer avant l’ouverture de la carte |
 
 Pour les commandes en une phrase, une mémoire tampon de dix secondes maximum permet de réécouter la phrase avec le nom. Aucun fichier audio n’est créé.
 

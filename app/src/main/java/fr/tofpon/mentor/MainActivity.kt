@@ -334,7 +334,7 @@ class MainActivity : CommandActivity() {
         voiceSwitch("confirmation", "Confirmation vocale des appels", "Pour préparer un appel, réponds oui ou non. Si cette option est désactivée, confirme à l’écran.")
         preferencesHint = label("",15f)
         gap(14)
-        label("Les autres commandes reconnues sont exécutées sans confirmation, y compris les rendez-vous.", 15f)
+        label("Vérifie les adresses précises à l’écran. Les autres commandes, y compris les trajets vers une ville, partent directement.", 15f)
         gap(24)
         label("Dictée locale Android",19f,light)
         label("Le téléphone transcrit les commandes et les réponses en français. Vosk détecte le mot d’activation.",15f)
@@ -372,7 +372,8 @@ class MainActivity : CommandActivity() {
                 "Minuteur de cinq minutes", "Rendez-vous dentiste demain à 14h"),
             "Téléphone" to listOf("Allume la lampe torche", "Éteins la lampe torche",
                 "Mets le volume à cinquante pour cent", "Ouvre Horloge", "Appelle Paul"),
-            "Recherche et trajets" to listOf("Recherche recette de crêpes", "Météo à Lyon demain", "Itinéraire vers Nantes")
+            "Recherche et trajets" to listOf("Recherche recette de crêpes", "Météo à Lyon demain", "Itinéraire vers Nantes",
+                "Naviguer vers 34 rue du Potager à Lalaland")
         )
         for ((group, items) in examples) {
             gap(18)
@@ -572,6 +573,9 @@ class MainActivity : CommandActivity() {
         if (command.quick) {
             field.text.clear()
             launch(command)
+        }
+        else if (command is Command.Navigate) {
+            PanelRequest.open(this, TurnResult.Review(field.text.toString(), "Vérifie l’adresse"))
         }
         else sheet("Confirmer la demande", command.label, listOf("Continuer")) { launch(command) }
     }

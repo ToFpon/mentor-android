@@ -240,6 +240,7 @@ open class AssistantPanel : CommandActivity() {
                 entry.visibility = View.VISIBLE
                 accept.visibility = View.VISIBLE
                 val command = Commands.parse(outcome.text)
+                if (command is Command.Navigate) return reviewAddress(command)
                 if (command != null) {
                     status.text = "${outcome.message}\n${command.label}"
                     accept.text = "Confirmer"
@@ -255,10 +256,24 @@ open class AssistantPanel : CommandActivity() {
         }
     }
 
+    private fun reviewAddress(command: Command.Navigate) {
+        status.text = "Vérifie l’adresse"
+        entry.setText(command.place)
+        entry.setSelection(entry.length())
+        accept.text = "Confirmer l’adresse"
+        accept.filterTouchesWhenObscured = true
+        accept.setOnClickListener {
+            val place = entry.text.toString().trim()
+            if (place.none(Char::isLetterOrDigit)) status.text = "Indique une adresse."
+            else submit(Command.Navigate(place))
+        }
+    }
+
     private fun reviewEdit() {
         val command = Commands.parse(entry.text.toString())
         if (command == null) status.text = "Commande non reconnue. Corrige le texte."
         else if (command.quick) submit(command)
+        else if (command is Command.Navigate) reviewAddress(command)
         else sheet("Confirmer la demande", command.label, listOf("Confirmer")) { submit(command) }
     }
 

@@ -19,6 +19,11 @@ sealed class Command(val label: String) {
 }
 
 object Commands {
+    private val route = Regex(
+        """(?:(?:lance (?:un |le )?)?(?:itinéraire|trajet) (?:vers|pour)|navigu(?:e|er) vers|emmène[- ]moi (?:à|au)|guide[- ]moi vers) (.+)""",
+        RegexOption.IGNORE_CASE
+    )
+
     private val small = "zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf".split(" ")
     private val numbers = buildMap {
         small.forEachIndexed { index, word -> put(word, index) }
@@ -139,13 +144,16 @@ object Commands {
         Regex("""(?:lance |fais )une recherche (?:sur |de |pour )?(.+)""").matchEntire(s)?.let {
             return Command.Search(raw.substring(it.groups[1]!!.range))
         }
-        Regex("""(ouvre|lance|appelle|itinéraire vers|emmène[- ]moi à|guide[- ]moi vers) (.+)""").matchEntire(s)?.let {
+        route.matchEntire(raw)?.let {
+            val place = it.groupValues[1].trimEnd('.', '!', '?').trim()
+            return place.takeIf { name -> name.any(Char::isLetterOrDigit) }?.let(Command::Navigate)
+        }
+        Regex("""(ouvre|lance|appelle) (.+)""").matchEntire(s)?.let {
             val target = raw.substring(it.groups[2]!!.range)
             when (it.groupValues[1]) {
                 "appelle" -> return Command.Dial(target)
                 "ouvre" -> return Command.App(target)
                 "lance" -> if (!Regex("""(?:minuteur|timer)""").containsMatchIn(it.groupValues[2])) return Command.App(target)
-                else -> return Command.Navigate(target)
             }
         }
         Regex("""(?:recherche|cherche) (.+)""").matchEntire(s)?.let {

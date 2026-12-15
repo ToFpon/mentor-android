@@ -53,6 +53,7 @@ internal class SpeechTurn(
             return TurnResult.Unavailable("Déverrouille le téléphone et répète ta demande.")
         if (command == null) return TurnResult.Review(text, "Commande non reconnue. Corrige le texte.")
         if (command.quick) return TurnResult.Accepted(command)
+        if (command is Command.Navigate) return TurnResult.Review(text, "Vérifie l’adresse")
         val review = TurnResult.Review(text, "Appel à confirmer")
         if (!prefs.voiceEnabled("confirmation")) return review
         status("Je relis la commande…")

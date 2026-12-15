@@ -16,8 +16,8 @@ import java.time.ZoneId
 
 fun Command.toIntent(): Intent = when (val command = this) {
     is Command.Weather -> Command.Search("météo $location".trim()).toIntent()
-    is Command.Navigate -> Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/")
-        .buildUpon().appendQueryParameter("api", "1").appendQueryParameter("destination", place).build())
+    // A plain implicit intent lets Android remember the user's preferred map app.
+    is Command.Navigate -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place)))
     is Command.Torch, is Command.App, is Command.Dial, is Command.Volume -> error("Action locale")
     is Command.Alarm -> Intent(AlarmClock.ACTION_SET_ALARM)
         .putExtra(AlarmClock.EXTRA_HOUR, command.time.hour)
@@ -124,7 +124,15 @@ fun Activity.perform(command: Command, report: (ActionReport) -> Unit) {
             if (command is Command.Alarm || command is Command.Timer) {
                 target.putExtra(AlarmClock.EXTRA_SKIP_UI, true)
             }
-            startActivity(target)
+            try {
+                startActivity(target)
+            } catch (missing: android.content.ActivityNotFoundException) {
+                if (command !is Command.Navigate) throw missing
+                // Keep the existing web route on devices without a geo handler.
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/maps/dir/")
+                    .buildUpon().appendQueryParameter("api", "1")
+                    .appendQueryParameter("destination", command.place).build()))
+            }
             when (command) {
                 is Command.Timer, is Command.Alarm -> ActionReport("Transmis à Horloge · ${command.label}", Dialogue.clockRequest(command))
                 is Command.Meeting -> ActionReport("Fiche ouverte · Enregistre le rendez-vous dans Agenda.")

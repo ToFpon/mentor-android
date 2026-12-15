@@ -119,6 +119,15 @@ class PixelDictationTest {
         assertNull(shadow.nextStartedActivity)
     }
 
+    @Test fun voiceRoutesOnlyReviewStreetAddresses() {
+        prefs.edit().putBoolean("confirmation", true).apply()
+        val city = wakeClip("Lola, navigue vers Nantes") as TurnResult.Accepted
+        assertEquals("Nantes", (city.command as Command.Navigate).place)
+        val address = wakeClip("Lola, naviguer vers 34 rue du Potager à Lalaland") as TurnResult.Review
+        assertEquals("Vérifie l’adresse", address.message)
+        assertNull(shadow.nextStartedActivity)
+    }
+
     @Test fun callStillNeedsConfirmationWhenVoiceIsOff() {
         dictate("Appelle Paul", 1f, expected = "Confirmer")
         assertNull(shadow.nextStartedActivity)
