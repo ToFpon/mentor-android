@@ -239,7 +239,7 @@ class MainActivity : CommandActivity() {
             isChecked = prefs.getBoolean("lockDemand", false)
             setOnCheckedChangeListener { _, enabled -> prefs.edit().putBoolean("lockDemand", enabled).apply() }
         }, -1, -2)
-        label("En mode À la demande, toute personne peut régler un réveil, lancer un minuteur ou utiliser la torche. Pour la météo, déverrouille le téléphone pour ouvrir le navigateur. Choisis Mentor comme assistant par défaut pour tester l’appui long sur Marche/Arrêt, écran allumé. Tu peux aussi utiliser la tuile Mentor.", 14f)
+        label("En mode À la demande, toute personne peut régler un réveil, lancer un minuteur ou utiliser la torche. Déverrouille le téléphone pour consulter la météo. Choisis Mentor comme assistant par défaut pour tester l’appui long sur Marche/Arrêt, écran allumé. Tu peux aussi utiliser la tuile Mentor.", 14f)
         addView(Switch(context).apply {
             accent(this)
             text = "Écoute directe sans geste identifié"
@@ -372,7 +372,8 @@ class MainActivity : CommandActivity() {
                 "Minuteur de cinq minutes", "Rendez-vous dentiste demain à 14h"),
             "Téléphone" to listOf("Allume la lampe torche", "Éteins la lampe torche",
                 "Mets le volume à cinquante pour cent", "Ouvre Horloge", "Appelle Paul"),
-            "Recherche et trajets" to listOf("Recherche recette de crêpes", "Météo à Lyon demain", "Itinéraire vers Nantes",
+            "Recherche et trajets" to listOf("Recherche recette de crêpes", "Qui a inventé le cinéma ?",
+                "Météo", "Météo à Lyon demain", "Itinéraire vers Nantes",
                 "Naviguer vers 34 rue du Potager à Lalaland")
         )
         for ((group, items) in examples) {

@@ -1,6 +1,6 @@
 # Mentor Android
 
-Assistant vocal en français pour Pixel 8a et Android 12+ ARM64. Android transcrit toutes les commandes et les réponses sur l’appareil. Le modèle Vosk inclus sert à repérer le nom d’activation. Mentor ne demande pas l’accès Internet et n’enregistre pas les conversations. Une recherche transmet le texte au navigateur et à DuckDuckGo.
+Assistant vocal en français pour Pixel 8a et Android 12+ ARM64. Android transcrit toutes les commandes et les réponses sur l’appareil. Le modèle Vosk inclus sert à repérer le nom d’activation. Mentor ne demande pas l’accès Internet et n’enregistre pas les conversations. Une recherche web transmet la question au navigateur et à DuckDuckGo. Une demande météo peut transmettre la ville à l’application météo.
 
 ## Interface
 
@@ -21,7 +21,8 @@ Assistant vocal en français pour Pixel 8a et Android 12+ ARM64. Android transcr
 
 Le [panneau de résultat](docs/resultat.png) grandit vers le haut et affiche la demande. Mentor demande confirmation pour les appels et les trajets vers une adresse précise. Les autres commandes reconnues partent directement, à la voix comme au clavier.
 
-- **Recherche et météo** affichent la requête puis ouvrent le navigateur. Fermer le panneau avant l’ouverture annule l’envoi.
+- **Recherche web** ouvre DuckDuckGo pour les questions reconnues (« Qui a inventé le cinéma ? », « Quand est né Jésus ? », « Quelle est la capitale du Canada ? »). Pour tout autre sujet, dis « cherche » suivi de tes mots-clés. Une phrase inconnue ou une commande incomplète ne déclenche pas automatiquement de recherche. Ferme le panneau avant l’ouverture pour annuler.
+- **Météo** ouvre une application météo compatible. À partir d’Android 13, Mentor consulte la catégorie météo du système. Il reconnaît aussi le lanceur de Météo Pixel. Pour « météo pour Brest », Mentor ne transmet la ville qu’à une application météo qui déclare une activité de recherche accessible. Si plusieurs applications conviennent, un choix peut apparaître. Sans application compatible ou pour une période comme « demain », Mentor recherche la prévision sur DuckDuckGo. Mentor ne demande pas ta position.
 - **Réveil et minuteur** demandent à Horloge de rester en arrière-plan. Le panneau affiche le réveil demandé et le délai estimé ou la fin prévue du minuteur. Il se déploie avant l’envoi et reste huit secondes à l’écran à partir du retour d’Horloge. Android peut aussi afficher son propre message. Les délais sont calculés localement, sans lire les alarmes enregistrées. « Timer de cinq minutes » fonctionne aussi.
 - **Lampe torche** utilise l’autorisation caméra au premier usage.
 - **Rendez-vous** demande l’accès en lecture et écriture à l’agenda au premier usage. Mentor lit les noms et comptes des agendas visibles et accessibles en écriture pour proposer une destination, sans consulter les événements. S’il y a plusieurs agendas, choisis celui à retenir. Pour modifier ce choix, ouvre **Préférences → Oublier l’agenda choisi**. En cas de refus ou d’absence d’agenda accessible, Mentor ouvre une fiche à enregistrer manuellement. Un événement enregistré peut être synchronisé par le compte choisi.
@@ -62,7 +63,7 @@ La roue dentée ouvre les **Préférences**. Le mode choisi est mémorisé. Chan
 6. Si seul le vibreur réagit, vérifie dans **Préférences → Assistant Android** si le nombre d’appels reçus a augmenté. La ligne **Dernier appel** indique la dernière étape atteinte. Le compteur et cette indication sont en mémoire et disparaissent au redémarrage du processus. Le système peut ne pas transmettre le geste sur certains appareils.
 7. Autre accès possible depuis **Ajouter la tuile Mentor**. Déroule les réglages rapides et touche **Mentor**. Si Android indique que la tuile est déjà présente, cherche-la dans les pages actives des réglages rapides.
 
-Toute personne ayant accès au téléphone peut alors demander une alarme, un minuteur ou la torche. Pour « météo pour Brest », Android demande de déverrouiller le téléphone. Mentor ouvre ensuite le navigateur sans redemander la ville. Si tu annules ou si le délai de 30 secondes expire, la recherche est abandonnée. Pour les autres commandes, déverrouille le téléphone puis répète la demande. Aucune écoute permanente sur écran verrouillé. Éteindre l’écran ou quitter le panneau annule la capture. Android peut imposer le déverrouillage pour ouvrir un panneau ou transmettre la demande à Horloge. Vérifie le résultat dans Horloge.
+Toute personne ayant accès au téléphone peut alors demander une alarme, un minuteur ou la torche. Pour « météo pour Brest », Android demande de déverrouiller le téléphone. Mentor ouvre ensuite l’application météo ou le navigateur sans redemander la ville. Si tu annules ou si le délai de 30 secondes expire, la recherche est abandonnée. Pour les autres commandes, déverrouille le téléphone puis répète la demande. Aucune écoute permanente sur écran verrouillé. Éteindre l’écran ou quitter le panneau annule la capture. Android peut imposer le déverrouillage pour ouvrir un panneau ou transmettre la demande à Horloge. Vérifie le résultat dans Horloge.
 
 **À la demande** ouvre un [panneau en bas de l’écran](docs/panneau.png) sans permission de superposition. Donne ta commande sans mot d’activation après le bip. En cas de silence, de fermeture ou de verrouillage, Mentor abandonne la capture. Si une vérification manuelle est requise, le micro est libéré et le texte reste modifiable dans le panneau. Le témoin Android peut rester visible quelques secondes après la fin de la capture.
 
@@ -93,7 +94,10 @@ Pour les appels, en cas de silence ou de réponse incertaine, vérifie le texte 
 | Minuteur pour dix minutes | Horloge, 600 secondes. Aussi « minuteur dans cinq minutes » |
 | Recherche recette de crêpes | Navigateur, recherche DuckDuckGo. Aussi « lance une recherche sur… » |
 | Rendez-vous dentiste demain à quatorze heures | Rendez-vous d’une heure dans l’agenda choisi |
-| Météo à Lyon demain | Recherche DuckDuckGo dans le navigateur |
+| Météo | Application météo compatible ou recherche web |
+| Météo pour Lyon | Recherche dans une application météo compatible ou sur le Web |
+| Météo à Lyon demain | Recherche web avec la ville et le jour |
+| Quelle est la date de naissance de Jésus ? | Recherche web directe, également avec « la date de naissance de Jésus » |
 | Allume la lampe torche / Éteins la lampe torche | Flash arrière, autorisation caméra demandée à la première utilisation |
 | Mets le volume à cinquante pour cent | Volume multimédia uniquement, y compris les bips. Aussi « mets le son à 50 % » |
 | Ouvre Horloge | Nom affiché de l’application, espaces et accents ignorés |

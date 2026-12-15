@@ -418,7 +418,11 @@ open class AssistantPanel : CommandActivity() {
         status.text = "En cours…"
         val clock = command is Command.Alarm || command is Command.Timer
         if (clock || command is Command.Search || command is Command.Weather) {
-            status.text = if (clock) "Envoi à Horloge…" else "Ouverture du navigateur…"
+            status.text = when {
+                clock -> "Envoi à Horloge…"
+                command is Command.Weather -> "Ouverture de la météo…"
+                else -> "Ouverture du navigateur…"
+            }
             pendingLaunch = command
             status.postDelayed(openTarget, if (clock) 500L else 900L)
         } else execute(command)

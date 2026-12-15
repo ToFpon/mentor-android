@@ -111,8 +111,15 @@ class PixelDictationTest {
         assertEquals(300, shadow.nextStartedActivity.getIntExtra(AlarmClock.EXTRA_LENGTH,-1))
     }
 
+    @Test fun spokenQuestionOpensOneWebSearch() {
+        dictate("Quelle est la date de naissance de Jésus ?", expected = "Ouverture du navigateur")
+        val web = shadow.nextStartedActivity
+        assertEquals("Quelle est la date de naissance de Jésus", web.data?.getQueryParameter("q"))
+        assertNull(shadow.nextStartedActivity)
+    }
+
     @Test fun weatherIgnoresLegacyQuickSwitchAndOpensOnce() {
-        dictate("Météo pour Brest", expected = "Ouverture du navigateur")
+        dictate("Météo pour Brest", expected = "Ouverture de la météo")
         val web = shadow.nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, web.action)
         assertEquals("météo brest", web.data!!.getQueryParameter("q"))

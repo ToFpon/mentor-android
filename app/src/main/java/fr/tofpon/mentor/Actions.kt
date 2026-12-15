@@ -98,6 +98,19 @@ private fun Activity.dial(name: String, report: (ActionReport) -> Unit) {
 }
 
 fun Activity.perform(command: Command, report: (ActionReport) -> Unit) {
+    if (command is Command.Weather) {
+        val targets = weatherTargets(command.location)
+        if (targets.isNotEmpty()) {
+            try {
+                choose("Météo", targets, report)?.let(report)
+                return
+            } catch (_: android.content.ActivityNotFoundException) {
+                // App disabled between discovery and launch. Keep the web fallback below.
+            } catch (_: SecurityException) {
+                // The weather provider may require a permission unavailable to Mentor.
+            }
+        }
+    }
     val message = when (command) {
         is Command.App -> openApp(command.name, report)
         is Command.Dial -> return dial(command.name, report)

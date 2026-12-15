@@ -19,6 +19,16 @@ sealed class Command(val label: String) {
 }
 
 object Commands {
+    // Only positive search cues: a failed alarm, contact or appointment must stay local.
+    private val webQuestion = Regex(
+        """(?:(?:qui|quoi|quand|comment|pourquoi|combien|où|quels?|quelles?|que|est[- ]ce que|c['’]est quoi|qu['’]est[- ]ce que) +""" +
+            """|qu['’](?:est[- ]ce qu['’]|a\b|est\b)|(?:la )?date de (?:naissance|décès|création|sortie) (?:de |du |des |d['’])).+""",
+        RegexOption.IGNORE_CASE
+    )
+    private val explicitSearch = Regex(
+        """(?:recherche|cherche|rechercher|cherche[- ]moi|trouve[- ]moi)(?: sur (?:internet|le web))? (.+)""",
+        RegexOption.IGNORE_CASE
+    )
     private val route = Regex(
         """(?:(?:lance (?:un |le )?)?(?:itinéraire|trajet) (?:vers|pour)|navigu(?:e|er) vers|emmène[- ]moi (?:à|au)|guide[- ]moi vers) (.+)""",
         RegexOption.IGNORE_CASE
@@ -138,7 +148,7 @@ object Commands {
         Regex("""(?:mets? )?(?:le )?(?:volume|son) (?:à )?(.+?) *(?:%|pour cent)""").matchEntire(s)?.let {
             return number(it.groupValues[1])?.takeIf { n -> n in 0..100 }?.let(Command::Volume)
         }
-        Regex("""(?:météo|quel temps(?: fait[- ]il| fera[- ]t[- ]il)?)(?: (.+))?""").matchEntire(s.removeSuffix("?").trim())?.let {
+        Regex("""(?:(?:(?:quelle est |donne[- ]moi )?la )?météo|quel temps(?: fait[- ]il| fera[- ]t[- ]il)?)(?: (.+))?""").matchEntire(s.removeSuffix("?").trim())?.let {
             return Command.Weather(it.groupValues[1].removePrefix("pour "))
         }
         Regex("""(?:lance |fais )une recherche (?:sur |de |pour )?(.+)""").matchEntire(s)?.let {
@@ -156,8 +166,8 @@ object Commands {
                 "lance" -> if (!Regex("""(?:minuteur|timer)""").containsMatchIn(it.groupValues[2])) return Command.App(target)
             }
         }
-        Regex("""(?:recherche|cherche) (.+)""").matchEntire(s)?.let {
-            return Command.Search(raw.substringAfter(' '))
+        explicitSearch.matchEntire(raw)?.let {
+            return Command.Search(it.groupValues[1])
         }
         Regex("""(?:mets? |lance )?(?:un )?(?:minuteur|timer) (?:de |d'|d’|pour |dans )?(.+)""").matchEntire(s.trimEnd('.', '!'))?.let {
             return duration(it.groupValues[1])?.takeIf { n -> n in 1..1440 }?.let(Command::Timer)
@@ -171,6 +181,7 @@ object Commands {
                 val date = if (it.groupValues[2] == "demain") today.plusDays(1) else today
                 return Command.Meeting(raw.substring(it.groups[1]!!.range), date, time(it.groupValues[3]) ?: return null)
             }
+        if (webQuestion.matches(raw)) return Command.Search(raw)
         return null
     }
 }
