@@ -37,10 +37,11 @@ object Commands {
     private val weather = Regex(
         """(?:(?:(?:quelle est |donne[- ]moi )?la )?météo|quel temps( (?:fait[- ]il|fait il|il fait|fera[- ]t[- ]il|il fera|va[- ]t[- ]il faire))?)(?: (.+))?"""
     )
-    // A second instruction after a forecast or a question (« …, appelle Paul », « … et ouvre mon agenda »):
+    // A second instruction after a forecast or a question (« …, appelle Paul », « … et ouvre mon agenda »,
+    // « … ? Appelle Paul »: the dictation keeps the inner punctuation, « … et après appelle Paul »):
     // nothing is guessed and nothing leaves automatically, the text goes back to the user.
     private val secondInstruction = Regex(
-        """(?:,| et| puis| ensuite) +(?:appelle|ouvre|lance|mets|allume|éteins|cherche|recherche|navigue|ajoute|""" +
+        """(?: *[,;.!?]| et(?: après| puis| ensuite)?| puis| ensuite| après) +(?:appelle|ouvre|lance|mets|allume|éteins|cherche|recherche|navigue|ajoute|""" +
             """crée|réveille|envoie|emmène|guide|rappelle|joue|trouve|annule|ferme|arrête|démarre|active|""" +
             """désactive|programme|règle|note|écris|dis|donne)(?![\p{L}])""",
         RegexOption.IGNORE_CASE

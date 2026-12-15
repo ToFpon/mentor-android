@@ -102,7 +102,9 @@ class PrivacyTest {
     @Test fun aSecondInstructionNeverLeavesOnItsOwn() {
         for (text in listOf("Quel temps fait-il à Brest et appelle Paul ?", "Météo à Brest, appelle Paul",
             "Météo à Brest et appelle Paul", "Quel temps fera-t-il demain, puis ouvre mon agenda",
-            "Quand est né Mozart et appelle Paul")) {
+            "Quand est né Mozart et appelle Paul", "Quel temps fait-il à Brest ? Appelle Paul",
+            "Quel temps fait-il à Brest et après appelle Paul", "Quel temps fait-il à Brest. Ouvre Maps",
+            "Qui a inventé le cinéma ? Appelle Paul")) {
             assertNull(text, parse(text))
         }
         assertEquals("à paris, france", (parse("Météo à Paris, France") as Command.Weather).location)
