@@ -31,7 +31,8 @@ class BackgroundReviewTest {
         }
         for (text in listOf("pas d’alarme à 15h30", "alarme à 15h30 demain",
             "alarme à 15h30 ou 16h", "alarme à 15h80", "Lola, annule l’alarme à 15h30")) {
-            assertNull(text, Commands.parse(text.removeActivation("Lola")))
+            // At 9 a.m. the next 15:30 is today: "demain" must not ring a day early.
+            assertNull(text, Commands.parse(text.removeActivation("Lola"), now = LocalTime.of(9, 0)))
         }
     }
 

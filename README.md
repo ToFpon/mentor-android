@@ -85,6 +85,9 @@ Pour toujours valider à l’écran, désactive **Actions rapides** et **Confirm
 | Minuteur de cinq minutes | Horloge, 300 secondes |
 | Minuteur d’une heure et demie | Horloge, 90 minutes. Aussi « 1 h 30 », « une demi-heure », « un quart d’heure » |
 | Réveil à midi | Horloge, 12 h 00. Aussi « minuit », « midi et demie » |
+| Alarme pour sept heures du soir | Horloge, 19 h 00. Aussi « de l’après-midi », « du matin » |
+| Réveille-moi demain à six heures | Horloge, 6 h 00, seulement si la prochaine 6 h tombe bien demain (sinon à vérifier). Aussi « demain matin », « demain soir » |
+| Minuteur pour dix minutes | Horloge, 600 secondes. Aussi « minuteur dans cinq minutes » |
 | Recherche recette de crêpes | Navigateur, recherche DuckDuckGo. Aussi « lance une recherche sur… » |
 | Rendez-vous dentiste demain à quatorze heures | Rendez-vous d’une heure dans l’agenda choisi |
 | Météo à Lyon demain | Recherche DuckDuckGo dans le navigateur |
@@ -96,7 +99,7 @@ Pour toujours valider à l’écran, désactive **Actions rapides** et **Confirm
 
 Pour les commandes en une phrase, une mémoire tampon de dix secondes maximum permet de réécouter la phrase avec le nom. Aucun fichier audio n’est créé.
 
-Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la date, l’heure et le titre dans l’agenda. Les alarmes ne prennent pas encore de date. Vérifie le résultat dans Horloge.
+Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la date, l’heure et le titre dans l’agenda. Les alarmes acceptent « demain » seulement quand la prochaine occurrence de l’heure tombe demain : Horloge règle toujours la prochaine occurrence, un « demain à 7 h » dit à 5 h sonnerait le jour même. Vérifie le résultat dans Horloge.
 
 ## Choisir Mentor sur Pixel
 

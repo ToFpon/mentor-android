@@ -52,7 +52,18 @@ object Commands {
         else -> number(end.removeSuffix(" minutes").removeSuffix(" minute").removeSuffix(" min"))
     }
 
+    // "sept heures du soir", "trois heures de l'après-midi", "six heures du matin".
+    private val period = Regex(""" +(du matin|du soir|de l['’] ?après[- ]midi|de l['’] ?aprem)$""")
+
+    /** A time with at most ONE part of the day: "sept heures du matin du soir" is refused, not 19 h. */
     private fun time(value: String): LocalTime? {
+        val part = period.find(value) ?: return clock(value)
+        val plain = clock(value.substring(0, part.range.first)) ?: return null
+        if (plain.hour !in 1..11) return null       // "midi du soir", "quinze heures du matin": ambiguous
+        return if (part.groupValues[1] == "du matin") plain else plain.plusHours(12)
+    }
+
+    private fun clock(value: String): LocalTime? {
         val noon = Regex("""(midi|minuit) *(.*)""").matchEntire(value)
         val hour: Int
         val minutes: Int
@@ -83,7 +94,37 @@ object Commands {
         return if (minutes in 0..59) hours * 60 + minutes else null
     }
 
-    fun parse(input: String, today: LocalDate = LocalDate.now()): Command? {
+    /**
+     * Horloge sets the NEXT occurrence of an alarm: "demain" is only accepted when that occurrence is
+     * indeed tomorrow (the time has already passed today), otherwise the alarm would ring today.
+     */
+    private fun alarm(value: String, now: LocalTime): Command.Alarm? {
+        val tomorrow = Regex("""(?:demain(?: (matin|soir))? (?:(?:à|a|pour) )?(.+)|(.+?) demain(?: (matin|soir))?)""")
+            .matchEntire(value)
+        if (tomorrow == null) return time(value)?.let(Command::Alarm)
+        val g = tomorrow.groupValues
+        val spoken = g[2].ifEmpty { g[3] }
+        val at = when (val moment = g[1].ifEmpty { g[4] }) {
+            "" -> time(spoken)
+            // A quick action can run without confirmation: a contradiction is refused, never guessed
+            // (Codex review: "demain matin à 19 h", "demain soir à 7 h du matin", "demain soir à midi").
+            else -> when (period.find(spoken)?.groupValues?.get(1)) {
+                null -> clock(spoken)?.let { plain ->
+                    when {
+                        moment == "matin" && plain.hour in 1..11 -> plain
+                        moment == "soir" && plain.hour in 5..11 -> plain.plusHours(12)   // neuf heures → 21 h
+                        moment == "soir" && plain.hour in 17..23 -> plain                // 21 h stays 21 h
+                        else -> null
+                    }
+                }
+                "du $moment" -> time(spoken)
+                else -> null
+            }
+        } ?: return null
+        return if (at.isBefore(now)) Command.Alarm(at) else null
+    }
+
+    fun parse(input: String, today: LocalDate = LocalDate.now(), now: LocalTime = LocalTime.now()): Command? {
         val raw = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ")
         val s = raw.lowercase()
         Regex("""(allumer?|éteins|éteint|éteindre) (?:la )?(?:lampe torche|torche)""").matchEntire(s)?.let {
@@ -110,12 +151,12 @@ object Commands {
         Regex("""(?:recherche|cherche) (.+)""").matchEntire(s)?.let {
             return Command.Search(raw.substringAfter(' '))
         }
-        Regex("""(?:mets? |lance )?(?:un )?(?:minuteur|timer) (?:de |d'|d’)?(.+)""").matchEntire(s.trimEnd('.', '!'))?.let {
+        Regex("""(?:mets? |lance )?(?:un )?(?:minuteur|timer) (?:de |d'|d’|pour |dans )?(.+)""").matchEntire(s.trimEnd('.', '!'))?.let {
             return duration(it.groupValues[1])?.takeIf { n -> n in 1..1440 }?.let(Command::Timer)
         }
-        Regex("""(?:(?:mets? |crée )?(?:une )?alarme|(?:mets? )?(?:un )?réveil(?:le)?|réveille[- ]moi) *(?:,|:)? +(?:(?:à|a) )?(.+)""")
+        Regex("""(?:(?:mets? |crée )?(?:une )?alarme|(?:mets? )?(?:un )?réveil(?:le)?|réveille[- ]moi) *(?:,|:)? +(?:(?:à|a|pour) )?(.+)""")
             .matchEntire(s.trimEnd('.', '!', '?').trim())?.let {
-            return time(it.groupValues[1])?.let(Command::Alarm)
+            return alarm(it.groupValues[1], now)
         }
         Regex("""(?:(?:ajoute|crée) (?:un )?)?rendez[- ]vous (.+?) (demain|aujourd'hui|aujourd’hui) à (.+)""")
             .matchEntire(s)?.let {

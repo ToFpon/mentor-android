@@ -47,7 +47,7 @@ class CommandsTest {
 
     @Test fun rejectAmbiguous() {
         listOf("ne mets pas une alarme à 7h", "alarme à 25h", "alarme à 7h60", "minuteur de zéro minute",
-            "alarme à 7h demain", "cherche", "rendez-vous demain", "").forEach { assertNull(it, Commands.parse(it)) }
+            "cherche", "rendez-vous demain", "").forEach { assertNull(it, Commands.parse(it)) }
     }
 
     @Test fun noonAndMidnight() {
@@ -92,5 +92,69 @@ class CommandsTest {
     @Test fun soundIsVolume() {
         assertEquals(50, (Commands.parse("mets le son à 50 %") as Command.Volume).percent)
         assertEquals(30, (Commands.parse("son à trente pour cent") as Command.Volume).percent)
+    }
+
+    @Test fun alarmWithFor() {
+        for (text in listOf("mets une alarme pour sept heures", "réveil pour 7h", "alarme pour 07:00")) {
+            assertEquals(text, LocalTime.of(7, 0), (Commands.parse(text) as Command.Alarm).time)
+        }
+    }
+
+    @Test fun partOfDay() {
+        for ((text, expected) in mapOf(
+            "réveil à sept heures du soir" to "19:00", "alarme à trois heures de l'après-midi" to "15:00",
+            "réveille-moi à six heures du matin" to "06:00", "alarme à 2h30 de l’après-midi" to "14:30",
+            "alarme à neuf heures et demie du soir" to "21:30"
+        )) {
+            assertEquals(text, LocalTime.parse(expected), (Commands.parse(text) as Command.Alarm).time)
+        }
+        for (text in listOf("alarme à quinze heures du matin", "réveil à midi du soir", "réveil à minuit du matin")) {
+            assertNull(text, Commands.parse(text))
+        }
+        val meeting = Commands.parse("rendez-vous dentiste demain à trois heures de l'après-midi",
+            LocalDate.of(2026, 12, 13)) as Command.Meeting
+        assertEquals(LocalTime.of(15, 0), meeting.time)
+    }
+
+    // Horloge sets the next occurrence: "demain" only when that occurrence really is tomorrow.
+    @Test fun alarmTomorrow() {
+        val evening = LocalTime.of(22, 0)
+        for ((text, expected) in mapOf(
+            "réveille-moi demain à sept heures" to "07:00", "réveil demain à 6h30" to "06:30",
+            "alarme à 7h demain" to "07:00", "mets une alarme pour demain 7 h 15" to "07:15",
+            "réveil demain matin à six heures" to "06:00", "alarme à sept heures demain matin" to "07:00",
+            "alarme demain soir à neuf heures" to "21:00"
+        )) {
+            assertEquals(text, LocalTime.parse(expected), (Commands.parse(text, now = evening) as Command.Alarm).time)
+        }
+        // At 5 a.m., the next 7:00 is today: refused rather than ringing a day early.
+        assertNull(Commands.parse("réveille-moi demain à sept heures", now = LocalTime.of(5, 0)))
+        assertNull(Commands.parse("alarme à 7h demain", now = LocalTime.of(5, 0)))
+        // 21 h stays 21 h; at 22 h the next 21 h is tomorrow.
+        assertEquals(LocalTime.of(21, 0), (Commands.parse("alarme demain soir à 21 heures", now = evening) as Command.Alarm).time)
+    }
+
+    @Test fun timerWithForAndIn() {
+        for ((text, minutes) in mapOf(
+            "mets un minuteur pour dix minutes" to 10, "minuteur dans cinq minutes" to 5,
+            "timer pour une demi-heure" to 30
+        )) {
+            assertEquals(text, minutes, (Commands.parse(text) as Command.Timer).minutes)
+        }
+    }
+
+    // Codex review of PR #2, at a fixed 22:00: a contradiction must be refused, not run 12 h off.
+    @Test fun contradictoryPartsOfDay() {
+        val evening = LocalTime.of(22, 0)
+        for (text in listOf("réveille-moi demain matin à 19 h", "alarme demain soir à 7 h du matin",
+            "réveil à sept heures du matin du soir", "réveil demain à 23 h",
+            "réveil demain matin à quinze heures", "alarme demain soir à midi",
+            "alarme demain soir à 3 h de l'après-midi")) {
+            assertNull(text, Commands.parse(text, now = evening))
+        }
+        for ((text, expected) in mapOf("réveil demain soir à neuf heures" to "21:00",
+            "réveil à sept heures demain matin" to "07:00", "alarme demain matin à six heures du matin" to "06:00")) {
+            assertEquals(text, LocalTime.parse(expected), (Commands.parse(text, now = evening) as Command.Alarm).time)
+        }
     }
 }
