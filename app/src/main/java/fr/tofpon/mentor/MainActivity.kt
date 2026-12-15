@@ -578,7 +578,7 @@ class MainActivity : CommandActivity() {
         else if (command is Command.Navigate) {
             PanelRequest.open(this, TurnResult.Review(field.text.toString(), "Vérifie l’adresse"))
         }
-        else sheet("Confirmer la demande", command.label, listOf("Continuer")) { launch(command) }
+        else sheet("Confirmer la demande", command.label, listOf(command.confirmLabel("Continuer"))) { launch(command.confirmedByUser()) }
     }
 
     private fun launch(command: Command) {

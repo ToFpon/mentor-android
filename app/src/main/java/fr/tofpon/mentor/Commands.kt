@@ -13,7 +13,11 @@ sealed class Command(val label: String) {
     class Weather(val location: String) : Command("Rechercher la météo $location".trim())
     class Alarm(val time: LocalTime) : Command("Alarme à $time")
     class Timer(val minutes: Int) : Command("Minuteur · $minutes min")
-    class Search(val query: String) : Command("Recherche web · $query")
+    /** [confirmed]: the user approved this exact query on screen (see [Privacy]). */
+    class Search(val query: String, val origin: Origin = Origin.EXPLICIT, val confirmed: Boolean = false) :
+        Command("Recherche web · $query") {
+        enum class Origin { EXPLICIT, IMPLIED }
+    }
     class Meeting(val title: String, val date: LocalDate, val time: LocalTime) :
         Command("$title · ${date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))} à $time")
 }
@@ -26,9 +30,30 @@ object Commands {
         RegexOption.IGNORE_CASE
     )
     private val explicitSearch = Regex(
-        """(?:recherche|cherche|rechercher|cherche[- ]moi|trouve[- ]moi)(?: sur (?:internet|le web))? (.+)""",
+        """(?:cherche[- ]moi|trouve[- ]moi|recherche|cherche|rechercher)(?: sur (?:internet|le web))? (.+)""",
         RegexOption.IGNORE_CASE
     )
+    // « Quel temps » alone or with a weather verb; « quel temps de cuisson… » is not a forecast.
+    private val weather = Regex(
+        """(?:(?:(?:quelle est |donne[- ]moi )?la )?météo|quel temps( (?:fait[- ]il|fait il|il fait|fera[- ]t[- ]il|il fera|va[- ]t[- ]il faire))?)(?: (.+))?"""
+    )
+    // A second instruction after a forecast or a question (« …, appelle Paul », « … et ouvre mon agenda »,
+    // « … ? Appelle Paul »: the dictation keeps the inner punctuation, « … et après appelle Paul »):
+    // nothing is guessed and nothing leaves automatically, the text goes back to the user.
+    private val secondInstruction = Regex(
+        """(?: *[,;.!?]| et(?: après| puis| ensuite)?| puis| ensuite| après) +(?:appelle|ouvre|lance|mets|allume|éteins|cherche|recherche|navigue|ajoute|""" +
+            """crée|réveille|envoie|emmène|guide|rappelle|joue|trouve|annule|ferme|arrête|démarre|active|""" +
+            """désactive|programme|règle|note|écris|dis|donne)(?![\p{L}])""",
+        RegexOption.IGNORE_CASE
+    )
+    private val bareTemps = Regex("""^quel temps(?: |$)""")
+    private val momentOrPlace = Regex("""(?:à|a|au|aux|en|pour|sur|dans|demain|ce|cet|cette|aujourd['’]hui)(?: |$).*""")
+
+    // A place and a moment: a few words, a single clause, nothing personal.
+    private fun forecastPlace(location: String) = location.isEmpty() ||
+        location.split(' ').size <= 7 && !Regex("""[?!;:]| et |\bpuis\b""").containsMatchIn(location) &&
+        Privacy.mayLeave(location)
+
     private val route = Regex(
         """(?:(?:lance (?:un |le )?)?(?:itinéraire|trajet) (?:vers|pour)|navigu(?:e|er) vers|emmène[- ]moi (?:à|au)|guide[- ]moi vers) (.+)""",
         RegexOption.IGNORE_CASE
@@ -148,8 +173,13 @@ object Commands {
         Regex("""(?:mets? )?(?:le )?(?:volume|son) (?:à )?(.+?) *(?:%|pour cent)""").matchEntire(s)?.let {
             return number(it.groupValues[1])?.takeIf { n -> n in 0..100 }?.let(Command::Volume)
         }
-        Regex("""(?:(?:(?:quelle est |donne[- ]moi )?la )?météo|quel temps(?: fait[- ]il| fera[- ]t[- ]il)?)(?: (.+))?""").matchEntire(s.removeSuffix("?").trim())?.let {
-            return Command.Weather(it.groupValues[1].removePrefix("pour "))
+        weather.matchEntire(s.removeSuffix("?").trim())?.let {
+            if (secondInstruction.containsMatchIn(s)) return null
+            val location = it.groupValues[2].removePrefix("pour ")
+            val bare = bareTemps.containsMatchIn(s) && it.groupValues[1].isEmpty()
+            // « Quel temps fait-il et quels sont mes rendez-vous ? » is not a place: never sent as weather.
+            if ((!bare || it.groupValues[2].isEmpty() || momentOrPlace.matches(it.groupValues[2])) &&
+                forecastPlace(location)) return Command.Weather(location)
         }
         Regex("""(?:lance |fais )une recherche (?:sur |de |pour )?(.+)""").matchEntire(s)?.let {
             return Command.Search(raw.substring(it.groups[1]!!.range))
@@ -181,7 +211,8 @@ object Commands {
                 val date = if (it.groupValues[2] == "demain") today.plusDays(1) else today
                 return Command.Meeting(raw.substring(it.groups[1]!!.range), date, time(it.groupValues[3]) ?: return null)
             }
-        if (webQuestion.matches(raw)) return Command.Search(raw)
+        if (webQuestion.matches(raw))
+            return if (secondInstruction.containsMatchIn(raw)) null else Command.Search(raw, Command.Search.Origin.IMPLIED)
         return null
     }
 }
