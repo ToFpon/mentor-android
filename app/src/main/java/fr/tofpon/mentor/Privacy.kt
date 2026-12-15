@@ -8,39 +8,42 @@ package fr.tofpon.mentor
  * False positives are accepted on purpose (« Mon voisin Totoro »): they cost one tap.
  */
 internal object Privacy {
+    // The text is normalized first: lowercase, « ’ » as « ' », hyphens as spaces. Dictation writes
+    // « est-ce que » or « est ce que », « rendez-vous » or « rendez vous »: every rule below uses spaces.
+
     // Request openers that only address Mentor: removed before looking for personal words,
     // so « tu peux me dire » or « donne-moi » do not count as « me » or « tu ».
     private val opener = Regex(
-        """^(?:est[- ]ce que |par hasard |dis[- ]moi,? |s'il te plaît,? |""" +
-            """(?:tu (?:peux|pourrais|sais|saurais)|peux[- ]tu|pourrais[- ]tu|sais[- ]tu|saurais[- ]tu)""" +
+        """^(?:est ce que |par hasard |dis moi,? |s'il te plaît,? |""" +
+            """(?:tu (?:peux|pourrais|sais|saurais)|(?:peux|pourrais|sais|saurais) tu)""" +
             """(?: me (?:dire|donner|trouver|rappeler|chercher|expliquer))? |""" +
-            """(?:dis|donne|trouve|rappelle|explique|montre|cherche|recherche)[- ]moi,? |""" +
+            """(?:dis|donne|trouve|rappelle|explique|montre|cherche|recherche) moi,? |""" +
             """(?:je (?:voudrais|veux|aimerais|souhaite)|j'aimerais) (?:savoir|connaître) )"""
     )
     private const val W = """(?<![\p{L}\p{N}])"""
     private const val E = """(?![\p{L}\p{N}])"""
-    // First person and Mentor itself: « mon adresse », « où suis-je », « tu m'entends ? ».
+    // First person (« mon adresse », « où suis-je », « notre adresse ») and Mentor itself (« tu m'entends ? »).
     private val own = Regex(
-        "$W(?:mon|ma|mes|je|me|moi)$E|$W[jm]'|$W(?:tu|toi)$E|${W}t'|-tu$E"
+        "$W(?:mon|ma|mes|je|me|moi|nous|nos)$E|${W}notre (?!dame$E)|$W[jm]'|$W(?:tu|toi)$E|${W}t'"
     )
     // The phone's own state, personal even without a possessive (« quelle est la prochaine alarme ? »).
     private val phoneState = Regex(
-        "$W(?:batterie|alarmes?|réveils?|minuteurs?|agenda|rendez-vous|réunions?|contacts|" +
+        "$W(?:batterie|alarmes?|réveils?|minuteurs?|agenda|rendez vous|réunions?|contacts|" +
             "mot de passe|code pin|solde|traitement|médicaments?)$E|" +
             "${W}volume (?:actuel|du téléphone|sonore)$E|" +
-            "${W}(?:quelle heure est-il|il est quelle heure|quel jour sommes-nous|on est quel jour|quel jour on est|" +
-            "quelle est la date d'aujourd'hui|quelle date sommes-nous|on est le combien)$E"
+            "${W}(?:quelle heure est il|il est quelle heure|quel jour sommes nous|on est quel jour|quel jour on est|" +
+            "quelle est la date d'aujourd'hui|quelle date sommes nous|on est le combien)$E"
     )
 
     // « Est-ce que tu peux appeler Julie ? » asks Mentor to act, it is no question for the web.
     // Only « tu peux me dire / donner … » introduces a question.
     private val request = Regex(
-        """^(?:est-ce que )?(?:par hasard )?(?:tu (?:peux|pourrais|voudrais)|peux-tu|pourrais-tu|voudrais-tu)""" +
+        """^(?:est ce que )?(?:par hasard )?(?:tu (?:peux|pourrais|voudrais)|(?:peux|pourrais|voudrais) tu)""" +
             """(?! me (?:dire|donner|trouver|chercher|expliquer|rappeler)$E)$E"""
     )
 
     private fun normalized(text: String) = text.lowercase()
-        .replace('’', '\'').replace('‑', '-')
+        .replace('’', '\'').replace(Regex("""[-‐‑–]"""), " ")
         .replace(Regex("""[\s\p{Zs}]+"""), " ")
         .trim().trimEnd('?', '!', '.', ' ')
 

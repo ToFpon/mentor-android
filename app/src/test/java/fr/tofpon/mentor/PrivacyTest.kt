@@ -83,4 +83,29 @@ class PrivacyTest {
         // The mixed request is never a forecast: it becomes a personal question kept on the phone.
         assertTrue(heldBack("Quel temps fait-il et quels sont mes rendez-vous ?"))
     }
+
+    @Test fun dictationWritesHyphensOrSpaces() {
+        for (text in listOf("Est-ce que tu peux appeler Julie ?", "Est ce que tu peux appeler Julie ?",
+            "Peux-tu appeler Julie ?", "Peux tu appeler Julie ?",
+            "Quel est le prochain rendez-vous ?", "Quel est le prochain rendez vous ?",
+            "Quelle heure est-il ?", "Quelle heure est il ?", "Quel jour sommes nous ?",
+            "Quelle est notre adresse ?", "Où sommes-nous garés ?")) {
+            // Nothing leaves on its own: either no command, or a search held for review.
+            assertFalse(text, parse(text)?.quick ?: false)
+        }
+        for (text in listOf("Est ce que tu sais quand Codex est né ?", "Est ce que tu peux me dire où est le Louvre ?",
+            "Quand a été construite Notre-Dame ?", "Quand a été construite Notre Dame ?")) {
+            assertTrue(text, parse(text)!!.quick)
+        }
+    }
+
+    @Test fun aSecondInstructionNeverLeavesOnItsOwn() {
+        for (text in listOf("Quel temps fait-il à Brest et appelle Paul ?", "Météo à Brest, appelle Paul",
+            "Météo à Brest et appelle Paul", "Quel temps fera-t-il demain, puis ouvre mon agenda",
+            "Quand est né Mozart et appelle Paul")) {
+            assertNull(text, parse(text))
+        }
+        assertEquals("à paris, france", (parse("Météo à Paris, France") as Command.Weather).location)
+        assertTrue(parse("Quel temps de cuisson pour un œuf mollet ?")!!.quick)
+    }
 }

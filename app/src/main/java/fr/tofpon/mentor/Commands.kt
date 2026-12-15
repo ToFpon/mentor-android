@@ -37,6 +37,14 @@ object Commands {
     private val weather = Regex(
         """(?:(?:(?:quelle est |donne[- ]moi )?la )?météo|quel temps( (?:fait[- ]il|fait il|il fait|fera[- ]t[- ]il|il fera|va[- ]t[- ]il faire))?)(?: (.+))?"""
     )
+    // A second instruction after a forecast or a question (« …, appelle Paul », « … et ouvre mon agenda »):
+    // nothing is guessed and nothing leaves automatically, the text goes back to the user.
+    private val secondInstruction = Regex(
+        """(?:,| et| puis| ensuite) +(?:appelle|ouvre|lance|mets|allume|éteins|cherche|recherche|navigue|ajoute|""" +
+            """crée|réveille|envoie|emmène|guide|rappelle|joue|trouve|annule|ferme|arrête|démarre|active|""" +
+            """désactive|programme|règle|note|écris|dis|donne)(?![\p{L}])""",
+        RegexOption.IGNORE_CASE
+    )
     private val bareTemps = Regex("""^quel temps(?: |$)""")
     private val momentOrPlace = Regex("""(?:à|a|au|aux|en|pour|sur|dans|demain|ce|cet|cette|aujourd['’]hui)(?: |$).*""")
 
@@ -165,6 +173,7 @@ object Commands {
             return number(it.groupValues[1])?.takeIf { n -> n in 0..100 }?.let(Command::Volume)
         }
         weather.matchEntire(s.removeSuffix("?").trim())?.let {
+            if (secondInstruction.containsMatchIn(s)) return null
             val location = it.groupValues[2].removePrefix("pour ")
             val bare = bareTemps.containsMatchIn(s) && it.groupValues[1].isEmpty()
             // « Quel temps fait-il et quels sont mes rendez-vous ? » is not a place: never sent as weather.
@@ -201,7 +210,8 @@ object Commands {
                 val date = if (it.groupValues[2] == "demain") today.plusDays(1) else today
                 return Command.Meeting(raw.substring(it.groups[1]!!.range), date, time(it.groupValues[3]) ?: return null)
             }
-        if (webQuestion.matches(raw)) return Command.Search(raw, Command.Search.Origin.IMPLIED)
+        if (webQuestion.matches(raw))
+            return if (secondInstruction.containsMatchIn(raw)) null else Command.Search(raw, Command.Search.Origin.IMPLIED)
         return null
     }
 }
