@@ -71,7 +71,7 @@ class BackgroundReviewTest {
     }
 
     @Test fun personalSearchNamesTheWebAndSendsOnlyAfterTheTap() {
-        val text = "Quelle est ma prochaine réunion"
+        val text = "Quelle est mon adresse"
         val search = Commands.parse(text) as Command.Search
         val result = TurnResult.Review(text, search.reviewMessage())
         val controller = Robolectric.buildActivity(AssistantPanel::class.java, pending(result)).setup()

@@ -63,13 +63,13 @@ class PrivacyTest {
     }
 
     @Test fun confirmationAppliesToTheExactQueryOnly() {
-        val search = parse("Quel est mon prochain rendez-vous ?") as Command.Search
+        val search = parse("Quel est mon solde ?") as Command.Search
         assertEquals(Command.Search.Origin.IMPLIED, search.origin)
         val approved = search.confirmedByUser() as Command.Search
         assertTrue(approved.quick)
         assertEquals(search.query, approved.query)
         // A new request is analysed again: an earlier approval never carries over.
-        assertFalse(parse("Quel est mon prochain rendez-vous ?")!!.quick)
+        assertFalse(parse("Quel est mon solde ?")!!.quick)
     }
 
     @Test fun weatherOnlyForAPlaceOrAMoment() {
@@ -87,7 +87,7 @@ class PrivacyTest {
     @Test fun dictationWritesHyphensOrSpaces() {
         for (text in listOf("Est-ce que tu peux appeler Julie ?", "Est ce que tu peux appeler Julie ?",
             "Peux-tu appeler Julie ?", "Peux tu appeler Julie ?",
-            "Quel est le prochain rendez-vous ?", "Quel est le prochain rendez vous ?",
+            "Quand a lieu le rendez-vous médical ?", "Quand a lieu le rendez vous médical ?",
             "Quelle heure est-il ?", "Quelle heure est il ?", "Quel jour sommes nous ?",
             "Quelle est notre adresse ?", "Où sommes-nous garés ?")) {
             // Nothing leaves on its own: either no command, or a search held for review.

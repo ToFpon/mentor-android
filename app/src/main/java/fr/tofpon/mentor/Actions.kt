@@ -18,7 +18,7 @@ fun Command.toIntent(): Intent = when (val command = this) {
     is Command.Weather -> Command.Search("météo $location".trim()).toIntent()
     // A plain implicit intent lets Android remember the user's preferred map app.
     is Command.Navigate -> Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place)))
-    is Command.Torch, is Command.App, is Command.Dial, is Command.Volume -> error("Action locale")
+    is Command.Torch, is Command.App, is Command.Dial, Command.NextMeeting, is Command.Volume -> error("Action locale")
     is Command.Alarm -> Intent(AlarmClock.ACTION_SET_ALARM)
         .putExtra(AlarmClock.EXTRA_HOUR, command.time.hour)
         .putExtra(AlarmClock.EXTRA_MINUTES, command.time.minute)

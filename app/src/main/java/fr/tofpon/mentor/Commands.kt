@@ -18,6 +18,7 @@ sealed class Command(val label: String) {
         Command("Recherche web · $query") {
         enum class Origin { EXPLICIT, IMPLIED }
     }
+    object NextMeeting : Command("Prochain rendez-vous")
     class Meeting(val title: String, val date: LocalDate, val time: LocalTime) :
         Command("$title · ${date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))} à $time")
 }
@@ -164,9 +165,18 @@ object Commands {
         return if (at.isBefore(now)) Command.Alarm(at) else null
     }
 
+    // Match the entire request. A title, a search or a second action is not a lookup.
+    private val nextMeeting = Regex(
+        """(?:(?:dis[- ]moi,?|(?:est[- ]ce que )?tu peux me dire|peux[- ]tu me dire) )?""" +
+            """(?:(?:quel(?:le)? est|quand (?:est|a lieu)|c['’]est quand|à quelle heure est|""" +
+            """(?:donne[- ]moi )?(?:la date|l['’]heure) de) )?""" +
+            """(?:(?:mon|le) prochain (?:rendez[- ]vous|rdv|événement)|(?:ma|la) prochaine réunion)"""
+    )
+
     fun parse(input: String, today: LocalDate = LocalDate.now(), now: LocalTime = LocalTime.now()): Command? {
         val raw = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ")
         val s = raw.lowercase()
+        if (nextMeeting.matches(s.trimEnd('?', '!', '.', ' '))) return Command.NextMeeting
         Regex("""(allumer?|éteins|éteint|éteindre) (?:la )?(?:lampe torche|torche)""").matchEntire(s)?.let {
             return Command.Torch(it.groupValues[1].startsWith("allume"))
         }

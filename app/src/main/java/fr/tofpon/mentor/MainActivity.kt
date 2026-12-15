@@ -369,7 +369,7 @@ class MainActivity : CommandActivity() {
         label("Touche une phrase pour la modifier ou la vérifier avant de la lancer.",15f)
         val examples = linkedMapOf(
             "Horloge et agenda" to listOf("Alarme à sept heures et demie", "Réveil à six heures quinze",
-                "Minuteur de cinq minutes", "Rendez-vous dentiste demain à 14h"),
+                "Minuteur de cinq minutes", "Rendez-vous dentiste demain à 14h", "Quelle est ma prochaine réunion ?"),
             "Téléphone" to listOf("Allume la lampe torche", "Éteins la lampe torche",
                 "Mets le volume à cinquante pour cent", "Ouvre Horloge", "Appelle Paul"),
             "Recherche et trajets" to listOf("Recherche recette de crêpes", "Qui a inventé le cinéma ?",
@@ -583,6 +583,7 @@ class MainActivity : CommandActivity() {
 
     private fun launch(command: Command) {
         show(Page.HOME)
+        if (command === Command.NextMeeting) agendaUnavailable()?.let { report(it); return }
         if (command.quick) PanelRequest.open(this, command) else execute(command)
     }
 
