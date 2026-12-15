@@ -61,3 +61,13 @@ Sur la 1.6.0, 384 phrases sur 646 ne produisent aucune commande. Certaines sont 
 ## Premier essai proposé
 
 Commencer par les refus et les questions personnelles, puis essayer « donne-moi », « dis-moi » et « tu peux » sur des paires de phrases. Pour chaque changement, comparer la cible, les paramètres extraits, l’éventuel envoi web et le besoin de confirmation. Transformer chaque décision acceptée en test qui échoue avant correction. Garder des formulations inédites pour un essai à la voix sur le Pixel avant d’élargir aux autres domaines.
+
+## Essai isolé sur les tournures
+
+`SpokenFrenchTrialTest` travaille sur du texte final simulé. Il ne modifie ni la dictée ni le code embarqué. Il propose une reformulation en fonction du début de phrase, puis la passe à `Commands.parse` à la même date et à la même heure que le rejeu de référence. Aucun appel ni accès web n’est lancé.
+
+Les 26 paires de `app/src/test/resources/tournures.tsv` sont des propositions à discuter. Le test vérifie aussi la commande et ses paramètres sur quelques cas, dont « Est-ce que tu peux appeler Julie ? » (appel à confirmer) et « Tu peux chercher comment appeler Julie ? » (recherche). La négation de « Ouvre pas Firefox » doit bloquer l’action, celle de « Cherche Ne me quitte pas » appartient au titre.
+
+Lancer `./gradlew testDebugUnitTest --tests '*SpokenFrenchTrialTest'`. Dans le XML du test, la sortie de `compare` donne les lignes modifiées en quatre colonnes séparées par des tabulations (phrase, libellé initial, texte proposé, libellé obtenu). Un tiret dans la troisième colonne indique une abstention, sans recherche de secours.
+
+Sur les 646 phrases de la 1.6.0, l’essai produit 89 lignes de comparaison. Le libellé ou la présence d’une commande change dans 54 cas, dont 27 passent d’aucune commande à une proposition. Ce décompte ne mesure pas la justesse. Par exemple, « Lance ma playlist du matin » est désormais écarté et « Cherche Plus belle la vie » serait bloqué par la règle sur « plus ». Il reste à distinguer les titres des refus et à protéger les questions personnelles avant tout envoi web. Ne pas brancher cet essai tel quel sur les actions.
