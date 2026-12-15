@@ -142,4 +142,19 @@ class CommandsTest {
             assertEquals(text, minutes, (Commands.parse(text) as Command.Timer).minutes)
         }
     }
+
+    // Codex review of PR #2, at a fixed 22:00: a contradiction must be refused, not run 12 h off.
+    @Test fun contradictoryPartsOfDay() {
+        val evening = LocalTime.of(22, 0)
+        for (text in listOf("réveille-moi demain matin à 19 h", "alarme demain soir à 7 h du matin",
+            "réveil à sept heures du matin du soir", "réveil demain à 23 h",
+            "réveil demain matin à quinze heures", "alarme demain soir à midi",
+            "alarme demain soir à 3 h de l'après-midi")) {
+            assertNull(text, Commands.parse(text, now = evening))
+        }
+        for ((text, expected) in mapOf("réveil demain soir à neuf heures" to "21:00",
+            "réveil à sept heures demain matin" to "07:00", "alarme demain matin à six heures du matin" to "06:00")) {
+            assertEquals(text, LocalTime.parse(expected), (Commands.parse(text, now = evening) as Command.Alarm).time)
+        }
+    }
 }

@@ -55,13 +55,15 @@ object Commands {
     // "sept heures du soir", "trois heures de l'après-midi", "six heures du matin".
     private val period = Regex(""" +(du matin|du soir|de l['’] ?après[- ]midi|de l['’] ?aprem)$""")
 
+    /** A time with at most ONE part of the day: "sept heures du matin du soir" is refused, not 19 h. */
     private fun time(value: String): LocalTime? {
-        val part = period.find(value)
-        if (part != null) {
-            val plain = time(value.substring(0, part.range.first)) ?: return null
-            if (plain.hour !in 1..11) return null       // "midi du soir", "quinze heures du matin": ambiguous
-            return if (part.groupValues[1] == "du matin") plain else plain.plusHours(12)
-        }
+        val part = period.find(value) ?: return clock(value)
+        val plain = clock(value.substring(0, part.range.first)) ?: return null
+        if (plain.hour !in 1..11) return null       // "midi du soir", "quinze heures du matin": ambiguous
+        return if (part.groupValues[1] == "du matin") plain else plain.plusHours(12)
+    }
+
+    private fun clock(value: String): LocalTime? {
         val noon = Regex("""(midi|minuit) *(.*)""").matchEntire(value)
         val hour: Int
         val minutes: Int
@@ -102,9 +104,23 @@ object Commands {
         if (tomorrow == null) return time(value)?.let(Command::Alarm)
         val g = tomorrow.groupValues
         val spoken = g[2].ifEmpty { g[3] }
-        var at = time(spoken) ?: return null
-        // "demain soir à neuf heures" = 21 h, like "neuf heures du soir"; "demain soir à 21 h" stays 21 h.
-        if (g[1].ifEmpty { g[4] } == "soir" && period.find(spoken) == null && at.hour in 1..11) at = at.plusHours(12)
+        val at = when (val moment = g[1].ifEmpty { g[4] }) {
+            "" -> time(spoken)
+            // A quick action can run without confirmation: a contradiction is refused, never guessed
+            // (Codex review: "demain matin à 19 h", "demain soir à 7 h du matin", "demain soir à midi").
+            else -> when (period.find(spoken)?.groupValues?.get(1)) {
+                null -> clock(spoken)?.let { plain ->
+                    when {
+                        moment == "matin" && plain.hour in 1..11 -> plain
+                        moment == "soir" && plain.hour in 5..11 -> plain.plusHours(12)   // neuf heures → 21 h
+                        moment == "soir" && plain.hour in 17..23 -> plain                // 21 h stays 21 h
+                        else -> null
+                    }
+                }
+                "du $moment" -> time(spoken)
+                else -> null
+            }
+        } ?: return null
         return if (at.isBefore(now)) Command.Alarm(at) else null
     }
 
