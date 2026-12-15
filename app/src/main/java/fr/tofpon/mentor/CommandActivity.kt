@@ -15,6 +15,17 @@ abstract class CommandActivity : Activity() {
     protected abstract fun report(message: String)
 
     protected fun execute(command: Command, useForm: Boolean = false) {
+        if (command === Command.NextMeeting) {
+            if (lockedTurn || !canListen()) {
+                report("Déverrouille le téléphone et répète ta demande.")
+            } else if (checkSelfPermission(READ_CALENDAR) != PERMISSION_GRANTED) {
+                awaitingPermission = command
+                requestPermissions(arrayOf(READ_CALENDAR), 2)
+            } else {
+                readNextMeeting()
+            }
+            return
+        }
         if (command is Command.Meeting && !useForm) {
             val calendar = arrayOf(READ_CALENDAR, WRITE_CALENDAR)
             if (calendar.all { checkSelfPermission(it) == PERMISSION_GRANTED }) {
@@ -48,12 +59,47 @@ abstract class CommandActivity : Activity() {
         }
     }
 
+    private var readingAgenda = false
+
+    private fun readNextMeeting() {
+        readingAgenda = true
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        Thread({
+            val message = try {
+                if (!canListen()) null else contentResolver.nextMeeting()
+            } catch (_: RuntimeException) {
+                "Impossible de consulter l’agenda."
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed || !readingAgenda) return@runOnUiThread
+                if (message == null || !canListen() || checkSelfPermission(READ_CALENDAR) != PERMISSION_GRANTED)
+                    finish()
+                else result(ActionReport(message))
+            }
+        }, "Mentor-agenda").start()
+    }
+
+    override fun onPause() {
+        // Never restore a private result after the panel loses the foreground.
+        if (readingAgenda) {
+            readingAgenda = false
+            finish()
+        }
+        super.onPause()
+    }
+
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
         if (code != 2) return
         val command = awaitingPermission
         awaitingPermission = null
         if (isFinishing || isDestroyed) return
+        if (command === Command.NextMeeting) {
+            if (results.firstOrNull() == PERMISSION_GRANTED && checkSelfPermission(READ_CALENDAR) == PERMISSION_GRANTED)
+                execute(command)
+            else report("Accès à l’agenda refusé. Aucune recherche envoyée.")
+            return
+        }
         if (command is Command.Meeting) {
             execute(command, useForm = results.size != 2 || results.any { it != PERMISSION_GRANTED })
         } else if (command != null && results.firstOrNull() == PERMISSION_GRANTED) execute(command)

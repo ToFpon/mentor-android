@@ -23,8 +23,8 @@ class QuickActionTest {
             assertTrue(text, Commands.parse(text)!!.quick)
         }
         assertFalse(Commands.parse("appelle Paul")!!.quick)
-        assertFalse(Commands.parse("quel est mon prochain rendez-vous")!!.quick)
-        assertTrue(Commands.parse("quel est mon prochain rendez-vous")!!.confirmedByUser().quick)
+        assertFalse(Commands.parse("quel est mon solde")!!.quick)
+        assertTrue(Commands.parse("quel est mon solde")!!.confirmedByUser().quick)
     }
 
     private fun panel() = Robolectric.buildActivity(AssistantPanel::class.java, Intent(Intent.ACTION_ASSIST))

@@ -9,7 +9,7 @@ internal val Command.quick: Boolean
         is Command.Search -> confirmed || !personal
         is Command.Alarm, is Command.Timer, is Command.Torch,
         is Command.Weather, is Command.App, is Command.Volume,
-        is Command.Meeting -> true
+        Command.NextMeeting, is Command.Meeting -> true
     }
 
 /** The same command, approved by a gesture on the exact text shown to the user. */
