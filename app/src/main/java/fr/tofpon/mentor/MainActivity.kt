@@ -24,11 +24,11 @@ class MainActivity : CommandActivity() {
     private val modeButtons = mutableMapOf<ListeningMode, RadioButton>()
     private val listener get() = Intent(this, ListeningService::class.java)
     private val prefs by lazy { getSharedPreferences("prefs", MODE_PRIVATE) }
-    private val lavender = 0xffc7acff.toInt()
-    private val muted = 0xffb7afca.toInt()
-    private val ink = 0xff100d1c.toInt()
-    private val surface = 0xff211b32.toInt()
-    private val light = 0xfff8f5ff.toInt()
+    private val lavender get() = tint(0xffc7acff)
+    private val muted get() = tint(0xffb7afca)
+    private val ink get() = tint(0xff100d1c)
+    private val surface get() = tint(0xff211b32)
+    private val light get() = tint(0xfff8f5ff)
     private lateinit var toggle: Button
     private lateinit var state: TextView
     private lateinit var hint: TextView
@@ -47,11 +47,22 @@ class MainActivity : CommandActivity() {
     }
 
     private fun ripple(base: GradientDrawable) = android.graphics.drawable.RippleDrawable(
-        android.content.res.ColorStateList.valueOf(0x33e2cfff), base, null)
+        android.content.res.ColorStateList.valueOf(tint(0x33e2cfff)), base, null)
 
     private fun icon(resource: Int, color: Int) = getDrawable(resource)!!.mutate().apply {
         setTint(color)
         setBounds(0, 0, dp(22), dp(22))
+    }
+
+    /** Switches and radio buttons follow the palette (the theme accent stays violet). */
+    private fun accent(view: CompoundButton) {
+        if (Palette.shift == 0f) return
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        if (view is Switch) {
+            view.thumbTintList = android.content.res.ColorStateList(states, intArrayOf(lavender, tint(0xffcfc9d8)))
+            view.trackTintList = android.content.res.ColorStateList(states,
+                intArrayOf(lavender and 0x80ffffff.toInt(), muted and 0x66ffffff))
+        } else view.buttonTintList = android.content.res.ColorStateList(states, intArrayOf(lavender, muted))
     }
 
     private fun button(value: String, action: () -> Unit) = Button(this).apply {
@@ -160,7 +171,7 @@ class MainActivity : CommandActivity() {
         val input = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(16),dp(6),dp(6),dp(6))
-            background = panel(surface, 26).apply { setStroke(dp(1),0xff403454.toInt()) }
+            background = panel(surface, 26).apply { setStroke(dp(1),tint(0xff403454)) }
         }
         field = EditText(context).apply {
             id = android.R.id.edit
@@ -178,7 +189,7 @@ class MainActivity : CommandActivity() {
         }
         input.addView(field, LinearLayout.LayoutParams(0,dp(48),1f))
         input.addView(iconButton(R.drawable.ic_arrow,"Envoyer la commande") { review() }.apply {
-            background = ripple(panel(0xff493570.toInt(),24))
+            background = ripple(panel(tint(0xff493570),24))
         }, dp(48),dp(48))
         addView(input,-1,-2)
         feedback = label("", 15f, lavender, true).apply {
@@ -200,6 +211,7 @@ class MainActivity : CommandActivity() {
         label("Mode d’écoute", 19f, light)
         for (option in ListeningMode.entries) {
             val item = RadioButton(context).apply {
+                accent(this)
                 text = option.title
                 textSize = 17f
                 setTextColor(light)
@@ -220,6 +232,7 @@ class MainActivity : CommandActivity() {
         }
         gap(14)
         addView(Switch(context).apply {
+            accent(this)
             text = "À la demande sur écran verrouillé"
             setTextColor(light)
             minHeight = dp(48)
@@ -228,6 +241,7 @@ class MainActivity : CommandActivity() {
         }, -1, -2)
         label("En mode À la demande, toute personne peut régler un réveil, lancer un minuteur ou utiliser la torche. Choisis Mentor comme assistant par défaut pour tester l’appui long sur Marche/Arrêt, écran allumé. Tu peux aussi utiliser la tuile Mentor.", 14f)
         addView(Switch(context).apply {
+            accent(this)
             text = "Écoute directe sans geste identifié"
             setTextColor(light)
             minHeight = dp(48)
@@ -273,8 +287,36 @@ class MainActivity : CommandActivity() {
             })
         }
         gap(18)
+        label("Couleurs", 19f, light)
+        label("La teinte de l’orbe, des boutons et du panneau. « Système » suit les couleurs du fond d’écran (Material You).", 14f)
+        gap(8)
+        val current = Palette.key(context)
+        Palette.choices.entries.chunked(4).forEach { line ->
+            val paletteRow = LinearLayout(context)
+            for ((key, title) in line) {
+                val selected = key == current
+                paletteRow.addView(button(title) {
+                    if (key != Palette.key(this@MainActivity)) {
+                        prefs.edit().putString("palette", key).apply()
+                        recreate()          // every colour is read again with the new palette
+                    }
+                }.apply {
+                    textSize = 14f
+                    setPadding(dp(3),dp(8),dp(3),dp(8))
+                    isSelected = selected
+                    contentDescription = if (selected) "$title, choisi" else title
+                    val preview = Palette.preview(key, this@MainActivity)
+                    background = ripple(panel(if (selected) preview else surface))
+                    setTextColor(if (selected) ink else preview)
+                }, LinearLayout.LayoutParams(0,-2,1f).apply { setMargins(dp(2),dp(2),dp(2),dp(2)) })
+            }
+            repeat(4 - line.size) { paletteRow.addView(Space(context), LinearLayout.LayoutParams(0,1,1f)) }
+            addView(paletteRow,-1,-2)
+        }
+        gap(18)
         fun voiceSwitch(key: String, title: String, hint: String) {
             addView(Switch(context).apply {
+                accent(this)
                 text = title
                 textSize = 16f
                 setTextColor(light)
@@ -293,6 +335,7 @@ class MainActivity : CommandActivity() {
         preferencesHint = label("",15f)
         gap(14)
         addView(Switch(context).apply {
+            accent(this)
             text = "Actions rapides"
             textSize = 16f
             setTextColor(light)
@@ -386,6 +429,7 @@ class MainActivity : CommandActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Palette.load(this)          // before any view: colours are read when the views are built
         hybridArmed = savedInstanceState?.getBoolean("hybrid") == true
         screens = ViewFlipper(this).apply {
             setBackgroundColor(ink)
@@ -487,7 +531,7 @@ class MainActivity : CommandActivity() {
         }
         val foreground = if (Session.running) lavender else ink
         toggle.setTextColor(foreground)
-        toggle.background = ripple(panel(if (Session.running) 0xff35244e.toInt() else lavender, 32))
+        toggle.background = ripple(panel(if (Session.running) tint(0xff35244e) else lavender, 32))
         val symbol = if (Session.running) R.drawable.ic_stop else R.drawable.ic_mic
         toggle.setCompoundDrawablesRelative(icon(symbol, foreground), null, null, null)
         toggle.compoundDrawablePadding = dp(8)

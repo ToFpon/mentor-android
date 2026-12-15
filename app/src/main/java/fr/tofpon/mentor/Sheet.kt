@@ -13,8 +13,8 @@ import android.widget.*
 
 internal fun Context.px(n: Int) = (n * resources.displayMetrics.density).toInt()
 
-internal fun Context.rounded(color: Long, radius: Int) = GradientDrawable().apply {
-    setColor(color.toInt())
+internal fun Context.rounded(color: Int, radius: Int) = GradientDrawable().apply {
+    setColor(color)
     cornerRadius = px(radius).toFloat()
 }
 
@@ -23,9 +23,9 @@ internal fun Button.pill(primary: Boolean = true) {
     textSize = 16f
     minHeight = context.px(52)
     setPadding(context.px(16), context.px(10), context.px(16), context.px(10))
-    setTextColor(if (primary) 0xff211033.toInt() else 0xffeee5ff.toInt())
-    background = RippleDrawable(ColorStateList.valueOf(0x33ffffff),
-        context.rounded(if (primary) 0xffceb7ff else 0xff302442, 26), null)
+    setTextColor(if (primary) tint(0xff211033) else tint(0xffeee5ff))
+    background = RippleDrawable(ColorStateList.valueOf(tint(0x33ffffff)),
+        context.rounded(if (primary) tint(0xffceb7ff) else tint(0xff302442), 26), null)
 }
 
 internal fun Activity.sheet(title: String, detail: String, choices: List<String>,
@@ -38,7 +38,7 @@ internal fun Activity.sheet(title: String, detail: String, choices: List<String>
     }
     val body = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        if (this@sheet !is AssistantPanel) background = rounded(0xff191329, 30)
+        if (this@sheet !is AssistantPanel) background = rounded(tint(0xff191329), 30)
         setPadding(px(22), px(24), px(22), px(18))
     }
     fun label(value: String, size: Float, color: Int) {
@@ -50,7 +50,7 @@ internal fun Activity.sheet(title: String, detail: String, choices: List<String>
         }, -1, -2)
     }
     label(title, 22f, Color.WHITE)
-    if (detail.isNotEmpty()) label(detail, 17f, 0xffd5c9e6.toInt())
+    if (detail.isNotEmpty()) label(detail, 17f, tint(0xffd5c9e6))
     fun action(value: String, primary: Boolean, click: () -> Unit) {
         body.addView(Button(this).apply {
             text = value

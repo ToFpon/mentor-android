@@ -39,17 +39,17 @@ class VoiceOrb(context: Context) : View(context) {
     private val line = Path()
     private val disc = Path().apply { addCircle(0f, 0f, 1f, Path.Direction.CW) }
     private val clamp = Shader.TileMode.CLAMP
-    private val aura = RadialGradient(0f, 0f, 1.26f, 0xab8732ff.toInt(), 0x008237ff, clamp)
+    private val aura = RadialGradient(0f, 0f, 1.26f, tint(0xab8732ff), tint(0x008237ff), clamp)
     private val sphere = RadialGradient(-.14f, -.18f, 1.26f,
-        intArrayOf(0xff301058.toInt(), 0xff170933.toInt(), 0xff44168e.toInt(), 0xffa272ff.toInt()),
+        intArrayOf(tint(0xff301058), tint(0xff170933), tint(0xff44168e), tint(0xffa272ff)),
         floatArrayOf(0f,.59f,.86f,1f), clamp)
-    private val edge = SweepGradient(0f, 0f, intArrayOf(0xff9f64ff.toInt(), 0xfff1b6ff.toInt(),
-        0xff5634dc.toInt(), 0xffd0aeff.toInt(), 0xff793df8.toInt(), 0xff9f64ff.toInt()), null)
-    private val shine = RadialGradient(-.36f, -.85f, .85f, 0x94bb9bff.toInt(), 0x005a16ff, clamp)
+    private val edge = SweepGradient(0f, 0f, intArrayOf(tint(0xff9f64ff), tint(0xfff1b6ff),
+        tint(0xff5634dc), tint(0xffd0aeff), tint(0xff793df8), tint(0xff9f64ff)), null)
+    private val shine = RadialGradient(-.36f, -.85f, .85f, tint(0x94bb9bff), tint(0x005a16ff), clamp)
     private val ribbons = arrayOf(
-        LinearGradient(-1f,0f,1f,0f,0xff796dff.toInt(),0xffdd5eff.toInt(),clamp),
-        LinearGradient(-1f,0f,1f,0f,0xffda73ff.toInt(),0xff8574ff.toInt(),clamp),
-        LinearGradient(-1f,0f,1f,0f,0xff8ceaff.toInt(),0xfff9c8ff.toInt(),clamp)
+        LinearGradient(-1f,0f,1f,0f,tint(0xff796dff),tint(0xffdd5eff),clamp),
+        LinearGradient(-1f,0f,1f,0f,tint(0xffda73ff),tint(0xff8574ff),clamp),
+        LinearGradient(-1f,0f,1f,0f,tint(0xff8ceaff),tint(0xfff9c8ff),clamp)
     )
     private var amplitude = 0f
     private var phase = 0f

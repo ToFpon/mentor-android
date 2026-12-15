@@ -46,6 +46,7 @@ open class AssistantPanel : CommandActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Palette.load(this)
         lockedTurn = locked() && intent.action == Intent.ACTION_ASSIST && lockDemandEnabled()
         if (savedInstanceState != null || !permitted() || (this is LockedAssistPanel && !lockedTurn)) {
             finish()
@@ -69,12 +70,12 @@ open class AssistantPanel : CommandActivity() {
             gravity = Gravity.CENTER_HORIZONTAL
             setPadding(dp(18), dp(10), dp(18), dp(18))
         }
-        sheet.addView(View(this).apply { background = rounded(0xbde2c6ff, 3) }, dp(40), dp(4))
+        sheet.addView(View(this).apply { background = rounded(tint(0xbde2c6ff), 3) }, dp(40), dp(4))
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         header.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_glass_mark)
             background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xffab8bff.toInt(),0xff7432ac.toInt())).apply { shape = GradientDrawable.OVAL }
+                intArrayOf(tint(0xffab8bff),tint(0xff7432ac))).apply { shape = GradientDrawable.OVAL }
         }, dp(34), dp(34))
         val name = getSharedPreferences("prefs", MODE_PRIVATE).getString("name", "Mentor")
         header.addView(TextView(this).apply {
@@ -86,11 +87,12 @@ open class AssistantPanel : CommandActivity() {
         }, LinearLayout.LayoutParams(0,-2,1f))
         header.addView(ImageButton(this).apply {
             setImageResource(R.drawable.ic_glass_close)
+            colorFilter = Palette.filter()
             scaleType = ImageView.ScaleType.CENTER
             setPadding(0,0,0,0)
             contentDescription = "Fermer"
             background = android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x33ffffff), null, rounded(0xffffffff,24))
+                android.content.res.ColorStateList.valueOf(tint(0x33ffffff)), null, rounded(tint(0xffffffff),24))
             setOnClickListener { finish() }
         }, dp(48),dp(48))
         sheet.addView(header,-1,-2)
@@ -115,7 +117,7 @@ open class AssistantPanel : CommandActivity() {
             visibility = View.GONE
             setTextColor(Color.WHITE)
             maxLines = 3
-            background = rounded(0xff302442, 18)
+            background = rounded(tint(0xff302442), 18)
             setPadding(dp(16),dp(12),dp(16),dp(12))
         }
         sheet.addView(entry,-1,-2)
@@ -273,7 +275,7 @@ open class AssistantPanel : CommandActivity() {
         val clock = command is Command.Alarm || command is Command.Timer
         val card = LinearLayout(this).apply {
             gravity = Gravity.CENTER
-            background = rounded(0x55210f36, 20).apply { setStroke(dp(1), 0x45e6cbff) }
+            background = rounded(tint(0x55210f36), 20).apply { setStroke(dp(1), tint(0x45e6cbff)) }
             setPadding(dp(14),dp(14),dp(14),dp(14))
         }
         if (clock) {
@@ -281,10 +283,13 @@ open class AssistantPanel : CommandActivity() {
                 text = "« ${lines.first()} »"
                 gravity = Gravity.CENTER
                 textSize = 17f
-                setTextColor(0xffead5ff.toInt())
+                setTextColor(tint(0xffead5ff))
                 setPadding(0,dp(5),0,dp(14))
             }, -1,-2)
-            card.addView(ImageView(this).apply { setImageResource(R.drawable.ic_glass_clock) },
+            card.addView(ImageView(this).apply {
+                setImageResource(R.drawable.ic_glass_clock)
+                colorFilter = Palette.filter()
+            },
                 dp(38),dp(38))
         }
         val fields = LinearLayout(this).apply {
@@ -307,7 +312,7 @@ open class AssistantPanel : CommandActivity() {
             fields.addView(TextView(this).apply {
                 text = detail
                 textSize = 16f
-                setTextColor(0xffefe3ff.toInt())
+                setTextColor(tint(0xffefe3ff))
             })
         }
         card.addView(fields, LinearLayout.LayoutParams(0,-2,1f))
@@ -316,8 +321,8 @@ open class AssistantPanel : CommandActivity() {
                 text = "✓"
                 textSize = 18f
                 gravity = Gravity.CENTER
-                setTextColor(0xff361855.toInt())
-                background = rounded(0xffddbeff, 16)
+                setTextColor(tint(0xff361855))
+                background = rounded(tint(0xffddbeff), 16)
                 visibility = View.INVISIBLE
             }
             card.addView(sent,dp(30),dp(30))

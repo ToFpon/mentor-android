@@ -18,25 +18,25 @@ internal fun Window.violetGlass(body: LinearLayout) {
     val host = body.context
     val manager = host.getSystemService(WindowManager::class.java)!!
     val radius = host.px(32).toFloat()
-    setBackgroundDrawable(host.rounded(0x33180932, 32))
+    setBackgroundDrawable(host.rounded(tint(0x33180932), 32))
     setBackgroundBlurRadius(host.px(26).coerceIn(48, 80))
     setElevation(host.px(10).toFloat())
     attributes = attributes.apply { y = host.px(12) }
     setLayout(minOf(host.resources.displayMetrics.widthPixels - host.px(24), host.px(496)), -2)
     val scroll = body.parent as ScrollView
     // A dark veil keeps white text readable over bright apps, even without the compositor effect.
-    val veil = host.rounded(0xf21a102d, 32)
+    val veil = host.rounded(tint(0xf21a102d), 32)
     scroll.background = veil
     scroll.clipToOutline = true
     scroll.foreground = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-        intArrayOf(0x27ffffff, 0x02ffffff, 0x197e49bc)).apply {
+        intArrayOf(tint(0x27ffffff), tint(0x02ffffff), tint(0x197e49bc))).apply {
         cornerRadius = radius
-        setStroke(ceil(host.resources.displayMetrics.density * .6f).toInt(), 0x76f2dcff)
+        setStroke(ceil(host.resources.displayMetrics.density * .6f).toInt(), tint(0x76f2dcff))
     }
-    val tint = host.rounded(0x33935cd8, 32)
-    body.background = tint
+    val glassTint = host.rounded(tint(0x33935cd8), 32)
+    body.background = glassTint
     val listener = Consumer<Boolean> { enabled ->
-        veil.setColor(if (enabled) 0x8c120923.toInt() else 0xf21a102d.toInt())
+        veil.setColor(if (enabled) tint(0x8c120923) else tint(0xf21a102d))
     }
     scroll.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
         override fun onViewAttachedToWindow(v: View) {
@@ -62,9 +62,9 @@ internal class VoiceRibbon(context: Context) : View(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         if (w == 0 || h == 0) return
         light = LinearGradient(0f,0f,w.toFloat(),0f,
-            intArrayOf(0x00916fff,0xffa97aff.toInt(),0xfff9dfff.toInt(),0xffc088ff.toInt(),0x00916fff),
+            intArrayOf(tint(0x00916fff),tint(0xffa97aff),tint(0xfff9dfff),tint(0xffc088ff),tint(0x00916fff)),
             null, Shader.TileMode.CLAMP)
-        glow = RadialGradient(0f,0f,1f,0x99974bff.toInt(),0x008137f9,Shader.TileMode.CLAMP)
+        glow = RadialGradient(0f,0f,1f,tint(0x99974bff),tint(0x008137f9),Shader.TileMode.CLAMP)
     }
 
     override fun onDraw(canvas: Canvas) {
