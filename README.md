@@ -14,19 +14,20 @@ Assistant vocal en français pour Pixel 8a et Android 12+ ARM64. Android transcr
 
 1. Ouvre les [versions de Mentor Android](https://github.com/ToFpon/mentor-android/releases) et télécharge l’APK ARM64 signé lorsqu’il est proposé. Si une version de test est installée, note tes préférences et désinstalle-la d’abord. Sa signature est différente et sa désinstallation efface les réglages. Ouvre ensuite l’APK et suis les indications d’Android.
 2. Touche l’orbe ou **Parler à Mentor**. Autorise le micro, attends le bip et dis directement « Réveil à sept heures trente ». Avec Mentor comme assistant par défaut, tu peux aussi utiliser l’appui long depuis une autre application, téléphone déverrouillé.
-3. Avec **Actions rapides**, Mentor transmet le réveil à Horloge dès que la commande finale correspond à un réveil valide. Vérifie le résultat dans Horloge, car Android ne renvoie pas de preuve de création.
-4. Le bip simple indique que le micro écoute. Si Mentor demande confirmation, attends le double bip et réponds **oui** ou **confirme**. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
+3. Mentor transmet le réveil à Horloge dès que la commande finale correspond à un réveil valide. Vérifie le résultat dans Horloge, car Android ne renvoie pas de preuve de création.
+4. Le bip simple indique que le micro écoute. Pour confirmer un appel à la voix, attends le double bip et réponds **oui** ou **confirme**. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
 
 ## Actions rapides
 
-Le [panneau de résultat](docs/resultat.png) grandit vers le haut et affiche la demande. Les commandes suivantes partent sans deuxième validation lorsque **Préférences → Actions rapides** est activé (par défaut).
+Le [panneau de résultat](docs/resultat.png) grandit vers le haut et affiche la demande. Seuls les appels demandent une confirmation dans Mentor. Les autres commandes reconnues partent directement, à la voix comme au clavier.
 
-- **Recherche** affiche la requête puis ouvre le navigateur. Fermer le panneau avant l’ouverture annule l’envoi.
+- **Recherche et météo** affichent la requête puis ouvrent le navigateur. Fermer le panneau avant l’ouverture annule l’envoi.
 - **Réveil et minuteur** demandent à Horloge de rester en arrière-plan. Le panneau affiche le réveil demandé et le délai estimé ou la fin prévue du minuteur. Il se déploie avant l’envoi et reste huit secondes à l’écran à partir du retour d’Horloge. Android peut aussi afficher son propre message. Les délais sont calculés localement, sans lire les alarmes enregistrées. « Timer de cinq minutes » fonctionne aussi.
 - **Lampe torche** utilise l’autorisation caméra au premier usage.
 - **Rendez-vous** demande l’accès en lecture et écriture à l’agenda au premier usage. Mentor lit les noms et comptes des agendas visibles et accessibles en écriture pour proposer une destination, sans consulter les événements. S’il y a plusieurs agendas, choisis celui à retenir. Pour modifier ce choix, ouvre **Préférences → Oublier l’agenda choisi**. En cas de refus ou d’absence d’agenda accessible, Mentor ouvre une fiche à enregistrer manuellement. Un événement enregistré peut être synchronisé par le compte choisi.
+- **Applications, volume et itinéraires** sont lancés directement. Si plusieurs applications correspondent, choisis celle à ouvrir.
 
-Avec **Actions rapides**, une commande finale reconnue dans ces cinq catégories est exécutée même si Android renvoie un score faible ou aucun score. Une erreur de dictée peut donc lancer une action involontaire. Les résultats provisoires ne déclenchent rien. Désactive **Actions rapides** pour rétablir les confirmations. Les appels, les itinéraires, le volume, la météo et l’ouverture d’applications restent soumis à confirmation.
+Seule la transcription finale peut déclencher une action, même si Android renvoie un score faible ou aucun score. Une erreur de dictée peut donc lancer une action involontaire. L’ancien interrupteur **Actions rapides** a été retiré.
 
 ## Dictée locale du Pixel
 
@@ -58,7 +59,7 @@ La roue dentée ouvre les **Préférences**. Le mode choisi est mémorisé. Chan
 6. Si seul le vibreur réagit, vérifie dans **Préférences → Assistant Android** si le nombre d’appels reçus a augmenté. La ligne **Dernier appel** indique la dernière étape atteinte. Le compteur et cette indication sont en mémoire et disparaissent au redémarrage du processus. Le système peut ne pas transmettre le geste sur certains appareils.
 7. Autre accès possible depuis **Ajouter la tuile Mentor**. Déroule les réglages rapides et touche **Mentor**. Si Android indique que la tuile est déjà présente, cherche-la dans les pages actives des réglages rapides.
 
-Toute personne ayant accès au téléphone peut alors demander une alarme, un minuteur ou la torche. Les autres demandes nécessitent de déverrouiller puis de répéter. Aucune commande privée n’est mise en attente. Le réglage des actions rapides reste respecté. Aucune écoute permanente sur écran verrouillé. Éteindre l’écran ou quitter le panneau annule la capture. Android peut imposer le déverrouillage pour ouvrir un panneau ou transmettre la demande à Horloge. Vérifie le résultat dans Horloge.
+Toute personne ayant accès au téléphone peut alors demander une alarme, un minuteur ou la torche. Pour « météo pour Brest », Android demande de déverrouiller le téléphone. Mentor ouvre ensuite le navigateur sans redemander la ville. Si tu annules ou si le délai de 30 secondes expire, la recherche est abandonnée. Pour les autres commandes, déverrouille le téléphone puis répète la demande. Aucune écoute permanente sur écran verrouillé. Éteindre l’écran ou quitter le panneau annule la capture. Android peut imposer le déverrouillage pour ouvrir un panneau ou transmettre la demande à Horloge. Vérifie le résultat dans Horloge.
 
 **À la demande** ouvre un [panneau en bas de l’écran](docs/panneau.png) sans permission de superposition. Donne ta commande sans mot d’activation après le bip. En cas de silence, de fermeture ou de verrouillage, Mentor abandonne la capture. Si une vérification manuelle est requise, le micro est libéré et le texte reste modifiable dans le panneau. Le témoin Android peut rester visible quelques secondes après la fin de la capture.
 
@@ -68,15 +69,14 @@ Toute personne ayant accès au téléphone peut alors demander une alarme, un mi
 
 ### Voix et actions rapides
 
-Dans **Préférences**, trois réglages sont indépendants.
+Dans **Préférences**, deux réglages sont indépendants.
 
 - **Réponses vocales** annonce le résultat après l’action, y compris pour les actions rapides et les commandes autorisées sur écran verrouillé. Pour les réveils et minuteurs, Mentor annonce l’envoi à Horloge. Vérifie la programmation dans Horloge. Les recherches et titres des rendez-vous ne sont pas relus dans les annonces de résultat.
-- **Confirmation vocale** permet de répondre « oui » ou « non » quand une commande dictée nécessite une validation. Si tu désactives cette option, tu confirmes à l’écran.
-- **Actions rapides** dispense de validation les recherches, réveils, minuteurs, commandes de la torche et rendez-vous. Tu peux conserver les réponses vocales sans devoir dire « oui ».
+- **Confirmation vocale des appels** permet de répondre « oui » ou « non » avant de préparer un appel. Si tu désactives cette option, tu confirmes à l’écran.
 
 Les deux réglages de voix reprennent la valeur de l’ancien interrupteur à la mise à jour. La synthèse utilise une voix française hors ligne installée dans le moteur Android. En son absence, le résultat reste affiché. Une nouvelle dictée interrompt l’annonce en cours. L’écoute du mot d’activation se met en pause pendant la synthèse.
 
-Pour toujours valider à l’écran, désactive **Actions rapides** et **Confirmation vocale**. En cas de silence ou de réponse incertaine, vérifie le texte dans le panneau. Le bouton **Confirmer** valide la commande affichée en une fois. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
+Pour les appels, en cas de silence ou de réponse incertaine, vérifie le texte dans le panneau. Le bouton **Confirmer** valide la commande affichée en une fois. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
 
 | Exemple | Résultat attendu |
 | --- | --- |
@@ -114,11 +114,11 @@ Cette intégration utilise le rôle Android d’assistant, VoiceInteractionServi
 
 - À la demande, vérifier que le micro reste coupé au repos et après fermeture du panneau. Tester le bouton, l’orbe, le raccourci, le silence et une commande confirmée.
 - En hybride, activer l’écoute puis ouvrir une autre application. Vérifier la disparition du témoin et la reprise au retour.
-- Tester « alarme à 15h30 » avec les actions rapides activées depuis l’accueil et après « Lola ». Vérifier une seule transmission à Horloge. Refaire le test sans autorisation de superposition et vérifier le raccourci de notification.
+- Tester « alarme à 15h30 » depuis l’accueil et après « Lola ». Vérifier une seule transmission à Horloge. Refaire le test sans autorisation de superposition et vérifier le raccourci de notification.
 - En permanente, ouvrir une autre application et tester chacun des trois noms séparément. Vérifier que le panneau apparaît avant la commande après « Lola » seul, puis essayer « Lola, alarme à 15 h 30 » d’une traite. Fermer pendant la dictée et vérifier qu’aucune action ne part. Essayer aussi une conversation sans le nom.
 - Verrouiller le téléphone et vérifier que le micro est libéré dans le tableau de bord de confidentialité. Rallumer sans déverrouiller, puis déverrouiller et réessayer. Vérifier également la pause pendant un appel.
 - Utiliser « Arrêter » dans la notification et vérifier que l’écoute ne reprend plus. Après arrêt du service par Android ou redémarrage, la relancer manuellement.
-- Essayer « non », « annule », le silence et une réponse ambiguë. Vérifier qu’aucune application ne s’ouvre. Verrouiller pendant la lecture puis déverrouiller, un « oui » isolé doit rester sans effet.
+- Pour un appel, essayer « non », « annule », le silence et une réponse ambiguë. Vérifier qu’aucune application ne s’ouvre. Verrouiller pendant la lecture puis déverrouiller, un « oui » isolé doit rester sans effet.
 - Tester l’alarme en mode avion. Vérifier l’absence d’action en cas d’annulation.
 
 Le service au premier plan surveille l’état de l’écran, du verrouillage et du mode audio. La reprise, la consommation et la précision restent à mesurer sur téléphone. L’activité déclare ACTION_ASSIST pour ouvrir l’interface via les raccourcis compatibles.

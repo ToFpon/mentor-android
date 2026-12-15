@@ -49,10 +49,10 @@ class PixelDictationTest {
         return shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
     }
 
-    private fun dictate(text: String, score: Float? = null, quick: Boolean = true) {
+    private fun dictate(text: String, score: Float? = null, expected: String = "Envoi à Horloge") {
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
         shadowOf(panel.application).grantPermissions(RECORD_AUDIO)
-        prefs.edit().putBoolean("nativeSpeech", false).putBoolean("quick", quick)
+        prefs.edit().putBoolean("nativeSpeech", false).putBoolean("quick", false)
             .putBoolean("spoken", false).apply()
         controller.setup()
         val speech = recognizer()
@@ -63,11 +63,11 @@ class PixelDictationTest {
         speech.triggerOnResults(results(text, score))
         waitFor {
             val views = arrayListOf<View>()
-            panel.window.decorView.findViewsWithText(views, if (quick) "Envoi à Horloge" else "Commande à vérifier",
+            panel.window.decorView.findViewsWithText(views, expected,
                 View.FIND_VIEWS_WITH_TEXT)
             views.isNotEmpty()
         }
-        main.idleFor(Duration.ofMillis(600))
+        main.idleFor(Duration.ofMillis(1000))
         controller.pause().destroy()
     }
 
@@ -111,8 +111,16 @@ class PixelDictationTest {
         assertEquals(300, shadow.nextStartedActivity.getIntExtra(AlarmClock.EXTRA_LENGTH,-1))
     }
 
-    @Test fun quickDisabledRequiresReview() {
-        dictate("Réveil à 07:30", 1f, quick = false)
+    @Test fun weatherIgnoresLegacyQuickSwitchAndOpensOnce() {
+        dictate("Météo pour Brest", expected = "Ouverture du navigateur")
+        val web = shadow.nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, web.action)
+        assertEquals("météo brest", web.data!!.getQueryParameter("q"))
+        assertNull(shadow.nextStartedActivity)
+    }
+
+    @Test fun callStillNeedsConfirmationWhenVoiceIsOff() {
+        dictate("Appelle Paul", 1f, expected = "Confirmer")
         assertNull(shadow.nextStartedActivity)
     }
 

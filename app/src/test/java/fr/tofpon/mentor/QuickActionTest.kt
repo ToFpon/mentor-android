@@ -18,12 +18,11 @@ import java.time.*
 class QuickActionTest {
     @Test fun onlyRequestedCommandsSkipConfirmation() {
         for (text in listOf("réveil à sept heures", "timer de cinq minutes", "lance un timer de 10 minutes",
+            "ouvre Firefox", "volume à 50%", "météo pour Paris", "guide-moi vers Paris",
             "recherche du pain", "éteins la torche", "rendez-vous Paul demain à 14h")) {
             assertTrue(text, Commands.parse(text)!!.quick)
         }
-        for (text in listOf("appelle Paul", "ouvre Firefox", "volume à 50%", "météo", "guide-moi vers Paris")) {
-            assertFalse(text, Commands.parse(text)!!.quick)
-        }
+        assertFalse(Commands.parse("appelle Paul")!!.quick)
     }
 
     private fun panel() = Robolectric.buildActivity(AssistantPanel::class.java, Intent(Intent.ACTION_ASSIST))
@@ -67,13 +66,6 @@ class QuickActionTest {
         assertEquals(work, listOf(personal, work).destination(4))
         assertNull(listOf(personal).destination(4))
         assertEquals(personal, listOf(personal).destination(-1))
-    }
-
-    @Test fun quickPreferenceCanRestoreConfirmation() {
-        val activity = panel()
-        assertTrue(activity.quickEnabled())
-        activity.getSharedPreferences("prefs", 0).edit().putBoolean("quick", false).apply()
-        assertFalse(activity.quickEnabled())
     }
 
     @Test fun calendarEntryUsesLocalTimeAndOneHour() {

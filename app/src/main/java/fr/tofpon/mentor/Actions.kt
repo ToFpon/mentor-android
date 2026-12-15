@@ -128,7 +128,7 @@ fun Activity.perform(command: Command, report: (ActionReport) -> Unit) {
             when (command) {
                 is Command.Timer, is Command.Alarm -> ActionReport("Transmis à Horloge · ${command.label}", Dialogue.clockRequest(command))
                 is Command.Meeting -> ActionReport("Fiche ouverte · Enregistre le rendez-vous dans Agenda.")
-                is Command.Search -> ActionReport("Recherche envoyée au navigateur.")
+                is Command.Search, is Command.Weather -> ActionReport("Recherche envoyée au navigateur.")
                 else -> ActionReport("Demande transmise à l’application.")
             }
         }

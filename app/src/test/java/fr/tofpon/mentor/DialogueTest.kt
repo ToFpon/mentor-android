@@ -6,6 +6,9 @@ import java.time.LocalDate
 
 class DialogueTest {
     @Test fun explicitAgreement() {
+        assertEquals(Answer.YES, Dialogue.decide("Oui, ", .95))
+        assertEquals(Answer.NO, Dialogue.decide("Non…", null))
+        assertEquals(Answer.MANUAL, Dialogue.decide("Oui, non.", 1.0))
         for (word in listOf("oui", "confirme")) {
             assertEquals(Answer.YES, Dialogue.decide(word, .96))
             assertEquals(Answer.MANUAL, Dialogue.decide(word, .89))

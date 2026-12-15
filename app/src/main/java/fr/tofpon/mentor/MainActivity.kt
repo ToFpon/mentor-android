@@ -239,7 +239,7 @@ class MainActivity : CommandActivity() {
             isChecked = prefs.getBoolean("lockDemand", false)
             setOnCheckedChangeListener { _, enabled -> prefs.edit().putBoolean("lockDemand", enabled).apply() }
         }, -1, -2)
-        label("En mode À la demande, toute personne peut régler un réveil, lancer un minuteur ou utiliser la torche. Choisis Mentor comme assistant par défaut pour tester l’appui long sur Marche/Arrêt, écran allumé. Tu peux aussi utiliser la tuile Mentor.", 14f)
+        label("En mode À la demande, toute personne peut régler un réveil, lancer un minuteur ou utiliser la torche. Pour la météo, déverrouille le téléphone pour ouvrir le navigateur. Choisis Mentor comme assistant par défaut pour tester l’appui long sur Marche/Arrêt, écran allumé. Tu peux aussi utiliser la tuile Mentor.", 14f)
         addView(Switch(context).apply {
             accent(this)
             text = "Écoute directe sans geste identifié"
@@ -330,20 +330,11 @@ class MainActivity : CommandActivity() {
             }, -1, -2)
             label(hint, 14f)
         }
-        voiceSwitch("responses", "Réponses vocales", "Annonce le résultat, même pour les actions rapides.")
-        voiceSwitch("confirmation", "Confirmation vocale", "Quand une validation est nécessaire, écoute la demande et réponds oui ou non. Sinon, confirme à l’écran.")
+        voiceSwitch("responses", "Réponses vocales", "Annonce le résultat des commandes.")
+        voiceSwitch("confirmation", "Confirmation vocale des appels", "Pour préparer un appel, réponds oui ou non. Si cette option est désactivée, confirme à l’écran.")
         preferencesHint = label("",15f)
         gap(14)
-        addView(Switch(context).apply {
-            accent(this)
-            text = "Actions rapides"
-            textSize = 16f
-            setTextColor(light)
-            minHeight = dp(52)
-            isChecked = prefs.getBoolean("quick", true)
-            setOnCheckedChangeListener { _, value -> prefs.edit().putBoolean("quick", value).apply() }
-        }, -1, -2)
-        label("Sans confirmation pour les recherches, réveils, minuteurs, la torche et les rendez-vous.", 15f)
+        label("Les autres commandes reconnues sont exécutées sans confirmation, y compris les rendez-vous.", 15f)
         gap(24)
         label("Dictée locale Android",19f,light)
         label("Le téléphone transcrit les commandes et les réponses en français. Vosk détecte le mot d’activation.",15f)
@@ -578,7 +569,7 @@ class MainActivity : CommandActivity() {
             feedback.text = "Commande non reconnue. Essaie un exemple."
             return
         }
-        if (command.quick && quickEnabled()) {
+        if (command.quick) {
             field.text.clear()
             launch(command)
         }

@@ -7,10 +7,14 @@ import java.util.Locale
 enum class Answer { YES, NO, MANUAL }
 
 object Dialogue {
-    fun decide(text: String, confidence: Double?): Answer = when {
-        text == "non" || text == "annule" -> Answer.NO
-        text in setOf("oui", "confirme") && (confidence == null || confidence.toFloat() in 0.90f..1f) -> Answer.YES
-        else -> Answer.MANUAL
+    fun decide(text: String, confidence: Double?): Answer {
+        // The Pixel may punctuate a single word. Never accept a longer phrase by prefix.
+        val word = text.trim().trimEnd('.', ',', '!', '?', '…').trimEnd().lowercase()
+        return when {
+            word == "non" || word == "annule" -> Answer.NO
+            word in setOf("oui", "confirme") && (confidence == null || confidence.toFloat() in 0.90f..1f) -> Answer.YES
+            else -> Answer.MANUAL
+        }
     }
 
     private fun time(t: LocalTime): String {

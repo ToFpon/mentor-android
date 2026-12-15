@@ -1,6 +1,7 @@
 package fr.tofpon.mentor
 
 import android.Manifest.permission.RECORD_AUDIO
+import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.graphics.Color
@@ -20,7 +21,8 @@ open class AssistantPanel : CommandActivity() {
     final override var lockedTurn = false
         private set
     private fun permitted() = canListen(lockedTurn)
-    private fun permitted(command: Command) = permitted() && (!lockedTurn || command.lockSafe)
+    private fun permitted(command: Command) = permitted() && (!lockedTurn || command.lockSafe ||
+        (command is Command.Weather && !locked()))
     private lateinit var status: TextView
     private lateinit var receipt: LinearLayout
     private lateinit var wave: VoiceRibbon
@@ -147,6 +149,10 @@ open class AssistantPanel : CommandActivity() {
         super.onResume()
         resumed = true
         if (isFinishing) return
+        if (unlockSucceeded) {
+            openWeatherAfterUnlock()
+            return
+        }
         if (submitted != null || entry.visibility == View.VISIBLE) Session.panelVisible = true
         if (reported) scheduleDismiss()
         if (!firstResume) return
@@ -180,7 +186,7 @@ open class AssistantPanel : CommandActivity() {
         } else if (lockedTurn && this !is TilePanel && this !is LockedVoicePanel) {
             // ACTION_ASSIST is exported. Require a real tap before using the microphone over keyguard.
             val origin = if (this is LockedAssistPanel) MentorVoiceService.lockSource else "Appel externe"
-            status.text = "Écran verrouillé · Réveil, minuteur ou torche\n$origin"
+            status.text = "Écran verrouillé · Réveil, minuteur, torche ou météo\n$origin"
             accept.text = "Parler à Mentor"
             accept.filterTouchesWhenObscured = true
             accept.visibility = View.VISIBLE
@@ -228,17 +234,7 @@ open class AssistantPanel : CommandActivity() {
         when (outcome) {
             is TurnResult.Accepted -> submit(outcome.command)
             is TurnResult.Review -> {
-                if (lockedTurn) {
-                    val safe = Commands.parse(outcome.text)?.takeIf { it.lockSafe }
-                        ?: return report("Déverrouille le téléphone et répète ta demande.")
-                    status.text = safe.label
-                    accept.text = "Confirmer"
-                    accept.visibility = View.VISIBLE
-                    accept.filterTouchesWhenObscured = true
-                    accept.setOnClickListener { submit(safe) }
-                    status.postDelayed(dismiss, 12000)
-                    return
-                }
+                if (lockedTurn) return report("Déverrouille le téléphone et répète ta demande.")
                 status.text = outcome.message
                 entry.setText(outcome.text)
                 entry.visibility = View.VISIBLE
@@ -262,7 +258,7 @@ open class AssistantPanel : CommandActivity() {
     private fun reviewEdit() {
         val command = Commands.parse(entry.text.toString())
         if (command == null) status.text = "Commande non reconnue. Corrige le texte."
-        else if (command.quick && quickEnabled()) submit(command)
+        else if (command.quick) submit(command)
         else sheet("Confirmer la demande", command.label, listOf("Confirmer")) { submit(command) }
     }
 
@@ -337,8 +333,43 @@ open class AssistantPanel : CommandActivity() {
         status.setPadding(0,0,0,0)
     }
 
+    // Keep only this weather request in memory while Android authenticates the user.
+    private var weatherToOpen: Command.Weather? = null
+    private var unlockSucceeded = false
+
+    private fun openWeatherAfterUnlock() {
+        val weather = weatherToOpen ?: return
+        if (!resumed) return
+        weatherToOpen = null
+        unlockSucceeded = false
+        if (isFinishing || isDestroyed || !permitted(weather)) return finish()
+        submit(weather)
+    }
+
+    private fun unlockForWeather(weather: Command.Weather) {
+        weatherToOpen = weather
+        Session.panelVisible = false
+        accept.visibility = View.GONE
+        status.text = "Déverrouille le téléphone pour ouvrir la météo."
+        status.removeCallbacks(dismiss)
+        status.postDelayed(dismiss, 30000)
+        getSystemService(KeyguardManager::class.java)!!.requestDismissKeyguard(this,
+            object : KeyguardManager.KeyguardDismissCallback() {
+                override fun onDismissSucceeded() {
+                    unlockSucceeded = true
+                    openWeatherAfterUnlock()
+                }
+                override fun onDismissCancelled() = finish()
+                override fun onDismissError() = finish()
+            })
+    }
+
     internal fun submit(command: Command) {
-        if (receipt.visibility == View.VISIBLE || isFinishing) return
+        if (receipt.visibility == View.VISIBLE || isFinishing || weatherToOpen != null) return
+        if (lockedTurn && resumed && command is Command.Weather && permitted() && locked()) {
+            unlockForWeather(command)
+            return
+        }
         if (!permitted(command) || (lockedTurn && !resumed)) {
             report("Déverrouille le téléphone et répète ta demande.")
             return
@@ -371,7 +402,7 @@ open class AssistantPanel : CommandActivity() {
         }
         status.text = "En cours…"
         val clock = command is Command.Alarm || command is Command.Timer
-        if (clock || command is Command.Search) {
+        if (clock || command is Command.Search || command is Command.Weather) {
             status.text = if (clock) "Envoi à Horloge…" else "Ouverture du navigateur…"
             pendingLaunch = command
             status.postDelayed(openTarget, if (clock) 500L else 900L)
@@ -402,7 +433,7 @@ open class AssistantPanel : CommandActivity() {
         request?.cancel()
         request = null
         Session.panelVisible = false
-        if (lockedTurn || recording || pendingLaunch != null) {
+        if ((lockedTurn && weatherToOpen == null) || recording || pendingLaunch != null) {
             if (::status.isInitialized) status.removeCallbacks(openTarget)
             pendingLaunch = null
             finish()
@@ -411,6 +442,7 @@ open class AssistantPanel : CommandActivity() {
     }
 
     override fun onDestroy() {
+        weatherToOpen = null
         if (::status.isInitialized) {
             status.removeCallbacks(dismiss)
             status.removeCallbacks(openTarget)

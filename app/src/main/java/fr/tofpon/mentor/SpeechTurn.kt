@@ -49,12 +49,11 @@ internal class SpeechTurn(
         if (!allowed() || transcript == null) return TurnResult.Cancelled
         val text = transcript.removeActivation(name)
         val command = Commands.parse(text)
-        if (lockedTurn && command?.lockSafe != true)
+        if (lockedTurn && command?.lockSafe != true && command !is Command.Weather)
             return TurnResult.Unavailable("Déverrouille le téléphone et répète ta demande.")
-        if (command != null && command.quick && context.quickEnabled()) return TurnResult.Accepted(command)
         if (command == null) return TurnResult.Review(text, "Commande non reconnue. Corrige le texte.")
-        val review = TurnResult.Review(text, if (command.quick) "Commande à vérifier · Actions rapides désactivées"
-            else "Commande à vérifier")
+        if (command.quick) return TurnResult.Accepted(command)
+        val review = TurnResult.Review(text, "Appel à confirmer")
         if (!prefs.voiceEnabled("confirmation")) return review
         status("Je relis la commande…")
         val spoken = runCatching {
@@ -69,7 +68,7 @@ internal class SpeechTurn(
             }
         }.getOrNull()
         if (!allowed()) return TurnResult.Cancelled
-        return when (Dialogue.decide(response?.text.orEmpty().lowercase(), response?.confidence)) {
+        return when (Dialogue.decide(response?.text.orEmpty(), response?.confidence)) {
             Answer.YES -> TurnResult.Accepted(command)
             Answer.NO -> TurnResult.Cancelled
             Answer.MANUAL -> TurnResult.Review(text, "Réponse incertaine. Confirme à l’écran.")

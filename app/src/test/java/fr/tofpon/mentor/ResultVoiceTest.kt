@@ -34,7 +34,6 @@ class ResultVoiceTest {
         assertFalse(prefs.voiceEnabled("confirmation"))
         prefs.edit().putBoolean("confirmation", true).putBoolean("responses", false).commit()
         assertTrue(prefs.voiceEnabled("confirmation"))
-        assertTrue(home.quickEnabled())
         val voice = ResultVoice { _, _, _ -> fail("Muted") }
         voice.announce(home, "Test", false)
         assertFalse(voice.active)

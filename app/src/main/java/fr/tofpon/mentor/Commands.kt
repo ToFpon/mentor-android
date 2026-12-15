@@ -134,7 +134,7 @@ object Commands {
             return number(it.groupValues[1])?.takeIf { n -> n in 0..100 }?.let(Command::Volume)
         }
         Regex("""(?:météo|quel temps(?: fait[- ]il| fera[- ]t[- ]il)?)(?: (.+))?""").matchEntire(s.removeSuffix("?").trim())?.let {
-            return Command.Weather(it.groupValues[1])
+            return Command.Weather(it.groupValues[1].removePrefix("pour "))
         }
         Regex("""(?:lance |fais )une recherche (?:sur |de |pour )?(.+)""").matchEntire(s)?.let {
             return Command.Search(raw.substring(it.groups[1]!!.range))

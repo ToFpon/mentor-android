@@ -120,6 +120,55 @@ class LockedDemandTest {
         }
     }
 
+    @Test fun weatherWaitsForAndroidUnlockThenOpensOnce() {
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        val controller = Robolectric.buildActivity(LockedVoicePanel::class.java, assist).setup()
+        val panel = controller.get()
+        val main = shadowOf(Looper.getMainLooper())
+        fun waitUntil(condition: () -> Boolean) {
+            repeat(500) {
+                main.idle()
+                if (condition()) return
+                Thread.sleep(5)
+            }
+            fail("Dictée météo ou déverrouillage absent")
+        }
+        waitUntil { ShadowSpeechRecognizer.getLatestSpeechRecognizer() != null }
+        val speech = shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
+        speech.triggerOnReadyForSpeech(Bundle())
+        speech.triggerOnResults(Bundle().apply {
+            putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, arrayListOf("Météo pour Brest"))
+        })
+        waitUntil { !Session.panelVisible }
+        main.idleFor(Duration.ofSeconds(1))
+        assertNull(shadowOf(panel).nextStartedActivity)
+        shadowOf(panel.getSystemService(KeyguardManager::class.java)!!).setKeyguardLocked(false)
+        main.idleFor(Duration.ofSeconds(1))
+        assertEquals("météo brest", shadowOf(panel).nextStartedActivity?.data?.getQueryParameter("q"))
+        assertNull(shadowOf(panel).nextStartedActivity)
+    }
+
+    @Test fun cancelledUnlockDoesNotRunWeatherOnLaterUnlock() {
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, assist).setup().get()
+        val guard = shadowOf(panel.getSystemService(KeyguardManager::class.java)!!)
+        panel.submit(Command.Weather("brest"))
+        guard.setKeyguardLocked(true) // Robolectric cancels the pending dismissal
+        assertTrue(panel.isFinishing)
+        guard.setKeyguardLocked(false)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertNull(shadowOf(panel).nextStartedActivity)
+    }
+
+    @Test fun lockingAgainBeforeDispatchCancelsWeather() {
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, assist).setup().get()
+        val guard = shadowOf(panel.getSystemService(KeyguardManager::class.java)!!)
+        panel.submit(Command.Weather("brest"))
+        guard.setKeyguardLocked(false)
+        guard.setKeyguardLocked(true)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        assertNull(shadowOf(panel).nextStartedActivity)
+    }
+
     @Test fun timerIsSentToClockWhileLocked() {
         val panel = Robolectric.buildActivity(AssistantPanel::class.java, assist).setup().get()
         panel.submit(Command.Timer(3))
