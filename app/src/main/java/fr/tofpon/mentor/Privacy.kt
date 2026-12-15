@@ -15,7 +15,7 @@ internal object Privacy {
             """(?:tu (?:peux|pourrais|sais|saurais)|peux[- ]tu|pourrais[- ]tu|sais[- ]tu|saurais[- ]tu)""" +
             """(?: me (?:dire|donner|trouver|rappeler|chercher|expliquer))? |""" +
             """(?:dis|donne|trouve|rappelle|explique|montre|cherche|recherche)[- ]moi,? |""" +
-            """je (?:voudrais|veux|aimerais|souhaite) (?:savoir|connaître) )"""
+            """(?:je (?:voudrais|veux|aimerais|souhaite)|j'aimerais) (?:savoir|connaître) )"""
     )
     private const val W = """(?<![\p{L}\p{N}])"""
     private const val E = """(?![\p{L}\p{N}])"""
@@ -36,7 +36,7 @@ internal object Privacy {
     // Only « tu peux me dire / donner … » introduces a question.
     private val request = Regex(
         """^(?:est-ce que )?(?:par hasard )?(?:tu (?:peux|pourrais|voudrais)|peux-tu|pourrais-tu|voudrais-tu)""" +
-            """(?! me (?:dire|donner|trouver|expliquer|rappeler)$E)$E"""
+            """(?! me (?:dire|donner|trouver|chercher|expliquer|rappeler)$E)$E"""
     )
 
     private fun normalized(text: String) = text.lowercase()

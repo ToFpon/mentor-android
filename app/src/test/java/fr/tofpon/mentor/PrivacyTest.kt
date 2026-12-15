@@ -45,6 +45,11 @@ class PrivacyTest {
         assertTrue(Privacy.mayLeave("Donne-moi la date de naissance de Codex"))
         assertTrue(Privacy.mayLeave("Dis-moi quand est né Codex"))
         assertTrue(Privacy.mayLeave("Rappelle-moi la date de naissance de Codex"))
+        assertTrue(Privacy.mayLeave("J’aimerais savoir combien coûte un timbre"))
+        assertTrue(Privacy.mayLeave("Peux-tu me chercher les horaires de la poste"))
+        // Codex's trial strips « dis-moi »: the private word survives on both sides.
+        assertFalse(Privacy.mayLeave("Dis-moi quelle est ma prochaine réunion"))
+        assertFalse(Privacy.mayLeave("quelle est ma prochaine réunion"))
         assertFalse(Privacy.mayLeave("Donne-moi la date de mon prochain rendez-vous"))
         assertFalse(Privacy.mayLeave("Rappelle-moi mon rendez-vous"))
         assertFalse(Privacy.mayLeave("Tu peux ouvrir mes photos"))
