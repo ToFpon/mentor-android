@@ -83,7 +83,7 @@ class BackgroundReviewTest {
         assertTrue(found.isEmpty())
         panel.window.decorView.findViewsWithText(found, "Rechercher sur le Web", View.FIND_VIEWS_WITH_TEXT)
         found.single().performClick()
-        main.idleFor(Duration.ofMillis(600))
+        main.idleFor(Duration.ofMillis(1000)) // the browser opens 900 ms after the receipt
         assertEquals(text, shadowOf(panel).nextStartedActivity.data?.getQueryParameter("q"))
         assertNull(shadowOf(panel).nextStartedActivity)
         controller.pause().destroy()
