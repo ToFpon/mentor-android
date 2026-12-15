@@ -583,6 +583,7 @@ class MainActivity : CommandActivity() {
 
     private fun launch(command: Command) {
         show(Page.HOME)
+        if (command === Command.NextMeeting) agendaUnavailable()?.let { report(it); return }
         if (command.quick) PanelRequest.open(this, command) else execute(command)
     }
 

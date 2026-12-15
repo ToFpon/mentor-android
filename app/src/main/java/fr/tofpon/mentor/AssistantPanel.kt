@@ -386,6 +386,7 @@ open class AssistantPanel : CommandActivity() {
             return
         }
         if (!permitted(command) || (lockedTurn && !resumed)) {
+            if (command === Command.NextMeeting) agendaUnavailable()?.let { report(it); return }
             report("Déverrouille le téléphone et répète ta demande.")
             return
         }

@@ -14,11 +14,17 @@ abstract class CommandActivity : Activity() {
     private var awaitingPermission: Command? = null
     protected abstract fun report(message: String)
 
+    protected fun agendaUnavailable(): String? = when {
+        lockedTurn || locked() -> "Déverrouille le téléphone et répète ta demande."
+        !getSystemService(android.os.PowerManager::class.java)!!.isInteractive -> "Rallume l’écran et répète ta demande."
+        !canListen() -> "Indisponible pendant un appel."
+        else -> null
+    }
+
     protected fun execute(command: Command, useForm: Boolean = false) {
         if (command === Command.NextMeeting) {
-            if (lockedTurn || !canListen()) {
-                report("Déverrouille le téléphone et répète ta demande.")
-            } else if (checkSelfPermission(READ_CALENDAR) != PERMISSION_GRANTED) {
+            agendaUnavailable()?.let { report(it); return }
+            if (checkSelfPermission(READ_CALENDAR) != PERMISSION_GRANTED) {
                 awaitingPermission = command
                 requestPermissions(arrayOf(READ_CALENDAR), 2)
             } else {
@@ -72,9 +78,13 @@ abstract class CommandActivity : Activity() {
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed || !readingAgenda) return@runOnUiThread
-                if (message == null || !canListen() || checkSelfPermission(READ_CALENDAR) != PERMISSION_GRANTED)
-                    finish()
-                else result(ActionReport(message))
+                val unavailable = agendaUnavailable()
+                when {
+                    unavailable != null -> report(unavailable)
+                    message == null || checkSelfPermission(READ_CALENDAR) != PERMISSION_GRANTED ->
+                        report("Consultation interrompue. Répète ta demande.")
+                    else -> result(ActionReport(message))
+                }
             }
         }, "Mentor-agenda").start()
     }
@@ -83,7 +93,7 @@ abstract class CommandActivity : Activity() {
         // Never restore a private result after the panel loses the foreground.
         if (readingAgenda) {
             readingAgenda = false
-            finish()
+            if (this is AssistantPanel) finish()
         }
         super.onPause()
     }
