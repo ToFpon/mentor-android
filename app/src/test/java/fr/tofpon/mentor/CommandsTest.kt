@@ -157,4 +157,16 @@ class CommandsTest {
             assertEquals(text, LocalTime.parse(expected), (Commands.parse(text, now = evening) as Command.Alarm).time)
         }
     }
+
+    @Test fun repeatedEveningStillRequiresAnEveningHour() {
+        val now = LocalTime.of(23, 30)
+        for (hour in 1..11) {
+            val text = "réveil demain soir à $hour h du soir"
+            val expected = Commands.parse("réveil demain soir à $hour h", now = now)
+            val actual = Commands.parse(text, now = now)
+            if (hour < 5) assertNull(text, actual)
+            else assertEquals(text, LocalTime.of(hour + 12, 0), (actual as Command.Alarm).time)
+            assertEquals(text, expected?.label, actual?.label)
+        }
+    }
 }

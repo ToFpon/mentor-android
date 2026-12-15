@@ -117,7 +117,7 @@ object Commands {
                         else -> null
                     }
                 }
-                "du $moment" -> time(spoken)
+                "du $moment" -> time(spoken)?.takeIf { moment != "soir" || it.hour in 17..23 }
                 else -> null
             }
         } ?: return null
