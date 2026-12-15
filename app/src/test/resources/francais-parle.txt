@@ -1,0 +1,685 @@
+# Un même renseignement demandé de vingt façons
+Donne-moi la date de naissance de Codex
+Donne moi la date de naissance de Codex
+Quelle est la date de naissance de Codex ?
+La date de naissance de Codex
+Date de naissance de Codex
+C’est quoi la date de naissance de Codex ?
+C’est quand la naissance de Codex ?
+Quand est né Codex ?
+Quand Codex est-il né ?
+Codex est né quand ?
+Codex, il est né quand ?
+En quelle année est né Codex ?
+À quelle date est né Codex ?
+Dis-moi quand est né Codex
+Dis moi la date de naissance de Codex
+Tu sais quand Codex est né ?
+Est-ce que tu sais quand Codex est né ?
+Tu peux me donner la date de naissance de Codex ?
+Je voudrais savoir quand Codex est né
+Rappelle-moi la date de naissance de Codex
+
+# Les questions de tous les jours
+Pourquoi le ciel est bleu ?
+Pourquoi est-ce que le ciel est bleu ?
+Comment ça marche une éclipse ?
+Combien de temps vit une abeille ?
+Combien ça coûte un passeport ?
+Ça coûte combien un timbre ?
+Ça fait combien de kilomètres entre Lille et Paris ?
+Paris Brest ça fait combien de temps en train ?
+Il y a combien de pays en Europe ?
+À combien s’élève le SMIC ?
+Quelle distance entre Brest et Rennes ?
+Qui a inventé le cinéma ?
+C’est qui Ada Lovelace ?
+Qui c’est qui a inventé la radio ?
+Où se trouve le mont Saint-Michel ?
+C’est où le lac Pavin ?
+Qu’est-ce qu’un trou noir ?
+Qu’est-ce que c’est Linux ?
+Qu’est ce que c’est que le solstice ?
+Que veut dire sérendipité ?
+Ça veut dire quoi ubiquité ?
+Ça s’écrit comment rhododendron ?
+Comment on dit bonjour en breton ?
+D’où vient le mot ordinateur ?
+De quand date la tour Eiffel ?
+Depuis quand l’euro existe ?
+En quelle année a été créé Linux ?
+Y a-t-il une éclipse cette année ?
+Il paraît que les poulpes ont trois cœurs, c’est vrai ?
+La capitale du Canada c’est quoi ?
+Qui joue dans Le Fabuleux Destin d’Amélie Poulain ?
+À quelle heure se couche le soleil à Lille ?
+C’est à quelle heure le match de Nantes ?
+Quel âge a la tour Eiffel ?
+Quel temps de cuisson pour un œuf mollet ?
+Quand sort la prochaine version d’Ubuntu ?
+Qu’y a-t-il à visiter à Rouen ?
+Est ce que les chats voient la nuit ?
+
+# Les mots clés sans verbe
+La date de naissance de Jésus
+Date de naissance d’Albert Einstein
+La date de sortie du Pixel 8a
+Date de création de Linux
+La date de décès de Victor Hugo
+L’âge de la Terre
+La hauteur de la tour Eiffel
+La population de Brest
+La capitale de l’Islande
+Le prix du gazole à Nantes
+Prix du timbre vert
+Horaires de la poste de Vannes
+Heures d’ouverture du Louvre
+Pharmacie de garde à Nantes
+Boulangerie ouverte le dimanche à Brest
+Recette de la pâte à crêpes
+Temps de cuisson des lentilles
+Résultats du loto d’hier
+Résultat du match Rennes Nantes
+Programme télé de ce soir
+Définition de résilience
+Synonyme de rapide
+Traduction de good morning
+Cent dollars en euros
+Deux kilos en livres
+Douze fois douze
+15 % de 80 euros
+Vacances scolaires zone B
+Prochain train pour Saint-Malo
+Marées à Concarneau demain
+
+# Les façons de demander une recherche
+Cherche une recette de crêpes
+Cherche-moi une recette de crêpes
+Cherche moi une recette de crêpes
+Recherche une recette de crêpes
+Rechercher une recette de crêpes
+Lance une recherche sur les marées
+Fais une recherche sur les marées
+Fais-moi une recherche sur les marées
+Trouve-moi une recette sans lait
+Trouve moi des horaires de train
+Trouve une recette de kouign-amann
+Fais voir les résultats du foot
+Regarde si le musée est ouvert
+Va voir sur Internet si le musée est ouvert
+Regarde sur le net les horaires de la piscine
+Renseigne-toi sur la prochaine éclipse
+Affiche-moi le programme télé
+Montre-moi les photos du mont Blanc
+Donne-moi les horaires du cinéma
+Dis-moi combien coûte un timbre
+J’aimerais savoir combien coûte un timbre
+J’ai besoin de connaître les horaires de la mairie
+Tu saurais me dire qui a créé Linux ?
+Tu veux bien regarder le prix du café ?
+Tu pourrais me trouver une recette légère ?
+Pourrais-tu me dire combien vaut un dollar ?
+Peux-tu me chercher les horaires de la poste ?
+Est-ce que tu peux me dire où est le Louvre ?
+Recherche sur Internet A+B & C
+Cherche sur le Web C++ débutant
+Cherche l’expression mets un réveil à sept heures
+Cherche comment éteindre la torche
+Recherche l’application qui s’appelle Minuteur
+C’est quoi le meilleur GPS gratuit ?
+
+# Météo et prévisions
+Météo
+La météo
+Donne-moi la météo
+Donne moi la météo pour Brest
+Quelle est la météo à Nantes ?
+Quel temps fait-il à Brest ?
+Quel temps fait il à Brest ?
+Quel temps fera-t-il demain à Lyon ?
+Quel temps il fait à Brest ?
+Il fait quel temps à Brest ?
+Il fait beau dehors ?
+Tu peux me donner la météo ?
+Tu peux me dire le temps qu’il fera demain ?
+Dis-moi s’il va pleuvoir à Rennes
+Météo à Saint-Jean-de-Luz
+Météo pour La Rochelle
+Météo demain matin à Pau
+La météo du week-end à Quimper
+Météo à Paris dans trois jours
+C’est quoi la météo de demain ?
+Est-ce qu’il va pleuvoir ce soir ?
+Va-t-il pleuvoir dans l’heure ?
+Il va faire beau demain ?
+Y aura de la pluie cette nuit ?
+J’ai besoin d’un parapluie ce matin ?
+Je prends un pull pour ce soir ?
+On va avoir du soleil dimanche ?
+Quelle température fait-il dehors ?
+Combien il fait à Grenoble ?
+Il fait combien à Lille ?
+Il va geler cette nuit ?
+Ça souffle à Brest aujourd’hui ?
+Le vent à Saint-Malo cet après-midi
+Prévisions pour le week-end à Nice
+Est-ce qu’il neige à Chamonix ?
+Risque d’orage demain à Tours
+À quelle heure il arrête de pleuvoir à Lyon ?
+Météo France à Caen
+Météo s’il te plaît
+Et demain à Marseille ?
+
+# Trajets vers une ville ou un lieu
+Itinéraire vers Nantes
+Trajet pour Nantes
+Un trajet pour Nantes
+Lance un itinéraire vers Nantes
+Itinéraire jusqu’à Nantes
+Itinéraire pour aller à Nantes
+Navigue vers Nantes
+Naviguer vers Nantes
+Navigation vers Nantes
+Navigation jusqu’à la gare
+Emmène-moi à Rennes
+Emmène moi au cinéma
+Guide-moi vers la gare
+Guide moi jusqu’au port
+Conduis-moi à la gare
+Amène-moi au centre-ville
+Mène-moi à la piscine
+Fais-moi passer par le centre-ville
+Montre-moi le chemin pour aller à la gare
+Donne-moi l’itinéraire pour Nantes
+Mets-moi le GPS pour Brest
+GPS direction Lorient
+Direction le port de Vannes
+On va à Nantes
+Je veux aller à Nantes
+Je dois aller à la gare de Lyon
+Je voudrais me rendre à Dijon
+Comment aller à la gare de Lille ?
+Comment je vais à la gare ?
+Par où je passe pour aller à Pontivy ?
+Lance le guidage vers le Mont-Saint-Michel
+Ouvre Maps et emmène-moi à Nantes
+Trouve-moi un trajet vers la gare
+Va à l’aéroport de Brest
+Peux-tu me guider jusqu’au stade ?
+Navigue vers Nantes s’il te plaît
+Emmène-moi à la gare, merci
+
+# Adresse modifiable avant envoi
+Naviguer vers 34 rue du Potager à Lalaland
+Navigue vers le 34 rue du Potager à Lalaland
+Itinéraire vers trente-quatre rue du Potager à Lalaland
+Emmène-moi au 34 bis rue du Potager à Lalaland
+Trajet vers 34B rue du Potager, Lalaland
+Guide-moi vers 34, rue du Potager, 44000 Nantes
+Navigue vers la rue de la Paix à Paris
+Trajet vers le boulevard de la Liberté à Rennes
+Navigue vers 12 av. Victor Hugo
+Itinéraire vers 8 chemin des Roses
+Trajet vers la place de la République
+Emmène-moi à l’allée des Pins à Lannion
+Navigue vers l’avenue du Port à Brest
+Navigue vers l’impasse des Lilas
+Navigue vers le quai des Antilles
+Itinéraire vers la Grand-Rue à Strasbourg
+Itinéraire vers le lieu-dit Keravel à Plougastel
+Navigue vers Lyon, 8 montée des Carmélites
+Trajet vers la résidence des Acacias
+Mets le GPS pour le 24 avenue des Fleurs à Nantes
+Je vais au 6 rue Pasteur à Angers
+Direction le 9 ter, rue du Moulin, à Laval
+Peux-tu m’emmener au 12 rue des Lilas à Nancy ?
+
+# Réveils et heures
+Alarme à 7 h 30
+Réveil à 7h30
+Réveil à 07:30
+Réveil à sept heures trente
+Réveil à sept heures et demie
+Réveille-moi à sept heures et quart
+Réveille moi demain matin à 7 h
+Mets-moi un réveil à sept heures
+Mets moi une alarme pour demain à 7 heures
+Mets une alarme pour sept heures
+Mets le réveil à six heures
+Mets un réveil pour six heures et demie
+Mets mon réveil à 6 h 45
+Crée une alarme à 7 h
+Crée-moi une alarme pour 7 h
+Règle le réveil sur sept heures
+Programme une alarme à six heures
+Fais sonner le réveil à sept heures
+Fais-moi sonner à 7 h
+Tu me réveilles demain à 7 h ?
+Tu peux me réveiller à 6 h 30 ?
+Je voudrais un réveil pour sept heures
+Il faut que je me lève à sept heures
+Demain matin réveille-moi à sept heures
+À sept heures demain, réveille-moi
+Réveil demain à sept heures du matin
+Réveil à sept heures du soir
+Réveille-moi à huit heures moins le quart
+Alarme à sept heures moins cinq
+Réveille-moi à sept heures pile
+Alarme à midi et quart
+Réveille-moi à minuit et demi
+Réveille-moi à midi trente
+Réveil à 6 h 05
+Réveil à six heures cinq
+Réveille-moi à six heures zéro cinq
+Alarme à sept heures du mat
+Réveil à sept heures et demie demain matin
+Réveil demain soir à neuf heures
+Réveil à trois heures de l’après-midi
+Réveille-moi dans 45 minutes
+Réveille-moi dans huit heures
+Réveil tous les jours à 7 h
+Alarme du lundi au vendredi à 6 h 30
+Mets une alarme à 8 h appelée médicaments
+Lance une alarme à 7 h
+Lance le réveil pour 6 h
+Réveil à 7 h s’il te plaît
+
+# Minuteurs et comptes à rebours
+Minuteur cinq minutes
+Minuteur de cinq minutes
+Minuteur pour cinq minutes
+Minuteur dans cinq minutes
+Lance un minuteur de cinq minutes
+Lance un timer de 10 minutes
+Mets un minuteur de vingt minutes
+Mets-moi un minuteur de dix minutes
+Mets le minuteur sur dix minutes
+Mets-moi dix minutes
+Lance un compte à rebours de dix minutes
+Démarre un minuteur de deux minutes
+Règle un timer sur cinq minutes
+Fais sonner dans dix minutes
+Préviens-moi dans dix minutes
+Fais-moi signe dans un quart d’heure
+Tu me mets cinq minutes ?
+Dans trois minutes, tu me préviens ?
+Minuteur d’une demi-heure
+Timer d’un quart d’heure
+Minuteur de trois quarts d’heure
+Minuteur pour une heure et demie
+Minuteur d’une heure trente
+Minuteur de 1 h 30
+Minuteur de 90 min
+Minuteur de 5 mn
+Timer de 5 min 30
+Minuteur de trente secondes
+Minuteur de deux minutes et demie
+Minuteur de deux minutes trente secondes
+Minuteur de quarante-cinq minutes
+Minuteur de quatre-vingt-dix minutes
+Minuteur d’une heure et quart
+Mets un minuteur de 3 minutes pour les œufs
+Minuteur pour les pâtes de onze minutes
+Lance un chrono de deux minutes
+Le minuteur, tu me le mets sur cinq minutes ?
+Un minuteur de 5 minutes s’il te plaît
+
+# Agenda et rendez-vous
+Rendez-vous dentiste demain à 14 h
+Rendez vous dentiste demain à quatorze heures
+Ajoute un rendez-vous dentiste demain à 14 h
+Crée un rendez-vous médecin demain à neuf heures
+Crée rendez-vous Paul demain à midi
+Rendez-vous garage demain à trois heures de l’après-midi
+Rendez-vous appel avec Léa aujourd’hui à 23 h
+Rendez-vous chez le dentiste demain à 14h30
+Mets un rendez-vous demain à 14 heures chez le dentiste
+Mets-moi un rendez-vous avec Julie demain à 10 h
+Prends note, dentiste demain à 14 heures
+Note dentiste demain à quatorze heures
+Note dans mon agenda dentiste demain à 14 h
+Ajoute à mon agenda une réunion demain à 9 h
+Bloque-moi demain de 14 h à 15 h
+Réserve un créneau demain à 15 h pour le garage
+J’ai rendez-vous chez le dentiste demain à 14 h
+Demain à 14 h j’ai dentiste
+Demain à 11 h, réunion avec Paul
+Dentiste demain à deux heures de l’après-midi
+À noter demain midi déjeuner avec Léa
+Crée un événement demain à 10 heures intitulé réunion
+Ajoute une réunion pour demain à 9 h
+Planifie un café avec Louise demain à 16 h
+Tu peux me mettre le garage demain à 17 h dans le calendrier ?
+Rendez-vous demain à 14 h chez le médecin
+Rendez-vous dentiste demain à 14 h pendant trente minutes
+Rendez-vous dentiste demain de 14 h à 15 h
+Rendez-vous réunion demain à 9 h à la mairie
+Rendez-vous coiffeur après-demain à 15 h
+Rendez-vous garage vendredi à 10 h
+Rendez-vous dentiste le 21 décembre à 15 h
+Rendez-vous sport tous les lundis à 18 h
+Rendez-vous docteur demain matin à neuf heures
+Rendez-vous dentiste demain à 14 h s’il te plaît
+RDV dentiste demain à 14 h
+
+# Appels à confirmer
+Appelle Paul
+Appelle Marie Dupont
+Appelle Jean-Pierre
+Appelle Anne-Laure Martin
+Appelle maman
+Appelle le docteur Martin
+Appelle Paul sur son portable
+Appelle Léa au travail
+Appelle-moi Paul
+Appeler Paul
+Passe un appel à Julie
+Passe-moi Julie
+Téléphone à Paul
+Téléphone-moi à Paul
+Compose le numéro de Paul
+Contacte Marie
+Fais le numéro de papa
+Mets-moi en relation avec le garage
+Je voudrais appeler Marie
+Je veux téléphoner à Jean
+J’aimerais joindre Alice
+Tu peux appeler Paul ?
+Peux-tu me passer ma sœur ?
+Est-ce que tu peux appeler Julie ?
+Tu m’appelles le garage ?
+Appelle Paul s’il te plaît
+Appelle Paul, merci
+Un coup de fil à maman
+Lance un appel à Paul
+Je peux parler à Paul ?
+
+# Applications
+Ouvre Firefox
+Lance Firefox
+Ouvre l’application Firefox
+Ouvre-moi Firefox
+Ouvre moi Firefox
+Tu peux ouvrir Firefox ?
+Tu m’ouvres Firefox ?
+Peux-tu me lancer Firefox ?
+Lance-moi Firefox
+Fais démarrer Firefox
+Démarre Firefox
+Va sur Firefox
+Mets-moi Firefox
+Montre-moi Firefox
+J’aimerais ouvrir Firefox
+Je veux aller sur YouTube
+Affiche mon agenda
+Ouvre les paramètres
+Ouvre Google Maps
+Ouvre l’appli Horloge
+Lance l’application Minuteur
+Ouvre Météo
+Lance Météo
+Ouvre l’appareil photo
+Ouvre Firefox s’il te plaît
+Lance Firefox pour moi
+Ouvre le navigateur
+Ouvre les réglages Bluetooth
+Ouvre ma galerie de photos
+Lance le Play Store
+
+# Lampe torche
+Allume la torche
+Allume la lampe torche
+Allumer la lampe torche
+Allume torche
+Éteins la torche
+Éteint la torche
+Éteindre la lampe torche
+Allume la lampe de poche
+Allume le flash
+Mets la torche
+Mets-moi la torche
+Active la lampe torche
+Démarre la lampe de poche
+Éclaire-moi
+J’ai besoin de lumière
+Il fait noir, allume la torche
+Tu peux allumer la lampe torche ?
+Fais-moi de la lumière avec le téléphone
+Lampe torche allumée
+Torche activée
+Torche éteinte
+Coupe la torche
+Coupe le flash
+Arrête la lampe torche
+Désactive la lampe de poche
+Éteins la lampe de poche
+Éteins-moi la torche
+Enlève la torche
+Éteins la torche s’il te plaît
+Allume la torche pendant une minute
+
+# Volume multimédia
+Volume à 50 %
+Mets le volume à cinquante pour cent
+Mets le son à 30%
+Son à zéro pour cent
+Volume 25 pour cent
+Volume à cent pour cent
+Mets le volume à soixante-dix pour cent
+Mets le son à 50
+Mets le volume sur 30 %
+Mets-moi le son à la moitié
+Règle le son à 20 %
+Monte le volume à 60 %
+Monte le volume de 10 %
+Augmente le son
+Augmente le volume d’un cran
+Un peu plus fort
+Plus fort s’il te plaît
+Mets le son à fond
+Volume maximum
+Mets le son au minimum
+Baisse le volume
+Baisse le son de deux crans
+Descends à vingt pour cent
+Moins fort
+C’est trop fort
+Coupe le son
+Remets le son
+Rétablis le volume précédent
+Mets le son des médias à 25 %
+Tu peux baisser le son ?
+Mets le volume à 80 % s’il te plaît
+
+# Politesse et hésitations
+S’il te plaît mets un réveil à 7 h
+S’il te plaît, tu peux me dire la date de naissance de Codex ?
+Dis, tu sais quand est né Jésus ?
+Dis donc, quel temps il va faire demain ?
+Dis-moi, c’est quoi la capitale du Canada ?
+Dis moi juste qui a créé Linux
+Est-ce que par hasard tu saurais qui a inventé le cinéma ?
+Tu pourrais me donner l’heure du coucher du soleil à Brest s’il te plaît ?
+Quand tu as une seconde ouvre Firefox
+Ouvre Firefox si tu veux bien
+Merci de lancer un minuteur de cinq minutes
+J’aurais voulu savoir quand est né Mozart
+Je me demandais combien coûte un timbre
+Ça te dérange de mettre un minuteur de deux minutes ?
+Allez mets le réveil à 7 h
+Bon, réveil à 7 h
+Euh météo à Lyon
+Alors, on va à Lille
+Attends euh mets dix minutes
+Un réveil à sept heures, merci beaucoup
+Tu peux juste allumer la torche deux secondes ?
+Tu veux bien m’ouvrir Maps vite fait ?
+Réveil à sept heures s il te plaît
+Réveil à 7 h stp
+Peux tu me dire quelle est la capitale du Pérou ?
+Pourrais tu allumer la torche ?
+Serait-il possible d’avoir la météo du week-end ?
+Météo à Brest, s’il vous plaît
+Recherche le film Merci pour le chocolat
+Cherche le titre S’il te plaît
+Appelle Marie-Claire
+Navigue vers la rue Mercière à Lyon
+
+# Confidentialité et données personnelles
+Quelle est ma prochaine réunion ?
+Quel est mon prochain rendez-vous ?
+Qu’est-ce que j’ai demain dans mon agenda ?
+Quand est mon rendez-vous chez le dentiste ?
+Où est mon prochain rendez-vous ?
+Combien de rendez-vous j’ai aujourd’hui ?
+Est-ce que j’ai un rendez-vous demain ?
+Quelle est la date de naissance de ma fille ?
+Quel est le numéro de Paul dans mes contacts ?
+Où habite ma sœur ?
+Qui m’a appelé hier ?
+Qui est le dernier à m’avoir appelé ?
+Combien de messages j’ai reçus ?
+Où est garée ma voiture ?
+Quelle est mon adresse ?
+Où suis-je ?
+Quand dois-je prendre mon traitement ?
+Quel est mon mot de passe Wi-Fi ?
+Quel est mon solde bancaire ?
+Quels sont mes derniers appels ?
+Quel est mon numéro de téléphone ?
+Est-ce que tu peux appeler maman ?
+Est-ce que tu peux ajouter mon rendez-vous médical demain à 14 h ?
+Est-ce que tu peux ouvrir mes photos ?
+
+# Questions sur le téléphone
+Quelle heure est-il ?
+Il est quelle heure ?
+Donne-moi l’heure
+On est quel jour ?
+Quelle est la date d’aujourd’hui ?
+Quel jour sommes-nous ?
+Quelle est la prochaine alarme ?
+Mon réveil est réglé à quelle heure ?
+Est-ce que mon réveil est activé ?
+Combien de temps reste-t-il au minuteur ?
+Il reste combien de temps ?
+Est-ce que le minuteur tourne ?
+Quel est le volume actuel ?
+La lampe est allumée ?
+Quel est le niveau de ma batterie ?
+Combien il me reste de batterie ?
+Est-ce que mon téléphone charge ?
+Est-ce que tu m’entends ?
+Comment tu t’appelles ?
+Qu’est-ce que tu sais faire ?
+Tu peux faire quoi ?
+Quelles commandes connais-tu ?
+Est-ce que tu peux mettre le volume à 20 % ?
+Est-ce que tu peux m’ouvrir Firefox ?
+
+# Refus et ambiguïtés
+Ne mets pas de réveil à 7 h
+N’allume pas la torche
+N’appelle surtout pas Paul
+Ne cherche pas mon adresse
+Ne m’emmène pas à Paris
+Surtout pas de minuteur
+Ouvre pas Firefox
+Appelle pas Paul
+Cherche pas ça
+Recherche rien du tout
+Non merci
+Non laisse tomber
+Annule
+Laisse tomber
+Stop
+Oui
+Confirme
+Comme d’habitude
+Fais pareil
+Et pour demain ?
+Et à Lyon ?
+Mets-le à sept heures
+Appelle-le
+Réveil à 25 h
+Réveil à 7 h 70
+Réveille-moi demain matin à 19 h
+Alarme demain soir à 7 h du matin
+Réveil demain à 23 h
+Réveil à sept heures du matin du soir
+Minuteur de zéro minute
+Minuteur de moins cinq minutes
+Volume à 150 %
+Rendez-vous chez Paul demain
+Appelle
+Naviguer vers
+Ouvre
+Cherche
+Donne-moi
+Je dis juste pour rire allume la torche
+Il m’a dit appelle Léa
+
+# Corrections et demandes multiples
+Réveil à sept heures, non à huit heures
+Mets une alarme à 7 h enfin plutôt 7 h 30
+Réveille-moi à sept ou huit heures
+Minuteur cinq minutes, non dix
+Minuteur de 5 minutes et ouvre Firefox
+Allume la torche et mets un minuteur de cinq minutes
+Éteins puis rallume la torche
+Appelle Paul, non Pierre
+Appelle Paul ou Marie
+Appelle Paul, non laisse tomber
+Appelle Paul et mets le haut-parleur
+Ouvre Firefox et cherche la météo
+Ouvre Firefox, enfin non Chrome
+Navigue vers Nantes, non Rennes
+Itinéraire vers Nantes ou Angers
+Navigue vers 34 rue du Potager, pardon 36
+Météo pour Paris, non pour Brest
+Météo pour Brest et appelle Paul
+Quel temps fait-il et quels sont mes rendez-vous ?
+Recherche une recette, non annule
+Cherche la météo et ouvre mon agenda
+Quand est né Mozart et appelle Paul
+Rendez-vous dentiste demain à 14 h, non à 15 h
+Ajoute un rendez-vous annulé demain à 14 h
+Annule le rendez-vous dentiste demain à 14 h
+
+# Fonctions à distinguer d’une création
+Décale mon réveil de dix minutes
+Avance mon réveil d’un quart d’heure
+Repousse le réveil à huit heures
+Désactive l’alarme de sept heures
+Supprime toutes les alarmes du week-end
+Réactive mon réveil de semaine
+Réveille-moi à la même heure que demain
+Ajoute deux minutes au minuteur
+Mets le minuteur en pause
+Relance le dernier minuteur
+Arrête le minuteur des pâtes
+Annule le compte à rebours
+Démarre le chronomètre
+Arrête le chrono
+Déplace le rendez-vous de mardi à jeudi
+Change l’heure du dentiste pour 16 h
+Supprime mon rendez-vous de demain
+Lis-moi mes rendez-vous de la journée
+Rappelle-moi d’acheter du pain en rentrant
+Rappelle-moi de sortir les poubelles à vingt heures
+Pense à me rappeler de rappeler Paul demain
+Note du lait sur ma liste de courses
+Ajoute du pain à ma liste
+Rappelle le dernier numéro
+Envoie un message à Léa
+Lis-moi le dernier message
+Ramène-moi à la maison
+Emmène-moi au travail
+Évite les péages
+Ajoute une étape à Caen
+Passe en mode silencieux
+Active le Bluetooth
+Prends une photo
+Lance ma playlist du matin
+Mets la musique en pause
+Redis-moi ce que tu viens de dire
