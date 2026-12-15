@@ -70,6 +70,25 @@ class BackgroundReviewTest {
         controller.pause().destroy()
     }
 
+    @Test fun personalSearchNamesTheWebAndSendsOnlyAfterTheTap() {
+        val text = "Quelle est ma prochaine réunion"
+        val search = Commands.parse(text) as Command.Search
+        val result = TurnResult.Review(text, search.reviewMessage())
+        val controller = Robolectric.buildActivity(AssistantPanel::class.java, pending(result)).setup()
+        val panel = controller.get()
+        main.idle()
+        assertNull(shadowOf(panel).nextStartedActivity)
+        val found = arrayListOf<View>()
+        panel.window.decorView.findViewsWithText(found, "Confirmer", View.FIND_VIEWS_WITH_TEXT)
+        assertTrue(found.isEmpty())
+        panel.window.decorView.findViewsWithText(found, "Rechercher sur le Web", View.FIND_VIEWS_WITH_TEXT)
+        found.single().performClick()
+        main.idleFor(Duration.ofMillis(600))
+        assertEquals(text, shadowOf(panel).nextStartedActivity.data?.getQueryParameter("q"))
+        assertNull(shadowOf(panel).nextStartedActivity)
+        controller.pause().destroy()
+    }
+
     @Test fun unknownCommandShowsEditableTextWithoutActing() {
         val result = TurnResult.Review("alarme à quinze ou seize", "Commande non reconnue. Corrige le texte.")
         assertEquals("Touche pour corriger la commande", result.notificationPrompt())

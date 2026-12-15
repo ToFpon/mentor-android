@@ -20,6 +20,10 @@ internal fun Command.confirmedByUser(): Command =
 internal val Command.Search.personal: Boolean
     get() = Privacy.isPersonal(query, explicit = origin == Command.Search.Origin.EXPLICIT)
 
+/** Confirmation button: a personal search names where it goes, « Confirmer » reads like a local lookup. */
+internal fun Command.confirmLabel(default: String) =
+    if (this is Command.Search && !quick) "Rechercher sur le Web" else default
+
 /** Shown above a personal search waiting for review. */
 internal fun Command.Search.reviewMessage() =
     if (origin == Command.Search.Origin.IMPLIED) "Demande personnelle · Rien n’est envoyé sans ton accord"
