@@ -8,7 +8,7 @@ Assistant vocal en français pour Pixel 8a et Android 12+ ARM64. Android transcr
 | --- | --- | --- |
 | ![Orbe violet et saisie](docs/accueil.png) | ![Choix du nom et de la voix](docs/preferences.png) | ![Commandes par catégorie](docs/exemples.png) |
 
-Aperçus générés sous Android 15 simulé. Les rubans de l’orbe réagissent au niveau sonore du micro quand l’écoute est active. Pour essayer une commande, touche un exemple, modifie le texte si nécessaire puis touche la flèche. Tu peux aussi écrire ta propre demande.
+**Préférences → Couleurs** change la teinte de l’orbe, des boutons et du panneau : violet (par défaut), bleu, turquoise, vert, ambre, rose, ou « Système » (Material You, d’après le fond d’écran). Le verre sombre et les textes restent les mêmes. Aperçus générés sous Android 15 simulé. Les rubans de l’orbe réagissent au niveau sonore du micro quand l’écoute est active. Pour essayer une commande, touche un exemple, modifie le texte si nécessaire puis touche la flèche. Tu peux aussi écrire ta propre demande.
 
 ## Essayer sur le Pixel
 
