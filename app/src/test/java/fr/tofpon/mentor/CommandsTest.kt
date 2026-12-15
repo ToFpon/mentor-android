@@ -6,6 +6,27 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 class CommandsTest {
+    @Test fun meetingWithOrWithoutPreposition() {
+        val today = LocalDate.of(2026, 12, 31)
+        for (text in listOf("rendez-vous dentiste demain à 14h", "rendez-vous dentiste demain  14h",
+            "rendez vous dentiste demain 14 h", "rendez-vous dentiste demain quatorze heures")) {
+            val meeting = Commands.parse(text, today) as? Command.Meeting
+            assertNotNull(text, meeting)
+            assertEquals("dentiste", meeting!!.title)
+            assertEquals(LocalDate.of(2027, 1, 1), meeting.date)
+            assertEquals(LocalTime.of(14, 0), meeting.time)
+        }
+        val titled = Commands.parse("Rendez-vous Préparer demain ensemble aujourd'hui à 15h", today) as Command.Meeting
+        assertEquals("Préparer demain ensemble", titled.title)
+        val visit = Commands.parse("Ajoute un rendez-vous Dr Martin aujourd’hui 14 h 30", today) as Command.Meeting
+        assertEquals("Dr Martin", visit.title)
+        assertEquals(today, visit.date)
+        assertEquals(LocalTime.of(14, 30), visit.time)
+        for (suffix in listOf("", "25h", "14h60", "14h et appelle Paul")) {
+            assertNull(Commands.parse("rendez-vous dentiste demain $suffix", today))
+        }
+    }
+
     @Test fun alarm() {
         for (text in listOf("mets une alarme à sept heures et demie", "alarme à 7h30", "réveille-moi à 07:30")) {
             assertEquals(LocalTime.of(7, 30), (Commands.parse(text) as Command.Alarm).time)

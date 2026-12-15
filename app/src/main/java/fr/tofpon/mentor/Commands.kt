@@ -165,6 +165,10 @@ object Commands {
         return if (at.isBefore(now)) Command.Alarm(at) else null
     }
 
+    private const val MEETING = """(?:(?:ajoute|crée) (?:un )?)?rendez[- ]vous (.+?) (demain|aujourd'hui|aujourd’hui) """
+    private val meetingWithAt = Regex(MEETING + "à (.+)")
+    private val meetingWithoutAt = Regex(MEETING + "(.+)")
+
     // Match the entire request. A title, a search or a second action is not a lookup.
     private val nextMeeting = Regex(
         """(?:(?:dis[- ]moi,?|(?:est[- ]ce que )?tu peux me dire|peux[- ]tu me dire) )?""" +
@@ -216,11 +220,13 @@ object Commands {
             .matchEntire(s.trimEnd('.', '!', '?').trim())?.let {
             return alarm(it.groupValues[1], now)
         }
-        Regex("""(?:(?:ajoute|crée) (?:un )?)?rendez[- ]vous (.+?) (demain|aujourd'hui|aujourd’hui) à (.+)""")
-            .matchEntire(s)?.let {
-                val date = if (it.groupValues[2] == "demain") today.plusDays(1) else today
-                return Command.Meeting(raw.substring(it.groups[1]!!.range), date, time(it.groupValues[3]) ?: return null)
-            }
+        // Prefer an explicit date + "à" even if the title itself contains "demain".
+        val meeting = meetingWithAt.matchEntire(s) ?: meetingWithoutAt.matchEntire(s)
+        if (meeting != null) {
+            val date = if (meeting.groupValues[2] == "demain") today.plusDays(1) else today
+            val at = time(meeting.groupValues[3]) ?: return null
+            return Command.Meeting(raw.substring(meeting.groups[1]!!.range), date, at)
+        }
         if (webQuestion.matches(raw))
             return if (secondInstruction.containsMatchIn(raw)) null else Command.Search(raw, Command.Search.Origin.IMPLIED)
         return null

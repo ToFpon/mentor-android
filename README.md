@@ -109,7 +109,7 @@ Pour les appels, en cas de silence ou de réponse incertaine, vérifie le texte 
 
 Pour les commandes en une phrase, une mémoire tampon de dix secondes maximum permet de réécouter la phrase avec le nom. Aucun fichier audio n’est créé.
 
-Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Vérifie la date, l’heure et le titre dans l’agenda. Les alarmes acceptent « demain » seulement quand la prochaine occurrence de l’heure tombe demain : Horloge règle toujours la prochaine occurrence, un « demain à 7 h » dit à 5 h sonnerait le jour même. Vérifie le résultat dans Horloge.
+Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Tu peux dire « rendez-vous dentiste demain à 14 h » ou « rendez-vous dentiste demain 14 h ». Vérifie la date, l’heure et le titre dans l’agenda. Les alarmes acceptent « demain » seulement quand la prochaine occurrence de l’heure tombe demain : Horloge règle toujours la prochaine occurrence, un « demain à 7 h » dit à 5 h sonnerait le jour même. Vérifie le résultat dans Horloge.
 
 ## Choisir Mentor sur Pixel
 
