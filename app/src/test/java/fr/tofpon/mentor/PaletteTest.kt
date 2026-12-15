@@ -26,7 +26,7 @@ class PaletteTest {
         val after = Palette.toHsv(blue)
         assertEquals(before[0] + 218f - Palette.VIOLET, after[0], 1f)   // turned by exactly blue − violet
         assertEquals(before[1], after[1], .01f)          // same saturation
-        assertEquals(before[2], after[2], .01f)          // same brightness: text contrast unchanged
+        assertEquals(before[2], after[2], .01f)          // same HSV value (not the same contrast)
         assertEquals(0xff, blue ushr 24)                 // same opacity
     }
 

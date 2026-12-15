@@ -12,8 +12,10 @@ import kotlin.math.sin
 
 /**
  * Colour palettes. The violet design stays the same: every drawn colour keeps its saturation,
- * brightness and opacity, only its hue turns from Mentor's violet to the chosen one. Whites and
- * greys do not move, so the contrast of the texts is unchanged.
+ * HSV value and opacity, only its hue turns from Mentor's violet to the chosen one; whites and
+ * greys do not move. The same HSV value does not mean the same contrast (perceived luminance
+ * depends on the hue): about 9.8:1 for the selected button text in violet, 15:1 in green, both
+ * very readable. Check a new palette's lightest colours against dark text before adding it.
  */
 internal object Palette {
     /** Hue of Mentor's violet, the reference of all the colours written in the code. */
