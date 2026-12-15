@@ -245,7 +245,7 @@ open class AssistantPanel : CommandActivity() {
                     status.text = "${outcome.message}\n${command.label}"
                     accept.text = "Confirmer"
                     accept.setOnClickListener {
-                        if (entry.text.toString() == outcome.text) submit(command)
+                        if (entry.text.toString() == outcome.text) submit(command.confirmedByUser())
                         else reviewEdit()
                     }
                 }
@@ -274,7 +274,7 @@ open class AssistantPanel : CommandActivity() {
         if (command == null) status.text = "Commande non reconnue. Corrige le texte."
         else if (command.quick) submit(command)
         else if (command is Command.Navigate) reviewAddress(command)
-        else sheet("Confirmer la demande", command.label, listOf("Confirmer")) { submit(command) }
+        else sheet("Confirmer la demande", command.label, listOf("Confirmer")) { submit(command.confirmedByUser()) }
     }
 
     private fun showStatus(message: String) {

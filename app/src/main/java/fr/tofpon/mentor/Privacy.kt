@@ -1,0 +1,67 @@
+package fr.tofpon.mentor
+
+/**
+ * Decides whether a text may leave the phone (web search, weather lookup) without the user
+ * having seen it. Personal requests and questions about the phone itself stay local: they
+ * are shown for review and only a confirmation of that exact text sends them.
+ *
+ * False positives are accepted on purpose (« Mon voisin Totoro »): they cost one tap.
+ */
+internal object Privacy {
+    // Request openers that only address Mentor: removed before looking for personal words,
+    // so « tu peux me dire » or « donne-moi » do not count as « me » or « tu ».
+    private val opener = Regex(
+        """^(?:est[- ]ce que |par hasard |dis[- ]moi,? |s'il te plaît,? |""" +
+            """(?:tu (?:peux|pourrais|sais|saurais)|peux[- ]tu|pourrais[- ]tu|sais[- ]tu|saurais[- ]tu)""" +
+            """(?: me (?:dire|donner|trouver|rappeler|chercher|expliquer))? |""" +
+            """(?:dis|donne|trouve|rappelle|explique|montre|cherche|recherche)[- ]moi,? |""" +
+            """je (?:voudrais|veux|aimerais|souhaite) (?:savoir|connaître) )"""
+    )
+    private const val W = """(?<![\p{L}\p{N}])"""
+    private const val E = """(?![\p{L}\p{N}])"""
+    // First person and Mentor itself: « mon adresse », « où suis-je », « tu m'entends ? ».
+    private val own = Regex(
+        "$W(?:mon|ma|mes|je|me|moi)$E|$W[jm]'|$W(?:tu|toi)$E|${W}t'|-tu$E"
+    )
+    // The phone's own state, personal even without a possessive (« quelle est la prochaine alarme ? »).
+    private val phoneState = Regex(
+        "$W(?:batterie|alarmes?|réveils?|minuteurs?|agenda|rendez-vous|réunions?|contacts|" +
+            "mot de passe|code pin|solde|traitement|médicaments?)$E|" +
+            "${W}volume (?:actuel|du téléphone|sonore)$E|" +
+            "${W}(?:quelle heure est-il|il est quelle heure|quel jour sommes-nous|on est quel jour|quel jour on est|" +
+            "quelle est la date d'aujourd'hui|quelle date sommes-nous|on est le combien)$E"
+    )
+
+    // « Est-ce que tu peux appeler Julie ? » asks Mentor to act, it is no question for the web.
+    // Only « tu peux me dire / donner … » introduces a question.
+    private val request = Regex(
+        """^(?:est-ce que )?(?:par hasard )?(?:tu (?:peux|pourrais|voudrais)|peux-tu|pourrais-tu|voudrais-tu)""" +
+            """(?! me (?:dire|donner|trouver|expliquer|rappeler)$E)$E"""
+    )
+
+    private fun normalized(text: String) = text.lowercase()
+        .replace('’', '\'').replace('‑', '-')
+        .replace(Regex("""[\s\p{Zs}]+"""), " ")
+        .trim().trimEnd('?', '!', '.', ' ')
+
+    /** The text with Mentor's own openers removed, as seen by the privacy check. */
+    internal fun core(text: String): String {
+        var s = normalized(text)
+        while (true) {
+            val next = opener.find(s)?.let { s.substring(it.range.last + 1) } ?: return s
+            s = next
+        }
+    }
+
+    /**
+     * [explicit]: the user asked for a web search (« cherche … »). Words about the phone are then
+     * search terms (« cherche l'application Minuteur »); only the first person still holds it back.
+     */
+    fun isPersonal(text: String, explicit: Boolean = false): Boolean {
+        if (request.containsMatchIn(normalized(text))) return true
+        val core = core(text)
+        return own.containsMatchIn(core) || !explicit && phoneState.containsMatchIn(core)
+    }
+
+    fun mayLeave(text: String, explicit: Boolean = false) = !isPersonal(text, explicit)
+}

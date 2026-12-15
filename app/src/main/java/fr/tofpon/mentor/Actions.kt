@@ -98,6 +98,15 @@ private fun Activity.dial(name: String, report: (ActionReport) -> Unit) {
 }
 
 fun Activity.perform(command: Command, report: (ActionReport) -> Unit) {
+    // Last barrier before anything reaches an app or the web: covers the weather app,
+    // its web fallback and every path that may have skipped the review.
+    val personal = when (command) {
+        is Command.Search -> !command.confirmed && command.personal
+        is Command.Weather -> Privacy.isPersonal(command.location)
+        else -> false
+    }
+    if (personal)
+        return report(ActionReport("Demande personnelle : rien n’a été envoyé."))
     if (command is Command.Weather) {
         val targets = weatherTargets(command.location)
         if (targets.isNotEmpty()) {

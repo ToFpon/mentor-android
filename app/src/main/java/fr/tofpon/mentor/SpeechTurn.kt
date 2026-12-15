@@ -54,6 +54,8 @@ internal class SpeechTurn(
         if (command == null) return TurnResult.Review(text, "Commande non reconnue. Corrige le texte.")
         if (command.quick) return TurnResult.Accepted(command)
         if (command is Command.Navigate) return TurnResult.Review(text, "Vérifie l’adresse")
+        // Read on screen, never confirmed by voice: the user must see what would be sent.
+        if (command is Command.Search) return TurnResult.Review(text, command.reviewMessage())
         val review = TurnResult.Review(text, "Appel à confirmer")
         if (!prefs.voiceEnabled("confirmation")) return review
         status("Je relis la commande…")

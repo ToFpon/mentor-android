@@ -84,4 +84,28 @@ class WeatherSearchTest {
             assertNull(text, Commands.parse(text))
         }
     }
+
+    private fun nothingLeaves(command: Command): String {
+        var message = ""
+        home.perform(command) { message = it.text }
+        assertNull(shadowOf(home).nextStartedActivity)
+        return message
+    }
+
+    @Test fun personalSearchNeverLeavesWithoutConfirmation() {
+        val search = requireNotNull(Commands.parse("Quel est mon solde bancaire")) as Command.Search
+        assertFalse(search.quick)
+        assertEquals("Demande personnelle : rien n’a été envoyé.", nothingLeaves(search))
+        val sent = home.run { perform(search.confirmedByUser()) {}; shadowOf(this).nextStartedActivity }
+        assertEquals("Quel est mon solde bancaire", sent.data?.getQueryParameter("q"))
+    }
+
+    @Test fun personalWeatherNeverReachesAnAppOrTheWeb() {
+        val mixed = Command.Weather("et quels sont mes rendez-vous")
+        nothingLeaves(mixed)
+        register(weather, "Forecast")
+        register(Intent(Intent.ACTION_SEARCH).setPackage(pkg), "Search")
+        nothingLeaves(mixed)
+        nothingLeaves(Command.Search("météo et ouvre mon agenda"))
+    }
 }
