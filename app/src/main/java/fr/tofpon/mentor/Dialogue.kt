@@ -31,7 +31,7 @@ object Dialogue {
 
     fun prompt(command: Command): String {
         val summary = when (command) {
-            is Command.Torch, is Command.Volume, is Command.App, is Command.Dial,
+            is Command.Torch, is Command.Volume, is Command.Widget, is Command.App, is Command.Dial,
             is Command.CalendarRequest, is Command.Navigate, is Command.Weather -> command.label
             is Command.Alarm -> "Alarme à ${time(command.time)}"
             is Command.Timer -> if (command.minutes == 1) "Minuteur d’une minute"

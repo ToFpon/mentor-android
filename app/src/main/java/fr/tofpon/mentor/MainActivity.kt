@@ -15,9 +15,8 @@ class MainActivity : CommandActivity() {
     private companion object {
         const val ASSISTANT_PATH = "Paramètres → Applications → Applications par défaut → Application d’assistance numérique → Mentor"
     }
-    private val weatherWidget by lazy { WeatherWidget(this) }
-    private lateinit var widgetStatus: TextView
-    private lateinit var removeWidget: Button
+    private val widgets by lazy { PanelWidgets(this) }
+    private lateinit var widgetList: LinearLayout
     private lateinit var assistant: Button
     private lateinit var voiceStatus: TextView
     private lateinit var backgroundPanel: Button
@@ -356,17 +355,14 @@ class MainActivity : CommandActivity() {
         addView(backgroundPanel,-1,-2)
         label("Facultatif en écoute permanente. Autorise Mentor à s’afficher par-dessus les applis pour voir le panneau dès que le nom est reconnu. Sinon, touche la notification.",15f)
         gap(20)
-        label("Widget météo",19f,light)
-        widgetStatus = label("", 15f)
+        label("Mes widgets",19f,light)
+        label("Prononce une phrase pour afficher son widget, téléphone déverrouillé. Rien à placer sur l’écran d’accueil.", 15f)
+        widgetList = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
+        addView(widgetList, -1, -2)
         gap(8)
-        addView(button("Choisir le widget météo") {
-            weatherWidget.choose(this@MainActivity, ::refreshWidget)
-        }, -1, -2)
-        removeWidget = button("Retirer le widget de Mentor") {
-            weatherWidget.remove()
-            refreshWidget()
-        }
-        addView(removeWidget, -1, -2)
+        addView(button("＋ Ajouter un widget") {
+            editWidget(WidgetSettings(), widgets.store) { widgets.choose(this@MainActivity, it, ::refreshWidget) }
+        }.apply { setTextColor(lavender) }, -1, -2)
         gap(20)
         label("Agenda",19f,light)
         gap(8)
@@ -434,7 +430,7 @@ class MainActivity : CommandActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        weatherWidget.save(outState)
+        widgets.save(outState)
         outState.putInt("page", screens.displayedChild)
         outState.putBoolean("hybrid",hybridArmed)
         super.onSaveInstanceState(outState)
@@ -442,7 +438,7 @@ class MainActivity : CommandActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        weatherWidget.restore(savedInstanceState)
+        widgets.restore(savedInstanceState)
         Palette.load(this)          // before any view: colours are read when the views are built
         hybridArmed = savedInstanceState?.getBoolean("hybrid") == true
         screens = ViewFlipper(this).apply {
@@ -487,14 +483,58 @@ class MainActivity : CommandActivity() {
         sheet("Paramètres du téléphone", ASSISTANT_PATH, listOf("Compris"), cancel = false) {}
     }
 
-    private fun refreshWidget() {
-        widgetStatus.text = weatherWidget.description()
-        removeWidget.visibility = if (weatherWidget.id > 0) View.VISIBLE else View.GONE
+    private fun refreshWidget(): Unit = with(widgetList) {
+        removeAllViews()
+        if (widgets.id == 0) {
+            gap(8)
+            addView(button("Choisir le widget météo") {
+                widgets.choose(this@MainActivity, WidgetSettings(weather = true), ::refreshWidget)
+            }, -1, -2)
+        }
+        for (spec in widgets.store.all()) {
+            gap(10)
+            val card = LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                background = panel(surface)
+                setPadding(dp(14), dp(10), dp(14), dp(6))
+            }
+            val name = if (spec.weather) "Météo" else spec.phrases.first()
+            card.addView(Switch(this@MainActivity).apply {
+                text = name
+                textSize = 17f
+                setTextColor(light)
+                isChecked = spec.enabled
+                accent(this)
+                setOnCheckedChangeListener { _, checked -> widgets.store.save(spec.copy(enabled = checked)) }
+            }, -1, -2)
+            card.label(widgets.description(spec), 14f)
+            if (spec.phrases.size > (if (spec.weather) 0 else 1))
+                card.label(spec.phrases.drop(if (spec.weather) 0 else 1).joinToString(" · "), 14f)
+            card.addView(button("Configurer · ${spec.heightLabel} · ${spec.timeLabel}") {
+                val current = widgets.store.get(spec.id) ?: return@button
+                sheet(name, widgets.description(current),
+                    listOf("Phrases et affichage", "Changer de widget", "Retirer de Mentor")) { choice ->
+                    when (choice) {
+                        0 -> editWidget(current, widgets.store) {
+                            widgets.store.save(it)
+                            refreshWidget()
+                        }
+                        1 -> widgets.choose(this@MainActivity, current, ::refreshWidget)
+                        2 -> sheet("Retirer « $name » ?", "Ses phrases et ses réglages seront effacés de Mentor.",
+                            listOf("Retirer")) {
+                            widgets.remove(current.id)
+                            refreshWidget()
+                        }
+                    }
+                }
+            }.apply { setTextColor(lavender); textSize = 14f }, -1, -2)
+            addView(card, -1, -2)
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        weatherWidget.result(this, requestCode, resultCode)
+        widgets.result(this, requestCode, resultCode)
         refreshWidget()
     }
 
@@ -599,7 +639,7 @@ class MainActivity : CommandActivity() {
             feedback.text = "Termine la commande vocale ou arrête l’écoute."
             return
         }
-        val command = Commands.parse(field.text.toString())
+        val command = parseRequest(field.text.toString())
         if (command == null) {
             feedback.text = "Commande non reconnue. Essaie un exemple."
             return

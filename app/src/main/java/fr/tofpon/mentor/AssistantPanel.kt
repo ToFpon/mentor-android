@@ -239,7 +239,7 @@ open class AssistantPanel : CommandActivity() {
                 entry.setText(outcome.text)
                 entry.visibility = View.VISIBLE
                 accept.visibility = View.VISIBLE
-                val command = Commands.parse(outcome.text)
+                val command = parseRequest(outcome.text)
                 if (command is Command.Navigate) return reviewAddress(command)
                 if (command != null) {
                     status.text = "${outcome.message}\n${command.label}"
@@ -270,7 +270,7 @@ open class AssistantPanel : CommandActivity() {
     }
 
     private fun reviewEdit() {
-        val command = Commands.parse(entry.text.toString())
+        val command = parseRequest(entry.text.toString())
         if (command == null) status.text = "Commande non reconnue. Corrige le texte."
         else if (command.quick) submit(command)
         else if (command is Command.Navigate) reviewAddress(command)
@@ -352,7 +352,7 @@ open class AssistantPanel : CommandActivity() {
         status.setPadding(0,0,0,0)
     }
 
-    private val widget by lazy { WeatherWidget(this) }
+    private val widget by lazy { PanelWidgets(this) }
     private var showingWidget = false
     // Keep only this weather request in memory while Android authenticates the user.
     private var weatherToOpen: Command.Weather? = null
@@ -405,12 +405,20 @@ open class AssistantPanel : CommandActivity() {
         entry.visibility = View.GONE
         accept.visibility = View.GONE
         submitted = command
-        val forecast = (command as? Command.Weather)?.let { widget.open(it, lockedTurn) }
-        if (forecast == null) bindReceipt(command) else {
+        val spec = if (command is Command.Widget || command is Command.Weather) widget.settingsFor(command) else null
+        val hosted = spec?.let { widget.open(command, lockedTurn) }
+        if (hosted == null && command is Command.Widget) {
+            report("Widget indisponible ou désactivé. Vérifie Mes widgets dans les préférences.")
+            return
+        }
+        if (hosted == null) bindReceipt(command) else {
             showingWidget = true
             val width = minOf(resources.displayMetrics.widthPixels - dp(60), dp(460))
-            val height = maxOf(dp(200), (width * .84f).toInt(), forecast.appWidgetInfo.minHeight.coerceAtMost(dp(380)))
-            receipt.addView(forecast, -1, height)
+            val provider = hosted.appWidgetInfo
+            val rows = if (spec.rows > 0 || spec.weather) spec.rows else provider.targetCellHeight.coerceIn(0, 6)
+            val height = if (rows > 0) maxOf(dp(72), width * rows / 4)
+                else maxOf(dp(200), (width * .84f).toInt(), provider.minHeight.coerceAtMost(dp(380)))
+            receipt.addView(hosted, -1, height)
             compactRibbon()
         }
         receipt.visibility = View.VISIBLE
@@ -429,17 +437,19 @@ open class AssistantPanel : CommandActivity() {
                 start()
             }
         }
-        if (forecast != null) {
+        if (hosted != null) {
             status.visibility = View.GONE
-            accept.text = "Ouvrir la météo"
-            accept.visibility = View.VISIBLE
-            accept.setOnClickListener {
-                if (resumed && !isFinishing && permitted(command)) {
-                    accept.isEnabled = false
-                    execute(command)
-                } else finish()
+            if (spec.weather) {
+                accept.text = "Ouvrir la météo"
+                accept.visibility = View.VISIBLE
+                accept.setOnClickListener {
+                    if (resumed && !isFinishing && permitted(command)) {
+                        accept.isEnabled = false
+                        execute(Command.Weather(""))
+                    } else finish()
+                }
             }
-            status.postDelayed(dismiss, 30000L)
+            if (spec.seconds > 0) status.postDelayed(dismiss, spec.seconds * 1000L)
             return
         }
         status.text = "En cours…"

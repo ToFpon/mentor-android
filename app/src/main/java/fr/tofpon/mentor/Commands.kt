@@ -12,6 +12,7 @@ sealed class Command(val label: String) {
     class App(val name: String) : Command("Ouvrir $name")
     class Dial(val name: String) : Command("Préparer un appel à $name")
     class Navigate(val place: String) : Command("Itinéraire vers $place")
+    class Widget(val id: Int) : Command("Afficher le widget")
     class Weather(val location: String) : Command("Rechercher la météo $location".trim())
     class Alarm(val time: LocalTime) : Command("Alarme à $time")
     class Timer(val minutes: Int) : Command("Minuteur · $minutes min")

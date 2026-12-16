@@ -12,16 +12,15 @@ import android.util.SizeF
 import android.widget.Toast
 
 // A separate instance, never the ID of an existing widget on the launcher.
-private const val WEATHER_HOST = 0x4d57
-private const val WIDGET = "weatherWidgetId"
+private const val PANEL_HOST = 0x4d57
 private const val BIND = 410
 private const val CONFIGURE = 411
 
-internal class WeatherWidget(private val context: Context) {
-    private val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+internal class PanelWidgets(private val context: Context) {
+    val store = WidgetStore(context)
     private val manager get() = AppWidgetManager.getInstance(context)
-    internal val host by lazy { AppWidgetHost(context, WEATHER_HOST) }
-    val id get() = prefs.getInt(WIDGET, 0)
+    internal val host by lazy { AppWidgetHost(context, PANEL_HOST) }
+    val id get() = store.weatherId
     private var listening = false
 
     private fun info(widgetId: Int) = if (widgetId <= 0) null else
@@ -39,22 +38,22 @@ internal class WeatherWidget(private val context: Context) {
         else name
     }
 
-    fun description(): String = when {
-        id == 0 -> "Dis « Météo » pour afficher le widget choisi ici. Aucun widget à placer sur l’écran d’accueil."
-        else -> info(id)?.let(::label) ?: "Widget indisponible · Choisis un autre widget."
-    }
+    fun description(spec: WidgetSettings) = info(spec.id)?.let(::label) ?: "Widget indisponible"
 
+    private var draft: WidgetSettings? = null
     private var pending = 0
     private var providerName: String? = null
 
     fun save(state: Bundle) {
-        state.putInt("pendingWeatherId", pending)
-        state.putString("pendingWeatherProvider", providerName)
+        state.putInt("pendingWidgetId", pending)
+        state.putString("widgetDraft", draft?.encode())
+        state.putString("pendingWidgetProvider", providerName)
     }
 
     fun restore(state: Bundle?) {
-        pending = state?.getInt("pendingWeatherId") ?: 0
-        providerName = state?.getString("pendingWeatherProvider")
+        pending = state?.getInt("pendingWidgetId") ?: 0
+        draft = WidgetSettings.decode(state?.getString("widgetDraft"))
+        providerName = state?.getString("pendingWidgetProvider")
     }
 
     private fun discard(widgetId: Int) {
@@ -62,40 +61,44 @@ internal class WeatherWidget(private val context: Context) {
     }
 
     private fun abort(error: Boolean = false) {
-        if (pending != id) discard(pending)
+        if (store.get(pending) == null) discard(pending)
+        draft = null
         pending = 0
         providerName = null
         if (error) Toast.makeText(context, "Impossible d’ajouter ce widget.", Toast.LENGTH_LONG).show()
     }
 
-    fun remove() {
-        val old = id
-        prefs.edit().remove(WIDGET).apply()
-        discard(old)
+    fun remove(widgetId: Int = id) {
+        store.remove(widgetId)
+        discard(widgetId)
     }
 
-    fun choose(activity: Activity, refresh: () -> Unit) {
+    fun choose(activity: Activity, spec: WidgetSettings, refresh: () -> Unit) {
+        val title = if (spec.weather) "Choisir le widget météo" else "Choisir un widget"
         val providers = runCatching { manager.installedProviders }.getOrNull().orEmpty()
             .filter { it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 &&
                 it.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0 }
             .map { it to label(it) }
-            .sortedWith(compareBy({ !weatherName.containsMatchIn(it.second + " " + it.first.provider.packageName) },
+            .sortedWith(compareBy({ spec.weather && !weatherName.containsMatchIn(it.second + " " + it.first.provider.packageName) },
                 { it.second.lowercase() }))
         if (providers.isEmpty()) {
-            activity.sheet("Widget météo", "Android ne propose aucun widget compatible.", listOf("Fermer"), cancel = false) {}
+            activity.sheet(title, "Android ne propose aucun widget compatible.", listOf("Fermer"), cancel = false) {}
             return
         }
-        activity.sheet("Choisir le widget météo",
-            "Choisis un widget météo. Sa ville et ses mises à jour dépendent de l’application qui le fournit.",
+        activity.sheet(title,
+            if (spec.weather) "La ville et les mises à jour dépendent de l’application météo."
+            else "Sélectionne le format à afficher pour « ${spec.phrases.first()} ».",
             providers.map { (info, name) -> "$name\n${info.provider.packageName}" }) { index ->
-            bind(activity, providers[index].first)
+            bind(activity, providers[index].first, spec)
             refresh()
         }
     }
 
-    internal fun bind(activity: Activity, provider: AppWidgetProviderInfo) {
+    internal fun bind(activity: Activity, provider: AppWidgetProviderInfo,
+                      spec: WidgetSettings = WidgetSettings(id, weather = true)) {
         if (pending != 0) return
         try {
+            draft = spec
             pending = host.allocateAppWidgetId()
             check(pending > 0)
             providerName = provider.provider.flattenToString()
@@ -128,16 +131,25 @@ internal class WeatherWidget(private val context: Context) {
 
     private fun accept() {
         if (bound() == null) return abort(true)
-        val old = id
-        prefs.edit().putInt(WIDGET, pending).apply()
+        val spec = draft ?: return abort(true)
+        if (store.error(spec) != null || (spec.id > 0 && store.get(spec.id) != spec) ||
+            (spec.weather && spec.id != id)) return abort(true)
+        store.save(spec.copy(id = pending), previous = spec.id)
+        draft = null
         pending = 0
         providerName = null
-        if (old != id) discard(old)
+        discard(spec.id)
     }
 
-    fun open(command: Command.Weather, lockedTurn: Boolean): AppWidgetHostView? {
-        if (lockedTurn || command.location.isNotBlank() || id <= 0 || context.locked()) return null
-        val widgetId = id
+    fun settingsFor(command: Command): WidgetSettings? = when (command) {
+        is Command.Weather -> if (command.location.isBlank()) store.get(id) else null
+        is Command.Widget -> store.get(command.id)
+        else -> null
+    }?.takeIf { it.enabled }
+
+    fun open(command: Command, lockedTurn: Boolean): AppWidgetHostView? {
+        if (lockedTurn || context.locked()) return null
+        val widgetId = settingsFor(command)?.id ?: return null
         val provider = info(widgetId) ?: return null
         return try {
             host.startListening()

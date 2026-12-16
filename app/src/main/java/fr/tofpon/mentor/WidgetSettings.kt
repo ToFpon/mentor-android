@@ -1,0 +1,100 @@
+package fr.tofpon.mentor
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.Normalizer
+
+private const val PREFIX = "widget.settings."
+private const val WEATHER_ID = "weatherWidgetId" // retain the instance bound before custom widgets
+private val separators = Regex("""[^\p{L}\p{N}]+""")
+private val marks = Regex("""\p{M}+""")
+
+internal fun widgetPhrase(text: String): String {
+    val plain = Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD).replace(marks, "")
+    return plain.replace(separators, " ").trim()
+}
+
+internal data class WidgetSettings(
+    val id: Int = 0,
+    val phrases: List<String> = emptyList(),
+    val rows: Int = 0,
+    val seconds: Int = 30,
+    val enabled: Boolean = true,
+    val weather: Boolean = false
+) {
+    fun encode(): String = JSONObject().apply {
+        put("id", id)
+        put("phrases", JSONArray(phrases))
+        put("rows", rows)
+        put("seconds", seconds)
+        put("enabled", enabled)
+        put("weather", weather)
+    }.toString()
+
+    companion object {
+        fun decode(json: String?): WidgetSettings? = runCatching {
+            val obj = JSONObject(json ?: return null)
+            val phrases = obj.getJSONArray("phrases")
+            WidgetSettings(obj.getInt("id"), List(phrases.length()) { phrases.getString(it) },
+                obj.getInt("rows").coerceIn(0, 6), obj.getInt("seconds").takeIf { it in durations } ?: 30,
+                obj.getBoolean("enabled"), obj.getBoolean("weather"))
+        }.getOrNull()
+
+        val durations = listOf(10, 30, 60, 0)
+    }
+}
+
+internal class WidgetStore(context: Context) {
+    private val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+    val weatherId get() = prefs.getInt(WEATHER_ID, 0)
+    fun get(id: Int): WidgetSettings? {
+        if (id <= 0) return null
+        return WidgetSettings.decode(prefs.getString(PREFIX + id, null))?.takeIf { it.id == id }
+            ?: if (id == weatherId) WidgetSettings(id, weather = true) else null
+    }
+
+    fun all(): List<WidgetSettings> = buildList {
+        this@WidgetStore.get(weatherId)?.let { add(it) }
+        prefs.all.keys.filter { it.startsWith(PREFIX) }.mapNotNull { it.removePrefix(PREFIX).toIntOrNull() }
+            .sorted().mapNotNull(this@WidgetStore::get).filterNot { it.weather }.forEach { add(it) }
+    }
+
+    fun error(spec: WidgetSettings): String? {
+        if (!spec.weather && spec.phrases.isEmpty()) return "Indique au moins une phrase."
+        val taken = all().filter { it.id != spec.id }.flatMap { it.phrases }.map(::widgetPhrase).toMutableSet()
+        for (phrase in spec.phrases) {
+            val key = widgetPhrase(phrase)
+            if (key.isEmpty()) return "Indique une phrase avec des lettres ou des chiffres."
+            if (key in setOf("meteo", "lola", "mentor", "athena") ||
+                Commands.parse(phrase) != null || Commands.parse(key) != null)
+                return "« $phrase » est déjà une commande ou un nom d’activation."
+            if (!taken.add(key)) return "« $phrase » est déjà utilisé."
+        }
+        return null
+    }
+
+    fun save(spec: WidgetSettings, previous: Int = spec.id) {
+        require(spec.id > 0)
+        val edit = prefs.edit().putString(PREFIX + spec.id, spec.encode())
+        if (spec.weather) edit.putInt(WEATHER_ID, spec.id)
+        if (previous != spec.id && previous > 0) edit.remove(PREFIX + previous)
+        edit.apply()
+    }
+
+    fun remove(id: Int) {
+        val edit = prefs.edit().remove(PREFIX + id)
+        if (weatherId == id) edit.remove(WEATHER_ID)
+        edit.apply()
+    }
+}
+
+// Exact phrases only. Never reinterpret part of an alarm, call or web query as a widget.
+internal fun Context.parseRequest(text: String): Command? {
+    Commands.parse(text)?.let { return it }
+    val key = widgetPhrase(text)
+    if (key.isEmpty()) return null
+    return WidgetStore(this).all().singleOrNull { spec ->
+        spec.enabled && spec.phrases.any { widgetPhrase(it) == key }
+    }?.let { Command.Widget(it.id) }
+}

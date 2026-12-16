@@ -48,7 +48,7 @@ internal class SpeechTurn(
         }
         if (!allowed() || transcript == null) return TurnResult.Cancelled
         val text = transcript.removeActivation(name)
-        val command = Commands.parse(text)
+        val command = context.parseRequest(text)
         if (lockedTurn && command?.lockSafe != true && command !is Command.Weather)
             return TurnResult.Unavailable("Déverrouille le téléphone et répète ta demande.")
         if (command == null) return TurnResult.Review(text, "Commande non reconnue. Corrige le texte.")

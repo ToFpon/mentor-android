@@ -29,7 +29,9 @@ internal fun Button.pill(primary: Boolean = true) {
 }
 
 internal fun Activity.sheet(title: String, detail: String, choices: List<String>,
-                            cancel: Boolean = true, onCancel: () -> Unit = {}, pick: (Int) -> Unit) {
+                            cancel: Boolean = true, onCancel: () -> Unit = {},
+                            form: android.view.View? = null, valid: () -> Boolean = { true },
+                            pick: (Int) -> Unit) {
     val dialog = Dialog(this, R.style.AssistantSheet)
     dialog.window!!.apply {
         setGravity(Gravity.BOTTOM)
@@ -51,6 +53,7 @@ internal fun Activity.sheet(title: String, detail: String, choices: List<String>
     }
     label(title, 22f, Color.WHITE)
     if (detail.isNotEmpty()) label(detail, 17f, tint(0xffd5c9e6))
+    if (form != null) body.addView(form, -1, -2)
     fun action(value: String, primary: Boolean, click: () -> Unit) {
         body.addView(Button(this).apply {
             text = value
@@ -59,7 +62,7 @@ internal fun Activity.sheet(title: String, detail: String, choices: List<String>
         }, LinearLayout.LayoutParams(-1,-2).apply { topMargin = px(8) })
     }
     choices.forEachIndexed { index, value ->
-        action(value, choices.size == 1) { dialog.dismiss(); pick(index) }
+        action(value, choices.size == 1) { if (valid()) { dialog.dismiss(); pick(index) } }
     }
     if (cancel) action("Annuler", false) { dialog.cancel() }
     dialog.setOnCancelListener { onCancel() }
