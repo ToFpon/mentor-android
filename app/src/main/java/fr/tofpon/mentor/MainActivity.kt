@@ -15,6 +15,9 @@ class MainActivity : CommandActivity() {
     private companion object {
         const val ASSISTANT_PATH = "Paramètres → Applications → Applications par défaut → Application d’assistance numérique → Mentor"
     }
+    private val weatherWidget by lazy { WeatherWidget(this) }
+    private lateinit var widgetStatus: TextView
+    private lateinit var removeWidget: Button
     private lateinit var assistant: Button
     private lateinit var voiceStatus: TextView
     private lateinit var backgroundPanel: Button
@@ -353,6 +356,18 @@ class MainActivity : CommandActivity() {
         addView(backgroundPanel,-1,-2)
         label("Facultatif en écoute permanente. Autorise Mentor à s’afficher par-dessus les applis pour voir le panneau dès que le nom est reconnu. Sinon, touche la notification.",15f)
         gap(20)
+        label("Widget météo",19f,light)
+        widgetStatus = label("", 15f)
+        gap(8)
+        addView(button("Choisir le widget météo") {
+            weatherWidget.choose(this@MainActivity, ::refreshWidget)
+        }, -1, -2)
+        removeWidget = button("Retirer le widget de Mentor") {
+            weatherWidget.remove()
+            refreshWidget()
+        }
+        addView(removeWidget, -1, -2)
+        gap(20)
         label("Agenda",19f,light)
         gap(8)
         addView(button("Oublier l’agenda choisi") {
@@ -419,6 +434,7 @@ class MainActivity : CommandActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        weatherWidget.save(outState)
         outState.putInt("page", screens.displayedChild)
         outState.putBoolean("hybrid",hybridArmed)
         super.onSaveInstanceState(outState)
@@ -426,6 +442,7 @@ class MainActivity : CommandActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        weatherWidget.restore(savedInstanceState)
         Palette.load(this)          // before any view: colours are read when the views are built
         hybridArmed = savedInstanceState?.getBoolean("hybrid") == true
         screens = ViewFlipper(this).apply {
@@ -470,8 +487,20 @@ class MainActivity : CommandActivity() {
         sheet("Paramètres du téléphone", ASSISTANT_PATH, listOf("Compris"), cancel = false) {}
     }
 
+    private fun refreshWidget() {
+        widgetStatus.text = weatherWidget.description()
+        removeWidget.visibility = if (weatherWidget.id > 0) View.VISIBLE else View.GONE
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        weatherWidget.result(this, requestCode, resultCode)
+        refreshWidget()
+    }
+
     override fun onResume() {
         super.onResume()
+        refreshWidget()
         backgroundPanel.text = if (Settings.canDrawOverlays(this)) "Panneau en arrière-plan · Autorisé"
             else "Panneau en arrière-plan · Autoriser"
         assistant.text = if (isAssistant()) "Assistant par défaut · Mentor" else "Assistant par défaut"

@@ -339,6 +339,10 @@ open class AssistantPanel : CommandActivity() {
             card.addView(sent,dp(30),dp(30))
         }
         receipt.addView(card,-1,-2)
+        compactRibbon()
+    }
+
+    private fun compactRibbon() {
         receipt.setPadding(0,0,0,dp(12))
         // With the receipt above, move the smaller ribbon below the status.
         val parent = wave.parent as LinearLayout
@@ -348,6 +352,8 @@ open class AssistantPanel : CommandActivity() {
         status.setPadding(0,0,0,0)
     }
 
+    private val widget by lazy { WeatherWidget(this) }
+    private var showingWidget = false
     // Keep only this weather request in memory while Android authenticates the user.
     private var weatherToOpen: Command.Weather? = null
     private var unlockSucceeded = false
@@ -399,7 +405,14 @@ open class AssistantPanel : CommandActivity() {
         entry.visibility = View.GONE
         accept.visibility = View.GONE
         submitted = command
-        bindReceipt(command)
+        val forecast = (command as? Command.Weather)?.let { widget.open(it, lockedTurn) }
+        if (forecast == null) bindReceipt(command) else {
+            showingWidget = true
+            val width = minOf(resources.displayMetrics.widthPixels - dp(60), dp(460))
+            val height = maxOf(dp(200), (width * .84f).toInt(), forecast.appWidgetInfo.minHeight.coerceAtMost(dp(380)))
+            receipt.addView(forecast, -1, height)
+            compactRibbon()
+        }
         receipt.visibility = View.VISIBLE
         if (receipt.isAttachedToWindow && android.animation.ValueAnimator.areAnimatorsEnabled()) {
             receipt.measure(View.MeasureSpec.makeMeasureSpec((receipt.parent as View).width - dp(36),
@@ -416,6 +429,19 @@ open class AssistantPanel : CommandActivity() {
                 start()
             }
         }
+        if (forecast != null) {
+            status.visibility = View.GONE
+            accept.text = "Ouvrir la météo"
+            accept.visibility = View.VISIBLE
+            accept.setOnClickListener {
+                if (resumed && !isFinishing && permitted(command)) {
+                    accept.isEnabled = false
+                    execute(command)
+                } else finish()
+            }
+            status.postDelayed(dismiss, 30000L)
+            return
+        }
         status.text = "En cours…"
         val clock = command is Command.Alarm || command is Command.Timer
         if (clock || command is Command.Search || command is Command.Weather) {
@@ -431,6 +457,7 @@ open class AssistantPanel : CommandActivity() {
 
     override fun report(message: String) {
         val command = submitted
+        status.visibility = View.VISIBLE
         status.text = message.removeSuffix(" · ${command?.label}")
         if (message.startsWith("Transmis à Horloge · ")) sent?.visibility = View.VISIBLE
         reported = true
@@ -452,6 +479,10 @@ open class AssistantPanel : CommandActivity() {
 
     override fun onPause() {
         resumed = false
+        if (showingWidget) {
+            widget.close()
+            finish()
+        }
         if (isClock() && ::status.isInitialized) status.removeCallbacks(dismiss)
         val recording = request != null || observing != null
         observing?.cancel()
