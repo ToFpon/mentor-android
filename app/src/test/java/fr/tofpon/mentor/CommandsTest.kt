@@ -27,6 +27,47 @@ class CommandsTest {
         }
     }
 
+    @Test fun calendarDatesInFrench() {
+        val today = LocalDate.of(2026, 12, 16)
+        for (text in listOf("rendez vous dentiste le 14 janvier à 15h",
+            "Rendez-vous dentiste le 14 janvier 15 h.", "rendez-vous dentiste 14 janvier à 15:00",
+            "crée un rendez-vous dentiste le quatorze janvier à quinze heures",
+            "ajoute un rendez-vous dentiste le 14 janvier 2027, à trois heures de l’après-midi")) {
+            val result = Commands.parse(text, today) as? Command.Meeting
+            assertNotNull(text, result)
+            assertEquals("dentiste", result!!.title)
+            assertEquals(LocalDate.of(2027, 1, 14), result.date)
+            assertEquals(LocalTime.of(15, 0), result.time)
+            assertTrue(result.quick)
+        }
+    }
+
+    @Test fun calendarDateBoundaries() {
+        val today = LocalDate.of(2027, 1, 14)
+        fun visit(date: String) = Commands.parse("Rendez-vous Dr Martin $date", today, LocalTime.NOON) as Command.Meeting
+        assertEquals(today, visit("le 14 janvier à 15 h").date)
+        assertEquals(LocalDate.of(2027, 2, 1), visit("le 1er février à midi").date)
+        assertEquals(LocalDate.of(2027, 8, 21), visit("le vingt et un août à 8h30").date)
+        assertEquals(LocalDate.of(2028, 2, 29), visit("le 29 février à midi").date)
+        assertEquals(LocalDate.of(2028, 1, 13), visit("le 13 janvier 10h").date)
+        val doctor = Commands.parse("Rendez-vous chez le médecin, le premier mars à midi", today) as Command.Meeting
+        assertEquals("chez le médecin", doctor.title)
+        assertEquals(LocalDate.of(2027, 3, 1), doctor.date)
+        val later = visit("le premier décembre 2029 à 9 h 15")
+        assertEquals("Dr Martin", later.title)
+        assertEquals(LocalDate.of(2029, 12, 1), later.date)
+        assertEquals(LocalTime.of(9, 15), later.time)
+    }
+
+    @Test fun rejectUnclearOrPastCalendarDates() {
+        for (date in listOf("le 31 avril à 14h", "le 29 février 2027 à midi", "le 14 janvier 2026 à 15h",
+            "le 14 janvier à 9h", "le 14 janvier", "le 14 janvier à 25h", "le 14 janvier à 14h et appelle Paul",
+            "demain le 14 janvier à 15h", "le 14 janvier demain à 15h", "le 3 mars ou le 4 avril à 14h")) {
+            assertNull(date, Commands.parse("rendez-vous dentiste $date", LocalDate.of(2027, 1, 14), LocalTime.NOON))
+        }
+        assertNull(Commands.parse("rendez-vous le 14 janvier à 15h"))
+    }
+
     @Test fun alarm() {
         for (text in listOf("mets une alarme à sept heures et demie", "alarme à 7h30", "réveille-moi à 07:30")) {
             assertEquals(LocalTime.of(7, 30), (Commands.parse(text) as Command.Alarm).time)

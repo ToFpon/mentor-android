@@ -94,6 +94,7 @@ Pour les appels, en cas de silence ou de réponse incertaine, vérifie le texte 
 | Réveille-moi demain à six heures | Horloge, 6 h 00, seulement si la prochaine 6 h tombe bien demain (sinon à vérifier). Aussi « demain matin », « demain soir » |
 | Minuteur pour dix minutes | Horloge, 600 secondes. Aussi « minuteur dans cinq minutes » |
 | Recherche recette de crêpes | Navigateur, recherche DuckDuckGo. Aussi « lance une recherche sur… » |
+| Rendez-vous dentiste le 14 janvier à 15h | Rendez-vous à la prochaine date correspondante |
 | Quelle est ma prochaine réunion ? | Prochain rendez-vous avec horaire, téléphone déverrouillé |
 | Rendez-vous dentiste demain à quatorze heures | Rendez-vous d’une heure dans l’agenda choisi |
 | Météo | Application météo compatible ou recherche web |
@@ -109,7 +110,11 @@ Pour les appels, en cas de silence ou de réponse incertaine, vérifie le texte 
 
 Pour les commandes en une phrase, une mémoire tampon de dix secondes maximum permet de réécouter la phrase avec le nom. Aucun fichier audio n’est créé.
 
-Pour les rendez-vous, précise « aujourd’hui » ou « demain ». Tu peux dire « rendez-vous dentiste demain à 14 h » ou « rendez-vous dentiste demain 14 h ». Vérifie la date, l’heure et le titre dans l’agenda. Les alarmes acceptent « demain » seulement quand la prochaine occurrence de l’heure tombe demain : Horloge règle toujours la prochaine occurrence, un « demain à 7 h » dit à 5 h sonnerait le jour même. Vérifie le résultat dans Horloge.
+Pour les rendez-vous, précise « aujourd’hui », « demain » ou une date avec le mois en toutes lettres. Le « à » est facultatif. Tu peux dire « rendez-vous dentiste demain 14 h », « rendez-vous dentiste le 14 janvier à 15 h » ou « ajoute un rendez-vous Dr Martin le premier mars 2028 à 9 h 30 ».
+
+Sans année, Mentor choisit la prochaine date correspondante. Si le jour demandé est aujourd’hui et que l’heure est passée, précise l’année voulue. Mentor refuse les dates impossibles et les dates passées avec année explicite. Vérifie la date, l’heure et le titre dans l’agenda.
+
+Les alarmes acceptent « demain » seulement quand la prochaine occurrence de l’heure tombe demain : Horloge règle toujours la prochaine occurrence, un « demain à 7 h » dit à 5 h sonnerait le jour même. Vérifie le résultat dans Horloge.
 
 ## Choisir Mentor sur Pixel
 

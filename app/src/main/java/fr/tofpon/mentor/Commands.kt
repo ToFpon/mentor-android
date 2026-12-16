@@ -2,6 +2,8 @@ package fr.tofpon.mentor
 
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.MonthDay
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 sealed class Command(val label: String) {
@@ -165,9 +167,52 @@ object Commands {
         return if (at.isBefore(now)) Command.Alarm(at) else null
     }
 
-    private const val MEETING = """(?:(?:ajoute|crée) (?:un )?)?rendez[- ]vous (.+?) (demain|aujourd'hui|aujourd’hui) """
-    private val meetingWithAt = Regex(MEETING + "à (.+)")
-    private val meetingWithoutAt = Regex(MEETING + "(.+)")
+    private const val MEETING_START = """(?:(?:ajoute|crée) (?:un )?)?rendez[- ]vous (.+?) """
+    private const val RELATIVE = """(demain|aujourd'hui|aujourd’hui)"""
+    private val meetingWithAt = Regex(MEETING_START + RELATIVE + " à (.+)")
+    private val meetingWithoutAt = Regex(MEETING_START + RELATIVE + " (.+)")
+
+    private val months = mapOf(
+        "janvier" to 1, "février" to 2, "fevrier" to 2, "mars" to 3, "avril" to 4,
+        "mai" to 5, "juin" to 6, "juillet" to 7, "août" to 8, "aout" to 8,
+        "septembre" to 9, "octobre" to 10, "novembre" to 11, "décembre" to 12, "decembre" to 12
+    )
+    private val monthNames = months.keys.joinToString("|")
+    private val dayWords = numbers.filterValues { it in 1..31 }.keys.joinToString("|") { it.replace("-", "[- ]") }
+    private val calendarDay = """(?:le (?:premier|$dayWords)|(?:le )?(?:1er|[0-9]{1,2}))"""
+    private val datedMeetingPattern = Regex(
+        MEETING_START + """($calendarDay) ($monthNames)(?: ([0-9]{4}))?,? (?:à )?(.+)""",
+        RegexOption.IGNORE_CASE
+    )
+    private val dateInTitle = Regex("""(?:^| )$calendarDay (?:$monthNames)(?= |,|$)""")
+    private val relativeInTitle = Regex("""(?:^| )$RELATIVE(?= |,|$)""")
+
+    private fun datedMeeting(match: MatchResult, today: LocalDate, now: LocalTime): Command.Meeting? {
+        val (title, dayText, monthText, yearText, clock) = match.destructured
+        val name = title.trimEnd(',', ' ')
+        val lower = name.lowercase()
+        if (lower == "le" || name.none(Char::isLetterOrDigit) ||
+            dateInTitle.containsMatchIn(lower) || relativeInTitle.containsMatchIn(lower)) return null
+        val day = when (val word = dayText.lowercase().removePrefix("le ")) {
+            "1er", "premier" -> 1
+            else -> number(word) ?: return null
+        }
+        val month = months[monthText.lowercase()] ?: return null
+        val md = try { MonthDay.of(month, day) } catch (_: java.time.DateTimeException) { return null }
+        val at = time(clock.lowercase()) ?: return null
+        var year = yearText.toIntOrNull() ?: today.year
+        if (yearText.isEmpty()) {
+            if (md < MonthDay.from(today)) year++
+            // MonthDay.atYear would silently turn 29 February into 28 February.
+            while (!md.isValidYear(year)) year++
+        }
+        if (!md.isValidYear(year)) return null
+        val date = md.atYear(year)
+        if (date < today || (date == today && at <= now)) return null
+        // Do not let Android shift a nonexistent local time during the spring clock change.
+        if (ZoneId.systemDefault().rules.getValidOffsets(date.atTime(at)).isEmpty()) return null
+        return Command.Meeting(name, date, at)
+    }
 
     // Match the entire request. A title, a search or a second action is not a lookup.
     private val nextMeeting = Regex(
@@ -220,9 +265,13 @@ object Commands {
             .matchEntire(s.trimEnd('.', '!', '?').trim())?.let {
             return alarm(it.groupValues[1], now)
         }
+        datedMeetingPattern.matchEntire(raw.trimEnd('.', '!', '?', ' '))?.let {
+            return datedMeeting(it, today, now)
+        }
         // Prefer an explicit date + "à" even if the title itself contains "demain".
         val meeting = meetingWithAt.matchEntire(s) ?: meetingWithoutAt.matchEntire(s)
         if (meeting != null) {
+            if (dateInTitle.containsMatchIn(meeting.groupValues[1])) return null
             val date = if (meeting.groupValues[2] == "demain") today.plusDays(1) else today
             val at = time(meeting.groupValues[3]) ?: return null
             return Command.Meeting(raw.substring(meeting.groups[1]!!.range), date, at)
