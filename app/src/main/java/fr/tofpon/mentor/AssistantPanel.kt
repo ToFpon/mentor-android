@@ -386,7 +386,7 @@ open class AssistantPanel : CommandActivity() {
             return
         }
         if (!permitted(command) || (lockedTurn && !resumed)) {
-            if (command === Command.NextMeeting) agendaUnavailable()?.let { report(it); return }
+            if (command is Command.CalendarRequest) agendaUnavailable()?.let { report(it); return }
             report("Déverrouille le téléphone et répète ta demande.")
             return
         }
@@ -441,7 +441,13 @@ open class AssistantPanel : CommandActivity() {
 
     private fun scheduleDismiss() {
         status.removeCallbacks(dismiss)
-        status.postDelayed(dismiss, if (isClock()) 8000L else 3300L)
+        val command = submitted
+        val delay = when {
+            command is Command.Schedule && command.kind == Command.Schedule.Kind.DAY -> 30000L
+            isClock() || command is Command.Schedule -> 8000L
+            else -> 3300L
+        }
+        status.postDelayed(dismiss, delay)
     }
 
     override fun onPause() {

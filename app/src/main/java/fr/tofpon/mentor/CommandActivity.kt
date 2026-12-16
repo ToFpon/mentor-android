@@ -22,14 +22,13 @@ abstract class CommandActivity : Activity() {
     }
 
     protected fun execute(command: Command, useForm: Boolean = false) {
-        if (command === Command.NextMeeting) {
+        if (command is Command.CalendarRequest) {
             agendaUnavailable()?.let { report(it); return }
-            if (checkSelfPermission(READ_CALENDAR) != PERMISSION_GRANTED) {
+            val permissions = calendarPermissions(command)
+            if (permissions.any { checkSelfPermission(it) != PERMISSION_GRANTED }) {
                 awaitingPermission = command
-                requestPermissions(arrayOf(READ_CALENDAR), 2)
-            } else {
-                readNextMeeting()
-            }
+                requestPermissions(permissions, 2)
+            } else readAgenda(command)
             return
         }
         if (command is Command.Meeting && !useForm) {
@@ -65,15 +64,27 @@ abstract class CommandActivity : Activity() {
         }
     }
 
-    private var readingAgenda = false
+    private fun calendarPermissions(command: Command.CalendarRequest) =
+        if (command is Command.Schedule && command.editing) arrayOf(READ_CALENDAR, WRITE_CALENDAR)
+        else arrayOf(READ_CALENDAR)
 
-    private fun readNextMeeting() {
+    @Volatile private var readingAgenda = false
+
+    private fun readAgenda(command: Command.CalendarRequest) {
         readingAgenda = true
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         Thread({
+            var items = emptyList<CalendarItem>()
             val message = try {
-                if (!canListen()) null else contentResolver.nextMeeting()
+                if (!canListen()) null else when (command) {
+                    Command.NextMeeting -> contentResolver.nextMeeting()
+                    is Command.Schedule -> {
+                        items = contentResolver.items(command)
+                        command.summary(items)
+                    }
+                }
             } catch (_: RuntimeException) {
+                items = emptyList()
                 "Impossible de consulter l’agenda."
             }
             runOnUiThread {
@@ -81,12 +92,45 @@ abstract class CommandActivity : Activity() {
                 val unavailable = agendaUnavailable()
                 when {
                     unavailable != null -> report(unavailable)
-                    message == null || checkSelfPermission(READ_CALENDAR) != PERMISSION_GRANTED ->
+                    message == null || calendarPermissions(command).any { checkSelfPermission(it) != PERMISSION_GRANTED } ->
                         report("Consultation interrompue. Répète ta demande.")
+                    command is Command.Schedule && command.editing && items.isNotEmpty() -> selectMeeting(command, items)
                     else -> result(ActionReport(message))
                 }
             }
         }, "Mentor-agenda").start()
+    }
+
+    private fun selectMeeting(command: Command.Schedule, items: List<CalendarItem>) {
+        val cancel = { report("Aucune modification.") }
+        fun review(item: CalendarItem) {
+            if (!readingAgenda || isFinishing || isDestroyed) return
+            agendaUnavailable()?.let { report(it); return }
+            val change = item.plan(command) ?: return report("Horaire invalide ou inchangé. Vérifie dans Agenda.")
+            sheet("${command.label} ?", change.detail, listOf(change.action), onCancel = cancel) {
+                if (!readingAgenda || isFinishing || isDestroyed) return@sheet
+                agendaUnavailable()?.let { report(it); return@sheet }
+                Thread({
+                    val saved = try {
+                        contentResolver.commitChange(change) { readingAgenda && agendaUnavailable() == null }
+                    } catch (_: Exception) { false }
+                    runOnUiThread {
+                        if (!readingAgenda || isFinishing || isDestroyed) return@runOnUiThread
+                        agendaUnavailable()?.let { report(it); return@runOnUiThread }
+                        val message = when {
+                            !saved -> "Modification non confirmée. Vérifie dans Agenda (série, invitation, droits ou événement modifié)."
+                            change.newStart == null -> "Rendez-vous supprimé."
+                            else -> "Rendez-vous déplacé."
+                        }
+                        result(ActionReport(message))
+                    }
+                }, "Mentor-agenda-edit").start()
+            }
+        }
+        if (items.size == 1) review(items.single())
+        else sheet("Quel rendez-vous ?", "Choisis le rendez-vous à vérifier.",
+            items.map { it.describe(java.time.LocalDate.now()) + "\n" + it.calendar },
+            onCancel = cancel) { review(items[it]) }
     }
 
     override fun onPause() {
@@ -104,8 +148,9 @@ abstract class CommandActivity : Activity() {
         val command = awaitingPermission
         awaitingPermission = null
         if (isFinishing || isDestroyed) return
-        if (command === Command.NextMeeting) {
-            if (results.firstOrNull() == PERMISSION_GRANTED && checkSelfPermission(READ_CALENDAR) == PERMISSION_GRANTED)
+        if (command is Command.CalendarRequest) {
+            if (results.isNotEmpty() && results.all { it == PERMISSION_GRANTED } &&
+                calendarPermissions(command).all { checkSelfPermission(it) == PERMISSION_GRANTED })
                 execute(command)
             else report("Accès à l’agenda refusé. Aucune recherche envoyée.")
             return

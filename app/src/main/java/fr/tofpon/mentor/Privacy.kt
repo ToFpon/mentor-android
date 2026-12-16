@@ -28,7 +28,7 @@ internal object Privacy {
     )
     // The phone's own state, personal even without a possessive (« quelle est la prochaine alarme ? »).
     private val phoneState = Regex(
-        "$W(?:batterie|alarmes?|réveils?|minuteurs?|agenda|rendez vous|réunions?|contacts|" +
+        "$W(?:batterie|alarmes?|réveils?|minuteurs?|agenda|prochain (?:anniversaire|év[èé]nement|evenement)|rendez vous|réunions?|contacts|" +
             "mot de passe|code pin|solde|traitement|médicaments?)$E|" +
             "${W}volume (?:actuel|du téléphone|sonore)$E|" +
             "${W}(?:quelle heure est il|il est quelle heure|quel jour sommes nous|on est quel jour|quel jour on est|" +

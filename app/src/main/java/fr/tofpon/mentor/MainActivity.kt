@@ -370,7 +370,10 @@ class MainActivity : CommandActivity() {
         val examples = linkedMapOf(
             "Horloge et agenda" to listOf("Alarme à sept heures et demie", "Réveil à six heures quinze",
                 "Minuteur de cinq minutes", "Rendez-vous dentiste demain à 14h",
-                "Rendez-vous dentiste le 14 janvier à 15h", "Quelle est ma prochaine réunion ?"),
+                "Rendez-vous dentiste le 14 janvier à 15h", "Quelle est ma prochaine réunion ?",
+                "Qu’est-ce que j’ai demain ?", "Quel est mon prochain événement ?",
+                "Quel est le prochain anniversaire ?", "Décale mon rendez-vous dentiste de trente minutes",
+                "Supprime mon rendez-vous dentiste de demain"),
             "Téléphone" to listOf("Allume la lampe torche", "Éteins la lampe torche",
                 "Mets le volume à cinquante pour cent", "Ouvre Horloge", "Appelle Paul"),
             "Recherche et trajets" to listOf("Recherche recette de crêpes", "Qui a inventé le cinéma ?",
@@ -584,7 +587,7 @@ class MainActivity : CommandActivity() {
 
     private fun launch(command: Command) {
         show(Page.HOME)
-        if (command === Command.NextMeeting) agendaUnavailable()?.let { report(it); return }
+        if (command is Command.CalendarRequest) agendaUnavailable()?.let { report(it); return }
         if (command.quick) PanelRequest.open(this, command) else execute(command)
     }
 

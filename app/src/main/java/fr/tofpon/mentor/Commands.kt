@@ -20,7 +20,20 @@ sealed class Command(val label: String) {
         Command("Recherche web · $query") {
         enum class Origin { EXPLICIT, IMPLIED }
     }
-    object NextMeeting : Command("Prochain rendez-vous")
+    sealed class CalendarRequest(label: String) : Command(label)
+    class Schedule(val kind: Kind, val day: LocalDate? = null, val title: String = "",
+                   val at: LocalTime? = null, val destination: LocalDate? = null,
+                   val shiftMinutes: Int? = null, val first: Boolean = false,
+                   val sourceTime: LocalTime? = null) : CalendarRequest(
+        if (kind == Kind.DAY && day != null) "Agenda du " + day.format(DateTimeFormatter.ofPattern("dd/MM")) else kind.caption
+    ) {
+        enum class Kind(val caption: String) {
+            EVENT("Prochain événement"), BIRTHDAY("Prochain anniversaire"), DAY("Agenda du jour"),
+            DELETE("Supprimer un rendez-vous"), MOVE("Déplacer un rendez-vous")
+        }
+        val editing get() = kind == Kind.DELETE || kind == Kind.MOVE
+    }
+    object NextMeeting : CalendarRequest("Prochain rendez-vous")
     class Meeting(val title: String, val date: LocalDate, val time: LocalTime) :
         Command("$title · ${date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))} à $time")
 }
@@ -87,7 +100,7 @@ object Commands {
         put("cent", 100)
     }
 
-    private fun number(s: String) = s.toIntOrNull() ?: numbers[s.replace(' ', '-')]
+    internal fun number(s: String) = s.toIntOrNull() ?: numbers[s.replace(' ', '-')]
     private fun minutesPart(end: String): Int? = when (end) {
         "" -> 0
         "et demie", "et demi" -> 30
@@ -99,7 +112,7 @@ object Commands {
     private val period = Regex(""" +(du matin|du soir|de l['’] ?après[- ]midi|de l['’] ?aprem)$""")
 
     /** A time with at most ONE part of the day: "sept heures du matin du soir" is refused, not 19 h. */
-    private fun time(value: String): LocalTime? {
+    internal fun time(value: String): LocalTime? {
         val part = period.find(value) ?: return clock(value)
         val plain = clock(value.substring(0, part.range.first)) ?: return null
         if (plain.hour !in 1..11) return null       // "midi du soir", "quinze heures du matin": ambiguous
@@ -187,19 +200,14 @@ object Commands {
     private val dateInTitle = Regex("""(?:^| )$calendarDay (?:$monthNames)(?= |,|$)""")
     private val relativeInTitle = Regex("""(?:^| )$RELATIVE(?= |,|$)""")
 
-    private fun datedMeeting(match: MatchResult, today: LocalDate, now: LocalTime): Command.Meeting? {
-        val (title, dayText, monthText, yearText, clock) = match.destructured
-        val name = title.trimEnd(',', ' ')
-        val lower = name.lowercase()
-        if (lower == "le" || name.none(Char::isLetterOrDigit) ||
-            dateInTitle.containsMatchIn(lower) || relativeInTitle.containsMatchIn(lower)) return null
+    internal val scheduleDate = Regex("""(?:^| )((?:du |au )?)($calendarDay) ($monthNames)(?: ([0-9]{4}))?(?= |$)""")
+    internal fun calendarDate(dayText: String, monthText: String, yearText: String, today: LocalDate): LocalDate? {
         val day = when (val word = dayText.lowercase().removePrefix("le ")) {
             "1er", "premier" -> 1
             else -> number(word) ?: return null
         }
         val month = months[monthText.lowercase()] ?: return null
         val md = try { MonthDay.of(month, day) } catch (_: java.time.DateTimeException) { return null }
-        val at = time(clock.lowercase()) ?: return null
         var year = yearText.toIntOrNull() ?: today.year
         if (yearText.isEmpty()) {
             if (md < MonthDay.from(today)) year++
@@ -207,7 +215,17 @@ object Commands {
             while (!md.isValidYear(year)) year++
         }
         if (!md.isValidYear(year)) return null
-        val date = md.atYear(year)
+        return md.atYear(year).takeUnless { it < today }
+    }
+
+    private fun datedMeeting(match: MatchResult, today: LocalDate, now: LocalTime): Command.Meeting? {
+        val (title, dayText, monthText, yearText, clock) = match.destructured
+        val name = title.trimEnd(',', ' ')
+        val lower = name.lowercase()
+        if (lower == "le" || name.none(Char::isLetterOrDigit) ||
+            dateInTitle.containsMatchIn(lower) || relativeInTitle.containsMatchIn(lower)) return null
+        val date = calendarDate(dayText, monthText, yearText, today) ?: return null
+        val at = time(clock.lowercase()) ?: return null
         if (date < today || (date == today && at <= now)) return null
         // Do not let Android shift a nonexistent local time during the spring clock change.
         if (ZoneId.systemDefault().rules.getValidOffsets(date.atTime(at)).isEmpty()) return null
@@ -219,13 +237,19 @@ object Commands {
         """(?:(?:dis[- ]moi,?|(?:est[- ]ce que )?tu peux me dire|peux[- ]tu me dire) )?""" +
             """(?:(?:quel(?:le)? est|quand (?:est|a lieu)|c['’]est quand|à quelle heure est|""" +
             """(?:donne[- ]moi )?(?:la date|l['’]heure) de) )?""" +
-            """(?:(?:mon|le) prochain (?:rendez[- ]vous|rdv|événement)|(?:ma|la) prochaine réunion)"""
+            """(?:(?:mon|le) prochain (?:rendez[- ]vous|rdv|év[èé]nement|evenement|anniversaire)|(?:ma|la) prochaine réunion)"""
     )
 
     fun parse(input: String, today: LocalDate = LocalDate.now(), now: LocalTime = LocalTime.now()): Command? {
         val raw = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ")
         val s = raw.lowercase()
-        if (nextMeeting.matches(s.trimEnd('?', '!', '.', ' '))) return Command.NextMeeting
+        val question = s.trimEnd('?', '!', '.', ' ')
+        scheduleRequest(question, today)?.let { return it }
+        if (nextMeeting.matches(question)) return when {
+            question.endsWith("anniversaire") -> Command.Schedule(Command.Schedule.Kind.BIRTHDAY)
+            question.endsWith("nement") -> Command.Schedule(Command.Schedule.Kind.EVENT)
+            else -> Command.NextMeeting
+        }
         Regex("""(allumer?|éteins|éteint|éteindre) (?:la )?(?:lampe torche|torche)""").matchEntire(s)?.let {
             return Command.Torch(it.groupValues[1].startsWith("allume"))
         }
