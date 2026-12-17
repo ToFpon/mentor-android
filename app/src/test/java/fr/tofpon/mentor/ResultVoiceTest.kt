@@ -42,7 +42,7 @@ class ResultVoiceTest {
     @Test fun alarmKeepsTheTimeWithoutClaimingClockSavedIt() {
         var result: ActionReport? = null
         home.perform(Command.Alarm(java.time.LocalTime.of(7, 30))) { result = it }
-        assertEquals("Réveil à 7 heures 30 transmis à Horloge.", result?.speech)
+        assertEquals("Je programme ton réveil pour 7 heures 30.", result?.speech)
     }
 
     @Test fun newDictationCancelsAnAnnouncementWaitingForTheMicrophone() {
@@ -92,7 +92,7 @@ class ResultVoiceTest {
                     val tts = shadowOf(engine)
                     tts.onInitListener?.onInit(TextToSpeech.SUCCESS)
                     if (tts.lastSpokenText != null) {
-                        assertEquals(listOf("Minuteur de 5 minutes transmis à Horloge."), tts.spokenTextList)
+                        assertEquals(listOf("Je lance un minuteur pour 5 minutes."), tts.spokenTextList)
                         return
                     }
                 }
@@ -109,8 +109,8 @@ class ResultVoiceTest {
         val results = mutableListOf<ActionReport>()
         home.perform(Command.Search("confidentiel")) { results.add(it) }
         home.perform(Command.Meeting("confidentiel", java.time.LocalDate.now(), java.time.LocalTime.NOON)) { results.add(it) }
-        assertEquals("Recherche envoyée au navigateur.", results[0].speech)
-        assertTrue(results[1].speech.contains("Enregistre le rendez-vous"))
+        assertEquals("Je cherche ça pour toi.", results[0].speech)
+        assertEquals("Il te reste à enregistrer le rendez-vous.", results[1].speech)
         assertFalse(results.any { it.speech.contains("confidentiel") })
     }
 }

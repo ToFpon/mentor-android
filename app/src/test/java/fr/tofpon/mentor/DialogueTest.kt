@@ -45,4 +45,24 @@ class DialogueTest {
         assertEquals("Rendez-vous dentiste, le vendredi 1 janvier 2027 à 14 heures, pour une heure. Je confirme ?",
             Dialogue.prompt(command))
     }
+
+    @Test fun clockFeedback() {
+        assertEquals("Je programme ton réveil pour minuit.", Dialogue.clockRequest(Command.Alarm(java.time.LocalTime.MIDNIGHT)))
+        assertEquals("Je programme ton réveil pour midi.", Dialogue.clockRequest(Command.Alarm(java.time.LocalTime.NOON)))
+        assertEquals("Je lance un minuteur pour une minute.", Dialogue.clockRequest(Command.Timer(1)))
+        assertEquals("Je lance un minuteur pour une heure.", Dialogue.clockRequest(Command.Timer(60)))
+        assertEquals("Je lance un minuteur pour une heure et 30 minutes.", Dialogue.clockRequest(Command.Timer(90)))
+    }
+
+    @Test fun spokenMeetingResults() {
+        val today = LocalDate.of(2026, 8, 10)
+        val meeting = Commands.parse("rendez-vous dentiste le 15 août à 15h", today) as Command.Meeting
+        assertEquals("Rendez-vous dentiste programmé pour le 15 août à 15 heures.", Dialogue.savedMeeting(meeting, today))
+        val start = meeting.date.atTime(meeting.time).atZone(java.time.ZoneId.of("Europe/Paris"))
+        val item = CalendarItem(1, meeting.title, start, start.plusHours(1), false, "Privé", 2)
+        val next = LocalDate.of(2027, 1, 1).atTime(9, 30).atZone(start.zone)
+        assertEquals("Rendez-vous dentiste déplacé au premier janvier 2027 à 9 heures 30.",
+            Dialogue.changedMeeting(CalendarChange(item, next), today))
+        assertEquals("Rendez-vous dentiste supprimé.", Dialogue.changedMeeting(CalendarChange(item, null), today))
+    }
 }

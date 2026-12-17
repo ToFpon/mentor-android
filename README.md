@@ -90,7 +90,7 @@ Toute personne ayant accès au téléphone peut alors demander une alarme, un mi
 
 Dans **Préférences**, deux réglages sont indépendants.
 
-- **Réponses vocales** annonce le résultat après l’action, y compris pour les actions rapides et les commandes autorisées sur écran verrouillé. Pour les réveils et minuteurs, Mentor annonce l’envoi à Horloge. Vérifie la programmation dans Horloge. Les recherches et titres des rendez-vous ne sont pas relus dans les annonces de résultat.
+- **Réponses vocales** annonce le résultat après l’action, y compris pour les actions rapides et les commandes autorisées sur écran verrouillé. Pour les réveils et minuteurs, Mentor reprend l’heure ou la durée demandée (« Je programme ton réveil pour 7 heures 30 »). Android ne confirme pas à Mentor que la programmation a abouti. Après enregistrement, déplacement ou suppression d’un rendez-vous, Mentor prononce son titre et, pour une création ou un déplacement, la date et l’heure. Si la fiche reste à enregistrer, Mentor te le rappelle. Les recherches, adresses et numéros de téléphone ne sont pas relus dans ces annonces.
 - **Confirmation vocale des appels** permet de répondre « oui » ou « non » avant de préparer un appel. Si tu désactives cette option, tu confirmes à l’écran.
 
 Les deux réglages de voix reprennent la valeur de l’ancien interrupteur à la mise à jour. La synthèse utilise une voix française hors ligne installée dans le moteur Android. En son absence, le résultat reste affiché. Une nouvelle dictée interrompt l’annonce en cours. L’écoute du mot d’activation se met en pause pendant la synthèse.

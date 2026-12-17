@@ -122,7 +122,9 @@ abstract class CommandActivity : Activity() {
                             change.newStart == null -> "Rendez-vous supprimé."
                             else -> "Rendez-vous déplacé."
                         }
-                        result(ActionReport(message))
+                        val speech = if (saved) Dialogue.changedMeeting(change)
+                            else "Je n’ai pas pu confirmer la modification."
+                        result(ActionReport(message, speech))
                     }
                 }, "Mentor-agenda-edit").start()
             }

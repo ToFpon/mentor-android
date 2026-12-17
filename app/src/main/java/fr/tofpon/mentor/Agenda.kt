@@ -45,7 +45,7 @@ internal fun Activity.saveMeeting(meeting: Command.Meeting, report: (ActionRepor
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 if (saved) {
                     prefs.edit().putLong("agendaId", agenda.id).apply()
-                    report(ActionReport("Ajouté à « ${agenda.name} » · ${meeting.label}", "Rendez-vous enregistré."))
+                    report(ActionReport("Ajouté à « ${agenda.name} » · ${meeting.label}", Dialogue.savedMeeting(meeting)))
                 } else report(ActionReport("Enregistrement non confirmé. Vérifie ton agenda."))
             }
         }.start()

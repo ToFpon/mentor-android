@@ -40,16 +40,18 @@ private fun String.key() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD
 
 data class ActionReport(val text: String, val speech: String = text)
 
-private fun Activity.choose(title: String, options: List<Pair<String, Intent>>, report: (ActionReport) -> Unit): ActionReport? {
+private const val WEATHER_SPEECH = "Je te montre les prévisions."
+
+private fun Activity.choose(title: String, options: List<Pair<String, Intent>>, speech: String, report: (ActionReport) -> Unit): ActionReport? {
     if (options.isEmpty()) return ActionReport("Aucun résultat pour « $title ».", "Aucun résultat.")
     if (options.size == 1) {
         startActivity(options.first().second)
-        return ActionReport("Demande transmise à l’application.")
+        return ActionReport("Demande transmise à l’application.", speech)
     }
     sheet("Choisir · $title", "", options.map { it.first },
         onCancel = { if (this is AssistantPanel) finish() }) { i ->
         runCatching { startActivity(options[i].second) }.onSuccess {
-            report(ActionReport("Demande transmise à l’application."))
+            report(ActionReport("Demande transmise à l’application.", speech))
         }.onFailure {
             android.widget.Toast.makeText(this, "Application indisponible.", android.widget.Toast.LENGTH_SHORT).show()
         }
@@ -67,7 +69,7 @@ private fun Activity.openApp(name: String, report: (ActionReport) -> Unit): Acti
         if (label.key().replace(" ", "") != key || item.activityInfo.packageName == packageName) null
         else label to Intent.makeMainActivity(android.content.ComponentName(item.activityInfo.packageName, item.activityInfo.name))
     }
-    return choose(name, matches, report)
+    return choose(name, matches, "Je l’ouvre.", report)
 }
 
 private fun Activity.dial(name: String, report: (ActionReport) -> Unit) {
@@ -90,7 +92,7 @@ private fun Activity.dial(name: String, report: (ActionReport) -> Unit) {
         }.getOrNull()
         runOnUiThread {
             if (!isDestroyed && !isFinishing && (Session.launch != null || this is AssistantPanel && hasWindowFocus())) {
-                runCatching { choose(name, options ?: error("Contacts"), report) }
+                runCatching { choose(name, options ?: error("Contacts"), "L’appel est prêt. À toi de le lancer.", report) }
                     .getOrDefault(ActionReport("Contacts ou composeur indisponibles."))?.let(report)
             }
         }
@@ -111,7 +113,7 @@ fun Activity.perform(command: Command, report: (ActionReport) -> Unit) {
         val targets = weatherTargets(command.location)
         if (targets.isNotEmpty()) {
             try {
-                choose("Météo", targets, report)?.let(report)
+                choose("Météo", targets, WEATHER_SPEECH, report)?.let(report)
                 return
             } catch (_: android.content.ActivityNotFoundException) {
                 // App disabled between discovery and launch. Keep the web fallback below.
@@ -139,7 +141,7 @@ fun Activity.perform(command: Command, report: (ActionReport) -> Unit) {
             if (audio.isVolumeFixed) return report(ActionReport("Le volume est fixe sur cet appareil."))
             val value = (audio.getStreamMaxVolume(stream) * command.percent / 100.0).roundToInt()
             audio.setStreamVolume(stream, value, AudioManager.FLAG_SHOW_UI)
-            ActionReport(command.label)
+            ActionReport(command.label, "Volume réglé à ${command.percent} pour cent.")
         }
         else -> {
             val target = command.toIntent()
@@ -157,8 +159,11 @@ fun Activity.perform(command: Command, report: (ActionReport) -> Unit) {
             }
             when (command) {
                 is Command.Timer, is Command.Alarm -> ActionReport("Transmis à Horloge · ${command.label}", Dialogue.clockRequest(command))
-                is Command.Meeting -> ActionReport("Fiche ouverte · Enregistre le rendez-vous dans Agenda.")
-                is Command.Search, is Command.Weather -> ActionReport("Recherche envoyée au navigateur.")
+                is Command.Meeting -> ActionReport("Fiche ouverte · Enregistre le rendez-vous dans Agenda.",
+                    "Il te reste à enregistrer le rendez-vous.")
+                is Command.Search -> ActionReport("Recherche envoyée au navigateur.", "Je cherche ça pour toi.")
+                is Command.Weather -> ActionReport("Recherche envoyée au navigateur.", WEATHER_SPEECH)
+                is Command.Navigate -> ActionReport("Demande transmise à l’application.", "Je te montre l’itinéraire.")
                 else -> ActionReport("Demande transmise à l’application.")
             }
         }

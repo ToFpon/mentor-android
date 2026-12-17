@@ -1,5 +1,6 @@
 package fr.tofpon.mentor
 
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -18,15 +19,54 @@ object Dialogue {
     }
 
     private fun time(t: LocalTime): String {
-        val hours = if (t.hour == 1) "une heure" else "${t.hour} heures"
-        return if (t.minute == 0) hours else "$hours ${t.minute}"
+        val hours = when (t.hour) {
+            0 -> "minuit"
+            1 -> "une heure"
+            12 -> "midi"
+            else -> "${t.hour} heures"
+        }
+        return when (t.minute) {
+            0 -> hours
+            1 -> "$hours une"
+            else -> "$hours ${t.minute}"
+        }
     }
 
+    private fun duration(total: Int): String {
+        val hours = when (val h = total / 60) {
+            0 -> null
+            1 -> "une heure"
+            else -> "$h heures"
+        }
+        val minutes = when (val m = total % 60) {
+            0 -> null
+            1 -> "une minute"
+            else -> "$m minutes"
+        }
+        return listOfNotNull(hours, minutes).joinToString(" et ")
+    }
+
+    // Android accepts the request but does not report whether the alarm was saved.
     fun clockRequest(command: Command): String = when (command) {
-        is Command.Alarm -> "Réveil à ${time(command.time)} transmis à Horloge."
-        is Command.Timer -> if (command.minutes == 1) "Minuteur d’une minute transmis à Horloge."
-            else "Minuteur de ${command.minutes} minutes transmis à Horloge."
+        is Command.Alarm -> "Je programme ton réveil pour ${time(command.time)}."
+        is Command.Timer -> "Je lance un minuteur pour ${duration(command.minutes)}."
         else -> error("Commande hors Horloge")
+    }
+
+    private fun appointmentTime(date: LocalDate, at: LocalTime, today: LocalDate): String {
+        val day = if (date.dayOfMonth == 1) "premier" else date.dayOfMonth.toString()
+        val month = date.format(DateTimeFormatter.ofPattern("MMMM", Locale.FRANCE))
+        val year = if (date.year == today.year) "" else " ${date.year}"
+        return "$day $month$year à ${time(at)}"
+    }
+
+    internal fun savedMeeting(meeting: Command.Meeting, today: LocalDate = LocalDate.now()): String =
+        "Rendez-vous ${meeting.title} programmé pour le ${appointmentTime(meeting.date, meeting.time, today)}."
+
+    internal fun changedMeeting(change: CalendarChange, today: LocalDate = LocalDate.now()): String {
+        val start = change.newStart ?: return "Rendez-vous ${change.item.name} supprimé."
+        return "Rendez-vous ${change.item.name} déplacé au " +
+            appointmentTime(start.toLocalDate(), start.toLocalTime(), today) + "."
     }
 
     fun prompt(command: Command): String {
