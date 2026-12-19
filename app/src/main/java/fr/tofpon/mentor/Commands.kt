@@ -10,7 +10,8 @@ sealed class Command(val label: String) {
     class Torch(val on: Boolean) : Command(if (on) "Allumer la lampe torche" else "Éteindre la lampe torche")
     class Volume(val percent: Int) : Command("Volume multimédia à $percent pour cent")
     class App(val name: String) : Command("Ouvrir $name")
-    class Dial(val name: String) : Command("Préparer un appel à $name")
+    class Dial(val name: String, val demand: Boolean = false, val uncertain: Boolean = false) :
+        Command(if (demand) "Appeler $name" else "Préparer un appel à $name")
     class Navigate(val place: String) : Command("Itinéraire vers $place")
     class Widget(val id: Int) : Command("Afficher le widget")
     class Weather(val location: String) : Command("Rechercher la météo $location".trim())

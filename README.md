@@ -15,7 +15,7 @@ Assistant vocal en français pour Pixel 8a et Android 12+ ARM64. Android transcr
 1. Ouvre les [versions de Mentor Android](https://github.com/ToFpon/mentor-android/releases) et télécharge l’APK ARM64 signé lorsqu’il est proposé. Si une version de test est installée, note tes préférences et désinstalle-la d’abord. Sa signature est différente et sa désinstallation efface les réglages. Ouvre ensuite l’APK et suis les indications d’Android.
 2. Touche l’orbe ou **Parler à Mentor**. Autorise le micro, attends le bip et dis directement « Réveil à sept heures trente ». Avec Mentor comme assistant par défaut, tu peux aussi utiliser l’appui long depuis une autre application, téléphone déverrouillé.
 3. Mentor transmet le réveil à Horloge dès que la commande finale correspond à un réveil valide. Vérifie le résultat dans Horloge, car Android ne renvoie pas de preuve de création.
-4. Le bip simple indique que le micro écoute. Pour confirmer un appel à la voix, attends le double bip et réponds **oui**, **confirme** ou **je confirme**. Les transcriptions « confirmer » et « confirmé » sont aussi acceptées. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
+4. Le bip simple indique que le micro écoute. En mode hybride ou permanent, pour confirmer un appel à la voix, attends le double bip et réponds **oui**, **confirme** ou **je confirme**. Les transcriptions « confirmer » et « confirmé » sont aussi acceptées. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
 
 ## Mes widgets
 
@@ -29,7 +29,7 @@ Dans **Préférences → Mes widgets → Ajouter un widget**, saisis une phrase 
 
 ## Actions rapides
 
-Le [panneau de résultat](docs/resultat.png) grandit vers le haut et affiche la demande. Mentor demande confirmation pour les appels et les trajets vers une adresse précise. Les autres commandes reconnues partent directement, à la voix comme au clavier.
+Le [panneau de résultat](docs/resultat.png) grandit vers le haut et affiche la demande. Mentor demande confirmation pour les trajets vers une adresse précise. Pour les appels, le comportement dépend du mode d’écoute. Les autres commandes reconnues partent directement, à la voix comme au clavier.
 
 - **Recherche web** ouvre DuckDuckGo pour les questions reconnues (« Qui a inventé le cinéma ? », « Quand est né Jésus ? », « Quelle est la capitale du Canada ? »). Pour tout autre sujet, dis « cherche » suivi de tes mots-clés. Une phrase inconnue ou une commande incomplète ne déclenche pas automatiquement de recherche. Une question personnelle (« Quel est mon solde ? », « Quelle heure est-il ? ») ou adressée à Mentor ne part jamais seule : elle s’affiche, et seule ta confirmation de ce texte exact l’envoie. Ferme le panneau avant l’ouverture pour annuler.
 - **Widget météo (facultatif)**. Dans **Préférences → Mes widgets → Choisir le widget météo**, sélectionne le format souhaité. Autorise l’ajout si Android le demande et termine la configuration proposée par le fournisseur. Le widget appartient à Mentor. Tu n’as rien à installer sur l’écran d’accueil. Tu peux la remplacer ou la retirer dans les préférences.
@@ -91,11 +91,15 @@ Toute personne ayant accès au téléphone peut alors demander une alarme, un mi
 Dans **Préférences**, deux réglages sont indépendants.
 
 - **Réponses vocales** annonce le résultat après l’action, y compris pour les actions rapides et les commandes autorisées sur écran verrouillé. Pour les réveils et minuteurs, Mentor reprend l’heure ou la durée demandée (« Je programme ton réveil pour 7 heures 30 »). Android ne confirme pas à Mentor que la programmation a abouti. Après enregistrement, déplacement ou suppression d’un rendez-vous, Mentor prononce son titre et, pour une création ou un déplacement, la date et l’heure. Si la fiche reste à enregistrer, Mentor te le rappelle. Les recherches, adresses et numéros de téléphone ne sont pas relus dans ces annonces.
-- **Confirmation vocale des appels** permet de répondre « oui » ou « non » avant de préparer un appel. Si tu désactives cette option, tu confirmes à l’écran.
+- **Confirmation vocale des appels** en mode hybride ou permanent permet de répondre « oui » ou « non » avant de préparer un appel. Si tu désactives cette option, tu confirmes à l’écran.
 
 Les deux réglages de voix reprennent la valeur de l’ancien interrupteur à la mise à jour. La synthèse utilise une voix française hors ligne installée dans le moteur Android. En son absence, le résultat reste affiché. Une nouvelle dictée interrompt l’annonce en cours. L’écoute du mot d’activation se met en pause pendant la synthèse.
 
-Pour les appels, seule une réponse affirmative complète prépare le numéro, même si le score de dictée est faible. Le bouton d’appel du téléphone reste nécessaire. En cas de silence ou de réponse ambiguë, vérifie le texte dans le panneau. Le bouton **Confirmer** valide la commande affichée en une fois. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
+**À la demande, téléphone déverrouillé**, dis « appelle Paul ». Si un seul numéro correspond au prénom ou au nom complet, Mentor lance l’appel. Android demande les autorisations Contacts puis Téléphone lors de la première utilisation. Si tu refuses Téléphone, le composeur s’ouvre sans appeler. Si tu refuses Contacts, la recherche s’arrête.
+
+En cas d’homonymes, de plusieurs numéros, de correspondance partielle ou de score de dictée inférieur à 80 %, touche le numéro à appeler ou annule. Si la dictée ne fournit aucun score, Mentor se fie au nom. Une erreur de transcription peut donc appeler un autre contact. Sans résultat, répète la demande avec le nom complet. Les numéros courts ou spéciaux passent par le composeur.
+
+**En mode hybride ou permanent**, seule une réponse affirmative complète prépare le numéro, même si le score de dictée est faible. Le bouton d’appel du téléphone reste nécessaire. En cas de silence ou de réponse ambiguë, vérifie le texte dans le panneau. Le bouton **Confirmer** valide la commande affichée en une fois. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
 
 | Exemple | Résultat attendu |
 | --- | --- |
@@ -118,7 +122,7 @@ Pour les appels, seule une réponse affirmative complète prépare le numéro, m
 | Allume la lampe torche / Éteins la lampe torche | Flash arrière, autorisation caméra demandée à la première utilisation |
 | Mets le volume à cinquante pour cent | Volume multimédia uniquement, y compris les bips. Aussi « mets le son à 50 % » |
 | Ouvre Horloge | Nom affiché de l’application, espaces et accents ignorés |
-| Appelle Paul | Recherche locale avec autorisation Contacts, choix si nécessaire puis composeur. Tu passes toi-même l’appel |
+| Appelle Paul | À la demande, appel vocal direct si le numéro est unique. Au clavier ou dans les autres modes, confirmation puis composeur |
 | Itinéraire vers Nantes | Ouverture directe de la destination. Aussi « trajet pour Nantes » ou « navigue vers Nantes » |
 | Naviguer vers 34 rue du Potager à Lalaland | Adresse modifiable à confirmer avant l’ouverture de la carte |
 
@@ -147,7 +151,7 @@ Cette intégration utilise le rôle Android d’assistant, VoiceInteractionServi
 - En permanente, ouvrir une autre application et tester chacun des trois noms séparément. Vérifier que le panneau apparaît avant la commande après « Lola » seul, puis essayer « Lola, alarme à 15 h 30 » d’une traite. Fermer pendant la dictée et vérifier qu’aucune action ne part. Essayer aussi une conversation sans le nom.
 - Verrouiller le téléphone et vérifier que le micro est libéré dans le tableau de bord de confidentialité. Rallumer sans déverrouiller, puis déverrouiller et réessayer. Vérifier également la pause pendant un appel.
 - Utiliser « Arrêter » dans la notification et vérifier que l’écoute ne reprend plus. Après arrêt du service par Android ou redémarrage, la relancer manuellement.
-- Pour un appel, essayer « non », « annule », le silence et une réponse ambiguë. Vérifier qu’aucune application ne s’ouvre. Verrouiller pendant la lecture puis déverrouiller, un « oui » isolé doit rester sans effet.
+- En mode hybride ou permanent, pour un appel, essayer « non », « annule », le silence et une réponse ambiguë. Vérifier qu’aucune application ne s’ouvre. Verrouiller pendant la lecture puis déverrouiller, un « oui » isolé doit rester sans effet.
 - Tester l’alarme en mode avion. Vérifier l’absence d’action en cas d’annulation.
 
 Le service au premier plan surveille l’état de l’écran, du verrouillage et du mode audio. La reprise, la consommation et la précision restent à mesurer sur téléphone. L’activité déclare ACTION_ASSIST pour ouvrir l’interface via les raccourcis compatibles.

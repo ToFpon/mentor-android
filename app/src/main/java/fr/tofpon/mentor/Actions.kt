@@ -9,7 +9,6 @@ import android.app.Activity
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.media.AudioManager
-import android.provider.ContactsContract.CommonDataKinds.Phone
 import java.text.Normalizer
 import kotlin.math.roundToInt
 import java.time.ZoneId
@@ -35,7 +34,7 @@ fun Command.toIntent(): Intent = when (val command = this) {
     }
 }
 
-private fun String.key() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
+internal fun String.key() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
     .replace(Regex("""\p{M}+"""), "").replace(Regex("[^a-z0-9]+"), " ").trim()
 
 data class ActionReport(val text: String, val speech: String = text)
@@ -72,28 +71,20 @@ private fun Activity.openApp(name: String, report: (ActionReport) -> Unit): Acti
     return choose(name, matches, "Je l’ouvre.", report)
 }
 
-private fun Activity.dial(name: String, report: (ActionReport) -> Unit) {
-    val key = name.key()
-    if (key.isBlank()) return report(ActionReport("Nom du contact manquant."))
+private fun Activity.dial(command: Command.Dial, report: (ActionReport) -> Unit) {
+    val name = command.name
+    if (name.key().isBlank()) return report(ActionReport("Nom du contact manquant."))
     Thread {
-        val options = runCatching {
-            val result = mutableListOf<Pair<String, Intent>>()
-            contentResolver.query(Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER),
-                null, null, Phone.DISPLAY_NAME)?.use { cursor ->
-                while (cursor.moveToNext()) {
-                    val label = cursor.getString(0) ?: continue
-                    val number = cursor.getString(1) ?: continue
-                    if (" $key " in " ${label.key()} ") {
-                        result.add("$label · $number" to Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
-                    }
-                }
-            }
-            result.distinctBy { it.first }
-        }.getOrNull()
+        val matches = runCatching { findPhones(name) }.getOrNull()
         runOnUiThread {
-            if (!isDestroyed && !isFinishing && (Session.launch != null || this is AssistantPanel && hasWindowFocus())) {
-                runCatching { choose(name, options ?: error("Contacts"), "L’appel est prêt. À toi de le lancer.", report) }
-                    .getOrDefault(ActionReport("Contacts ou composeur indisponibles."))?.let(report)
+            if (isDestroyed || isFinishing) return@runOnUiThread
+            if (command.demand && this is AssistantPanel) {
+                handleDemandCall(command, matches)
+            } else if (Session.launch != null || this is AssistantPanel && hasWindowFocus()) {
+                runCatching {
+                    val options = checkNotNull(matches).map { it.label to it.intent(false) }
+                    choose(name, options, "L’appel est prêt. À toi de le lancer.", report)
+                }.getOrDefault(ActionReport("Contacts ou composeur indisponibles."))?.let(report)
             }
         }
     }.start()
@@ -124,7 +115,7 @@ fun Activity.perform(command: Command, report: (ActionReport) -> Unit) {
     }
     val message = when (command) {
         is Command.App -> openApp(command.name, report)
-        is Command.Dial -> return dial(command.name, report)
+        is Command.Dial -> return dial(command, report)
         is Command.Torch -> {
             val camera = getSystemService(CameraManager::class.java)!!
             val id = camera.cameraIdList.firstOrNull {

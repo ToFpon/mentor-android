@@ -38,16 +38,16 @@ internal class SpeechTurn(
                 if (!allowed()) return TurnResult.Cancelled
             }
         }
-        val transcript = spokenCommand ?: try {
+        val transcript = spokenCommand?.let { Dictation(it) } ?: try {
             context.listenLocally(allowed, status, null) {
                 status("Je t’écoute · Android")
                 tone.startTone(ToneGenerator.TONE_PROP_BEEP, 90)
-            }?.text
+            }
         } catch (_: java.util.concurrent.ExecutionException) {
             return TurnResult.Unavailable("Dictée Android indisponible. Vérifie le français hors connexion.")
         }
         if (!allowed() || transcript == null) return TurnResult.Cancelled
-        val text = transcript.removeActivation(name)
+        val text = transcript.text.removeActivation(name)
         val command = context.parseRequest(text)
         if (lockedTurn && command?.lockSafe != true && command !is Command.Weather)
             return TurnResult.Unavailable("Déverrouille le téléphone et répète ta demande.")
@@ -57,6 +57,11 @@ internal class SpeechTurn(
         // Read on screen, never confirmed by voice: the user must see what would be sent.
         if (command is Command.Search) return TurnResult.Review(text, command.reviewMessage())
         if (command !is Command.Dial) return TurnResult.Review(text, "Confirmer la demande")
+        // Only a live, unlocked turn can skip the wake-word confirmation.
+        if (samples == null && !lockedTurn && ListeningMode.read(context) == ListeningMode.DEMAND) {
+            return TurnResult.Accepted(Command.Dial(command.name, demand = true,
+                uncertain = transcript.confidence?.let { it < 0.80 } == true))
+        }
         val review = TurnResult.Review(text, "Appel à confirmer")
         if (!prefs.voiceEnabled("confirmation")) return review
         status("Je relis la commande…")

@@ -1,6 +1,8 @@
 package fr.tofpon.mentor
 
 import android.Manifest.permission.RECORD_AUDIO
+import android.Manifest.permission.CALL_PHONE
+import android.Manifest.permission.READ_CONTACTS
 import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -145,10 +147,55 @@ open class AssistantPanel : CommandActivity() {
         }
     }
 
+    private var awaitingCall: CallTarget? = null
+    private var callPermissionReturned = false
+
+    private fun callAllowed() = resumed && !lockedTurn && !isFinishing && !isDestroyed &&
+        canListen() && ListeningMode.read(this) == ListeningMode.DEMAND
+
+    internal fun handleDemandCall(command: Command.Dial, matches: List<CallTarget>?) {
+        if (command !== submitted || !callAllowed()) return finish()
+        if (matches == null) return report("Accès aux contacts indisponible.")
+        if (matches.isEmpty()) return report("Aucun numéro pour « ${command.name} ». Répète le nom complet.")
+        if (command.canSkipChoice(matches)) return startCall(matches.single())
+        sheet("Qui appeler ?", "Vérifie le nom et le numéro.", matches.map { it.label },
+            onCancel = { finish() }) { startCall(matches[it]) }
+    }
+
+    private fun startCall(target: CallTarget) {
+        if (!callAllowed()) return finish()
+        if (target.ordinary != null && checkSelfPermission(CALL_PHONE) != PERMISSION_GRANTED) {
+            awaitingCall = target
+            requestPermissions(arrayOf(CALL_PHONE), 3)
+        } else launchCall(target)
+    }
+
+    private fun resumeCall() {
+        if (!callPermissionReturned || !resumed) return
+        callPermissionReturned = false
+        val target = awaitingCall ?: return
+        awaitingCall = null
+        launchCall(target)
+    }
+
+    private fun launchCall(target: CallTarget) {
+        if (!callAllowed() || checkSelfPermission(READ_CONTACTS) != PERMISSION_GRANTED) return finish()
+        val intent = target.intent(checkSelfPermission(CALL_PHONE) == PERMISSION_GRANTED)
+        try {
+            startActivity(intent)
+            report(if (intent.action == Intent.ACTION_CALL) "Appel en cours…" else "À toi de lancer l’appel.")
+        } catch (_: SecurityException) {
+            report("Android a refusé l’appel.")
+        } catch (_: android.content.ActivityNotFoundException) {
+            report("Application Téléphone indisponible.")
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         resumed = true
         if (isFinishing) return
+        if (callPermissionReturned) return resumeCall()
         if (unlockSucceeded) {
             openWeatherAfterUnlock()
             return
@@ -204,6 +251,11 @@ open class AssistantPanel : CommandActivity() {
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
+        if (code == 3 && awaitingCall != null) {
+            if (results.isEmpty() || !canListen()) return finish()
+            callPermissionReturned = true
+            return resumeCall()
+        }
         if (code != 1 || isFinishing) return
         if (results.firstOrNull() == PERMISSION_GRANTED) {
             if (resumed) listen() else firstResume = true

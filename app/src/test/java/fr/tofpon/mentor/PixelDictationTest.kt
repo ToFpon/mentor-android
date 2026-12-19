@@ -149,7 +149,95 @@ class PixelDictationTest {
         assertNull(shadow.nextStartedActivity)
     }
 
-    @Test fun callStillNeedsConfirmationWhenVoiceIsOff() {
+    private fun paulContact(second: String = "0639980001") {
+        shadowOf(panel.application).grantPermissions(android.Manifest.permission.READ_CONTACTS)
+        val phone = android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+        val provider = object : android.content.ContentProvider() {
+            override fun onCreate() = true
+            override fun query(uri: android.net.Uri, projection: Array<out String>?, selection: String?,
+                args: Array<out String>?, sort: String?) = android.database.MatrixCursor(projection!!).apply {
+                addRow(arrayOf("Paul Dupont", "06 39 98 00 01"))
+                addRow(arrayOf("Paul Dupont", second))
+            }
+            override fun getType(uri: android.net.Uri): String? = null
+            override fun insert(uri: android.net.Uri, values: android.content.ContentValues?) = error("write")
+            override fun update(uri: android.net.Uri, values: android.content.ContentValues?, s: String?, a: Array<out String>?) = error("write")
+            override fun delete(uri: android.net.Uri, s: String?, a: Array<out String>?) = error("write")
+        }
+        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(phone.authority!!, provider)
+    }
+
+    @Test fun demandCallsUniqueContactWithoutExtraConfirmation() {
+        paulContact()
+        shadowOf(panel.application).grantPermissions(android.Manifest.permission.CALL_PHONE)
+        dictate("Appelle Paul", 1f, expected = "Appel en cours")
+        val call = shadow.nextStartedActivity
+        assertEquals(Intent.ACTION_CALL, call.action)
+        assertEquals("tel:0639980001", call.dataString)
+        assertNull(shadow.nextStartedActivity)
+    }
+
+    private fun permissionFlow(granted: Boolean) {
+        paulContact()
+        val permission = android.Manifest.permission.CALL_PHONE
+        shadowOf(panel.application).denyPermissions(permission)
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        shadowOf(panel.application).grantPermissions(RECORD_AUDIO)
+        controller.setup()
+        recognizer().triggerOnResults(results("Appelle Paul", 1f))
+        waitFor { shadow.lastRequestedPermission != null }
+        val request = shadow.lastRequestedPermission
+        assertArrayEquals(arrayOf(permission), request.requestedPermissions)
+        assertEquals("android.content.pm.action.REQUEST_PERMISSIONS", shadow.nextStartedActivity.action)
+        controller.pause()
+        if (granted) shadowOf(panel.application).grantPermissions(permission)
+        panel.onRequestPermissionsResult(request.requestCode, arrayOf(permission), intArrayOf(if (granted) 0 else -1))
+        assertNull(shadow.nextStartedActivity)
+        controller.resume()
+        assertEquals(if (granted) Intent.ACTION_CALL else Intent.ACTION_DIAL, shadow.nextStartedActivity.action)
+        controller.pause().resume()
+        assertNull(shadow.nextStartedActivity)
+        controller.pause().destroy()
+    }
+
+    @Test fun phonePermissionGrantedCallsOnce() = permissionFlow(true)
+    @Test fun phonePermissionRefusedOnlyPreparesNumber() = permissionFlow(false)
+
+    @Test fun uncertainNameRequiresChoiceEvenWithOneNumber() {
+        paulContact()
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        shadowOf(panel.application).grantPermissions(RECORD_AUDIO, android.Manifest.permission.CALL_PHONE)
+        controller.setup()
+        recognizer().triggerOnResults(results("Appelle Paul", 0.41f))
+        waitFor { org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true }
+        org.robolectric.shadows.ShadowDialog.getLatestDialog().cancel()
+        main.idle()
+        assertTrue(panel.isFinishing)
+        assertNull(shadow.nextStartedActivity)
+        controller.pause().destroy()
+    }
+
+    @Test fun demandPicksOneNumberThenCallsOnce() {
+        paulContact("0639980002")
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        shadowOf(panel.application).grantPermissions(RECORD_AUDIO, android.Manifest.permission.CALL_PHONE)
+        controller.setup()
+        recognizer().triggerOnResults(results("Appelle Paul", 1f))
+        waitFor { org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true }
+        assertNull(shadow.nextStartedActivity)
+        val choices = arrayListOf<View>()
+        org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+            .findViewsWithText(choices, "0639980002", View.FIND_VIEWS_WITH_TEXT)
+        choices.single().performClick()
+        val call = shadow.nextStartedActivity
+        assertEquals(Intent.ACTION_CALL, call.action)
+        assertEquals("tel:0639980002", call.dataString)
+        assertNull(shadow.nextStartedActivity)
+        controller.pause().destroy()
+    }
+
+    @Test fun hybridCallStillNeedsConfirmationWhenVoiceIsOff() {
+        prefs.edit().putString("mode", "HYBRID").apply()
         dictate("Appelle Paul", 1f, expected = "Confirmer")
         assertNull(shadow.nextStartedActivity)
     }

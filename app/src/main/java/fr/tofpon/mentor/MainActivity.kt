@@ -333,7 +333,7 @@ class MainActivity : CommandActivity() {
             label(hint, 14f)
         }
         voiceSwitch("responses", "Réponses vocales", "Annonce le résultat des commandes.")
-        voiceSwitch("confirmation", "Confirmation vocale des appels", "Pour préparer un appel, réponds oui ou non. Si cette option est désactivée, confirme à l’écran.")
+        voiceSwitch("confirmation", "Confirmation vocale des appels", "En mode hybride ou permanent, réponds oui ou non au lieu de confirmer à l’écran. À la demande, un numéro unique reconnu avec assurance est appelé directement.")
         preferencesHint = label("",15f)
         gap(14)
         label("Vérifie les adresses précises à l’écran. Les autres commandes, y compris les trajets vers une ville, partent directement.", 15f)
