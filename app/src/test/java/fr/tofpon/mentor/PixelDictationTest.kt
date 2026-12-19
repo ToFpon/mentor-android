@@ -44,6 +44,20 @@ class PixelDictationTest {
         if (score != null) putFloatArray(SpeechRecognizer.CONFIDENCE_SCORES, floatArrayOf(score))
     }
 
+    @Test fun finalAnswerOnlyApprovesThePendingDialRequest() {
+        val text = "appelle Paul"
+        val call = Commands.parse(text) as Command.Dial
+        assertEquals("Tu veux appeler Paul ?", Dialogue.prompt(call))
+        for (answer in listOf("Oui !", "Confirmer", "Confirmé.")) {
+            assertEquals(TurnResult.Accepted(call), call.confirmCall(text, results(answer, .42f).dictation()))
+        }
+        assertEquals(TurnResult.Cancelled, call.confirmCall(text, results("Non").dictation()))
+        for (answer in listOf(null, "oui mais non", "oui appelle Marie", Dialogue.prompt(call))) {
+            val result = call.confirmCall(text, answer?.let { results(it, 1f).dictation() })
+            assertEquals(text, (result as TurnResult.Review).text)
+        }
+    }
+
     private fun recognizer(): ShadowSpeechRecognizer {
         waitFor { ShadowSpeechRecognizer.getLatestSpeechRecognizer() != null }
         return shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())

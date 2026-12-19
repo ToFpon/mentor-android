@@ -8,12 +8,16 @@ import java.util.Locale
 enum class Answer { YES, NO, MANUAL }
 
 object Dialogue {
+    private val agreements = setOf("oui", "confirme", "confirmer", "confirmé", "je confirme",
+        "oui je confirme", "oui, je confirme")
+
     fun decide(text: String, confidence: Double?): Answer {
         // The Pixel may punctuate a single word. Never accept a longer phrase by prefix.
         val word = text.trim().trimEnd('.', ',', '!', '?', '…').trimEnd().lowercase()
         return when {
-            word == "non" || word == "annule" -> Answer.NO
-            word in setOf("oui", "confirme") && (confidence == null || confidence.toFloat() in 0.90f..1f) -> Answer.YES
+            word in setOf("non", "annule", "annuler") -> Answer.NO
+            // Only prepares ACTION_DIAL. A final exact answer suffices even with a low Android score.
+            word in agreements && (confidence == null || confidence in 0.0..1.0) -> Answer.YES
             else -> Answer.MANUAL
         }
     }
@@ -71,7 +75,8 @@ object Dialogue {
 
     fun prompt(command: Command): String {
         val summary = when (command) {
-            is Command.Torch, is Command.Volume, is Command.Widget, is Command.App, is Command.Dial,
+            is Command.Dial -> return "Tu veux appeler ${command.name} ?"
+            is Command.Torch, is Command.Volume, is Command.Widget, is Command.App,
             is Command.CalendarRequest, is Command.Navigate, is Command.Weather -> command.label
             is Command.Alarm -> "Alarme à ${time(command.time)}"
             is Command.Timer -> if (command.minutes == 1) "Minuteur d’une minute"

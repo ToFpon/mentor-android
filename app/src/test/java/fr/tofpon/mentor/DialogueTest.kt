@@ -5,13 +5,19 @@ import org.junit.Test
 import java.time.LocalDate
 
 class DialogueTest {
+    @Test fun dictatedCallAnswers() {
+        for (word in listOf("Confirmer.", "Confirmé !", "Je confirme", "Oui, je confirme.")) {
+            assertEquals(word, Answer.YES, Dialogue.decide(word, null))
+        }
+    }
+
     @Test fun explicitAgreement() {
         assertEquals(Answer.YES, Dialogue.decide("Oui, ", .95))
         assertEquals(Answer.NO, Dialogue.decide("Non…", null))
         assertEquals(Answer.MANUAL, Dialogue.decide("Oui, non.", 1.0))
         for (word in listOf("oui", "confirme")) {
             assertEquals(Answer.YES, Dialogue.decide(word, .96))
-            assertEquals(Answer.MANUAL, Dialogue.decide(word, .89))
+            assertEquals(Answer.YES, Dialogue.decide(word, .89))
             assertEquals(Answer.MANUAL, Dialogue.decide(word, Double.NaN))
         }
     }
@@ -24,11 +30,11 @@ class DialogueTest {
     }
 
     @Test fun refusalCancels() {
-        for (word in listOf("non", "annule")) assertEquals(Answer.NO, Dialogue.decide(word, .8))
+        for (word in listOf("non", "annule", "annuler")) assertEquals(Answer.NO, Dialogue.decide(word, .8))
     }
 
     @Test fun noAccidentalAgreement() {
-        for (input in listOf("", "oui non", "oui [unk]", "bruit", "huit", "pluie", "peut-être")) {
+        for (input in listOf("", "oui non", "oui [unk]", "bruit", "huit", "pluie", "peut-être", "oui mais non", "ne pas confirmer", "je confirme pas")) {
             assertEquals(Answer.MANUAL, Dialogue.decide(input, 1.0))
         }
     }

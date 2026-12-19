@@ -56,6 +56,7 @@ internal class SpeechTurn(
         if (command is Command.Navigate) return TurnResult.Review(text, "Vérifie l’adresse")
         // Read on screen, never confirmed by voice: the user must see what would be sent.
         if (command is Command.Search) return TurnResult.Review(text, command.reviewMessage())
+        if (command !is Command.Dial) return TurnResult.Review(text, "Confirmer la demande")
         val review = TurnResult.Review(text, "Appel à confirmer")
         if (!prefs.voiceEnabled("confirmation")) return review
         status("Je relis la commande…")
@@ -66,16 +67,21 @@ internal class SpeechTurn(
         if (!spoken) return TurnResult.Review(text, "Voix française indisponible · Vérifie à l’écran")
         val response = runCatching {
             context.listenLocally(allowed, status, null, timeoutMs = 7000) {
-                status("Oui, non ou annule ?")
+                status("Oui, confirme, non ou annule ?")
                 tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 200)
             }
         }.getOrNull()
         if (!allowed()) return TurnResult.Cancelled
-        return when (Dialogue.decide(response?.text.orEmpty(), response?.confidence)) {
-            Answer.YES -> TurnResult.Accepted(command)
-            Answer.NO -> TurnResult.Cancelled
-            Answer.MANUAL -> TurnResult.Review(text, "Réponse incertaine. Confirme à l’écran.")
-        }
+        return command.confirmCall(text, response)
+    }
+}
+
+internal fun Command.Dial.confirmCall(text: String, response: Dictation?): TurnResult {
+    if (response == null) return TurnResult.Review(text, "Aucune réponse reconnue. Confirme à l’écran.")
+    return when (Dialogue.decide(response.text, response.confidence)) {
+        Answer.YES -> TurnResult.Accepted(this)
+        Answer.NO -> TurnResult.Cancelled
+        Answer.MANUAL -> TurnResult.Review(text, "Réponse incertaine. Confirme à l’écran.")
     }
 }
 

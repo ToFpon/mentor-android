@@ -15,7 +15,7 @@ Assistant vocal en français pour Pixel 8a et Android 12+ ARM64. Android transcr
 1. Ouvre les [versions de Mentor Android](https://github.com/ToFpon/mentor-android/releases) et télécharge l’APK ARM64 signé lorsqu’il est proposé. Si une version de test est installée, note tes préférences et désinstalle-la d’abord. Sa signature est différente et sa désinstallation efface les réglages. Ouvre ensuite l’APK et suis les indications d’Android.
 2. Touche l’orbe ou **Parler à Mentor**. Autorise le micro, attends le bip et dis directement « Réveil à sept heures trente ». Avec Mentor comme assistant par défaut, tu peux aussi utiliser l’appui long depuis une autre application, téléphone déverrouillé.
 3. Mentor transmet le réveil à Horloge dès que la commande finale correspond à un réveil valide. Vérifie le résultat dans Horloge, car Android ne renvoie pas de preuve de création.
-4. Le bip simple indique que le micro écoute. Pour confirmer un appel à la voix, attends le double bip et réponds **oui** ou **confirme**. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
+4. Le bip simple indique que le micro écoute. Pour confirmer un appel à la voix, attends le double bip et réponds **oui**, **confirme** ou **je confirme**. Les transcriptions « confirmer » et « confirmé » sont aussi acceptées. **Non** et **annule** abandonnent la demande. Le microphone est arrêté pendant la synthèse.
 
 ## Mes widgets
 
@@ -95,7 +95,7 @@ Dans **Préférences**, deux réglages sont indépendants.
 
 Les deux réglages de voix reprennent la valeur de l’ancien interrupteur à la mise à jour. La synthèse utilise une voix française hors ligne installée dans le moteur Android. En son absence, le résultat reste affiché. Une nouvelle dictée interrompt l’annonce en cours. L’écoute du mot d’activation se met en pause pendant la synthèse.
 
-Pour les appels, en cas de silence ou de réponse incertaine, vérifie le texte dans le panneau. Le bouton **Confirmer** valide la commande affichée en une fois. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
+Pour les appels, seule une réponse affirmative complète prépare le numéro, même si le score de dictée est faible. Le bouton d’appel du téléphone reste nécessaire. En cas de silence ou de réponse ambiguë, vérifie le texte dans le panneau. Le bouton **Confirmer** valide la commande affichée en une fois. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
 
 | Exemple | Résultat attendu |
 | --- | --- |
