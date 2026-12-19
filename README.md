@@ -95,9 +95,9 @@ Dans **Préférences**, deux réglages sont indépendants.
 
 Les deux réglages de voix reprennent la valeur de l’ancien interrupteur à la mise à jour. La synthèse utilise une voix française hors ligne installée dans le moteur Android. En son absence, le résultat reste affiché. Une nouvelle dictée interrompt l’annonce en cours. L’écoute du mot d’activation se met en pause pendant la synthèse.
 
-**À la demande, téléphone déverrouillé**, dis « appelle Paul ». Si un seul numéro correspond au prénom ou au nom complet, Mentor lance l’appel. Android demande les autorisations Contacts puis Téléphone lors de la première utilisation. Si tu refuses Téléphone, le composeur s’ouvre sans appeler. Si tu refuses Contacts, la recherche s’arrête.
+**À la demande, téléphone déverrouillé**, dis « appelle Paul ». Si un seul numéro ordinaire correspond au nom dicté, Mentor lance l’appel, même si tu as dit seulement le prénom ou le nom de famille. Android demande les autorisations Contacts puis Téléphone lors de la première utilisation. Si tu refuses Téléphone, le composeur s’ouvre sans appeler. Si tu refuses Contacts, la recherche s’arrête.
 
-En cas d’homonymes, de plusieurs numéros, de correspondance partielle ou de score de dictée inférieur à 80 %, touche le numéro à appeler ou annule. Si la dictée ne fournit aucun score, Mentor se fie au nom. Une erreur de transcription peut donc appeler un autre contact. Sans résultat, répète la demande avec le nom complet. Les numéros courts ou spéciaux passent par le composeur.
+« Qui appeler ? » apparaît uniquement si plusieurs résultats correspondent. Touche le numéro à appeler ou annule. Mentor se fie à la transcription finale, même si le score de dictée est faible. Une erreur de transcription peut donc appeler un autre contact. Sans résultat, répète la demande avec le nom complet. Les numéros courts ou spéciaux passent par le composeur.
 
 **En mode hybride ou permanent**, seule une réponse affirmative complète prépare le numéro, même si le score de dictée est faible. Le bouton d’appel du téléphone reste nécessaire. En cas de silence ou de réponse ambiguë, vérifie le texte dans le panneau. Le bouton **Confirmer** valide la commande affichée en une fois. La saisie au clavier reste possible sans micro. Attention aux conversations et à la télévision qui peuvent déclencher une fausse confirmation.
 

@@ -167,10 +167,12 @@ class PixelDictationTest {
         org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(phone.authority!!, provider)
     }
 
-    @Test fun demandCallsUniqueContactWithoutExtraConfirmation() {
+    @Test fun demandCallsUniqueContactWithoutExtraConfirmation() = assertDirectCall("Appelle Paul", 1f)
+
+    private fun assertDirectCall(text: String, score: Float) {
         paulContact()
         shadowOf(panel.application).grantPermissions(android.Manifest.permission.CALL_PHONE)
-        dictate("Appelle Paul", 1f, expected = "Appel en cours")
+        dictate(text, score, expected = "Appel en cours")
         val call = shadow.nextStartedActivity
         assertEquals(Intent.ACTION_CALL, call.action)
         assertEquals("tel:0639980001", call.dataString)
@@ -203,19 +205,9 @@ class PixelDictationTest {
     @Test fun phonePermissionGrantedCallsOnce() = permissionFlow(true)
     @Test fun phonePermissionRefusedOnlyPreparesNumber() = permissionFlow(false)
 
-    @Test fun uncertainNameRequiresChoiceEvenWithOneNumber() {
-        paulContact()
-        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
-        shadowOf(panel.application).grantPermissions(RECORD_AUDIO, android.Manifest.permission.CALL_PHONE)
-        controller.setup()
-        recognizer().triggerOnResults(results("Appelle Paul", 0.41f))
-        waitFor { org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true }
-        org.robolectric.shadows.ShadowDialog.getLatestDialog().cancel()
-        main.idle()
-        assertTrue(panel.isFinishing)
-        assertNull(shadow.nextStartedActivity)
-        controller.pause().destroy()
-    }
+    @Test fun uniqueFirstNameWithLowScoreCallsOnce() = assertDirectCall("Appelle Paul", 0.41f)
+
+    @Test fun uniqueSurnameCallsOnce() = assertDirectCall("Appelle Dupont", 1f)
 
     @Test fun demandPicksOneNumberThenCallsOnce() {
         paulContact("0639980002")

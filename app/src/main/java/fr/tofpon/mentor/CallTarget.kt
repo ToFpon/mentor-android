@@ -17,13 +17,9 @@ internal data class CallTarget(val name: String, val number: String) {
     }
 }
 
-internal fun Command.Dial.canSkipChoice(matches: List<CallTarget>): Boolean {
-    val target = matches.singleOrNull() ?: return false
-    val key = name.key()
-    val full = target.name.key()
-    return demand && !uncertain && target.ordinary != null && key.any(Char::isLetter) &&
-        (key == full || key == full.substringBefore(' '))
-}
+// A single result needs no picker. Special numbers still go through ACTION_DIAL.
+internal fun Command.Dial.canSkipChoice(matches: List<CallTarget>): Boolean =
+    demand && matches.size == 1
 
 internal fun Context.findPhones(name: String): List<CallTarget> {
     val key = name.key()
