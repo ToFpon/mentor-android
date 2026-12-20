@@ -21,6 +21,21 @@ abstract class CommandActivity : Activity() {
         else -> null
     }
 
+    protected fun openWidgetWeather(providerPackage: String) {
+        // The displayed widget may belong to a different app than Android's default.
+        try {
+            packageManager.getLaunchIntentForPackage(providerPackage)?.let {
+                startActivity(it)
+                return result(ActionReport("Demande transmise à l’application.", WEATHER_SPEECH))
+            }
+        } catch (_: android.content.ActivityNotFoundException) {
+            // The provider disappeared while the panel was open.
+        } catch (_: SecurityException) {
+            // Its launcher is no longer accessible.
+        }
+        execute(Command.Weather(""))
+    }
+
     protected fun execute(command: Command, useForm: Boolean = false) {
         if (command is Command.CalendarRequest) {
             agendaUnavailable()?.let { report(it); return }

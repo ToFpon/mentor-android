@@ -3,6 +3,10 @@ package fr.tofpon.mentor
 import android.app.Activity
 import android.appwidget.*
 import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.ApplicationInfo
+import android.content.pm.ResolveInfo
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
@@ -143,6 +147,27 @@ class WeatherWidgetTest {
             assertEquals(seconds > 0, panel.get().isFinishing)
             panel.pause().destroy()
         }
+    }
+
+    @Test fun weatherButtonOpensHostedProviderInsteadOfSystemWeather() {
+        val pkg = "test.weawow"
+        info.provider = ComponentName(pkg, "WeatherWidget")
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
+        shadowOf(home.packageManager).addResolveInfoForIntent(launcher, ResolveInfo().apply {
+            activityInfo = ActivityInfo().apply {
+                name = "Forecast"
+                packageName = pkg
+                exported = true
+                applicationInfo = ApplicationInfo().apply { packageName = pkg }
+            }
+        })
+        setupWidget()
+        PanelRequest.open(home, Command.Weather(""))
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, shadowOf(home).nextStartedActivity).setup()
+        val activity = panel.get()
+        activity.window.decorView.tree().filterIsInstance<Button>().single { it.text == "Ouvrir la météo" }.performClick()
+        assertEquals(ComponentName(pkg, "Forecast"), shadowOf(activity).nextStartedActivity?.component)
+        panel.pause().destroy()
     }
 
     @Test fun widgetOnlyForUnlockedLocalWeather() {

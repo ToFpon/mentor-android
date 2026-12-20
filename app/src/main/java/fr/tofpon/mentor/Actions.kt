@@ -39,7 +39,7 @@ internal fun String.key() = Normalizer.normalize(lowercase(), Normalizer.Form.NF
 
 data class ActionReport(val text: String, val speech: String = text)
 
-private const val WEATHER_SPEECH = "Je te montre les prévisions."
+internal const val WEATHER_SPEECH = "Je te montre les prévisions."
 
 private fun Activity.choose(title: String, options: List<Pair<String, Intent>>, speech: String, report: (ActionReport) -> Unit): ActionReport? {
     if (options.isEmpty()) return ActionReport("Aucun résultat pour « $title ».", "Aucun résultat.")

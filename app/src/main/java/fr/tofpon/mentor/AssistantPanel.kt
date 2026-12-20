@@ -533,7 +533,7 @@ open class AssistantPanel : CommandActivity() {
                 accept.setOnClickListener {
                     if (resumed && !isFinishing && permitted(command)) {
                         accept.isEnabled = false
-                        execute(Command.Weather(""))
+                        openWidgetWeather(hosted.appWidgetInfo.provider.packageName)
                     } else finish()
                 }
             }
