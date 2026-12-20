@@ -356,7 +356,7 @@ class MainActivity : CommandActivity() {
         label("Facultatif en écoute permanente. Autorise Mentor à s’afficher par-dessus les applis pour voir le panneau dès que le nom est reconnu. Sinon, touche la notification.",15f)
         gap(20)
         label("Mes widgets",19f,light)
-        addView(button("Widgets natifs · Agenda, mails et tableaux") { boardsMenu() }, -1, -2)
+        addView(button("Widgets natifs · Agenda et tableaux") { boardsMenu() }, -1, -2)
         label("Prononce une phrase pour afficher son widget, téléphone déverrouillé. Rien à placer sur l’écran d’accueil.", 15f)
         widgetList = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.VERTICAL }
         addView(widgetList, -1, -2)

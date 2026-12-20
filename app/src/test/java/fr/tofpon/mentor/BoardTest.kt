@@ -1,8 +1,5 @@
 package fr.tofpon.mentor
 
-import android.app.Notification
-import android.os.Process
-import android.service.notification.StatusBarNotification
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +38,7 @@ class BoardTest {
     private val app = RuntimeEnvironment.getApplication()
     @Test fun exactLocalRequestsAndLegacyWidgets() {
         for (phrase in listOf("Mon agenda", "Montre-moi mon agenda !", "Mes rendez-vous", "Mes anniversaires",
-            "Mon tableau de bord", "Mes mails", "Mes derniers mails", "Qu’est-ce que j’ai cette semaine ?")) {
+            "Mon tableau de bord", "Qu’est-ce que j’ai cette semaine ?")) {
             val command = app.parseRequest(phrase)
             assertTrue("$phrase -> $command", command is Command.Board && command.quick && !command.lockSafe)
         }
@@ -54,7 +51,7 @@ class BoardTest {
 
     @Test fun customOrderAndSettingsPersist() {
         val boards = Boards(app)
-        val spec = BoardSpec("test", listOf("Mon café du matin"), listOf(Block.MAIL,Block.BATTERY), 30, 60, 3, 40)
+        val spec = BoardSpec("test", listOf("Mon café du matin"), listOf(Block.EVENTS,Block.BATTERY), 30, 60, 3, 40)
         boards.save(spec)
         assertEquals(spec, Boards(app).all().single { it.id == "test" })
         assertEquals("test", (app.parseRequest("Mon cafe du matin !") as Command.Board).id)
@@ -63,16 +60,20 @@ class BoardTest {
         assertNull(BoardSpec.decode("test", "invalid"))
     }
 
-    @Test fun onlyAllowedActiveMailAndNoDuplicateSummary() {
-        fun notice(pkg: String, id: Int, flags: Int = 0): StatusBarNotification {
-            val n = Notification.Builder(app, "mail").setGroup("inbox").setContentTitle("Message $id").build()
-            n.flags = n.flags or flags
-            return StatusBarNotification(pkg,pkg,id,null,1,1,0,n,Process.myUserHandle(),id.toLong())
-        }
-        val notices = listOf(notice("mail",1), notice("excluded",2), notice("mail",3),
-            notice("mail",4,Notification.FLAG_GROUP_SUMMARY), notice("mail",5,Notification.FLAG_ONGOING_EVENT))
-        assertTrue(MailListener.notices(app, emptySet(), notices).isEmpty())
-        assertEquals(listOf("Message 3","Message 1"), MailListener.notices(app, setOf("mail"), notices).map { it.title })
-        assertNull(MailListener.snapshot(app, emptySet()))
+    @Test fun noNotificationReaderAndMailPhraseAvailableToAndroidWidgets() {
+        val intent = android.content.Intent("android.service.notification.NotificationListenerService")
+            .setPackage(app.packageName)
+        assertTrue(app.packageManager.queryIntentServices(intent, 0).isEmpty())
+        val spec = WidgetSettings(123, listOf("Mes mails"))
+        val widgets = WidgetStore(app)
+        assertNull(widgets.error(spec))
+        widgets.save(spec)
+        assertEquals(123, (app.parseRequest("Mes mails") as Command.Widget).id)
+    }
+
+    @Test fun previousTestBoardsKeepTheirOtherBlocks() {
+        val old = BoardSpec("test", listOf("Mon résumé"), listOf(Block.EVENTS))
+        val json = old.encode().replace("\"EVENTS\"", "\"MAIL\",\"EVENTS\"")
+        assertEquals(old, BoardSpec.decode(old.id, json))
     }
 }

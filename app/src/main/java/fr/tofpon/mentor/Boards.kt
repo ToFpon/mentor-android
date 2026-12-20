@@ -6,7 +6,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 internal enum class Block(val title: String) {
-    EVENTS("Agenda"), BIRTHDAYS("Anniversaires"), MAIL("Mails"), BATTERY("Batterie"), WEATHER("Widget météo")
+    EVENTS("Agenda"), BIRTHDAYS("Anniversaires"), BATTERY("Batterie"), WEATHER("Widget météo")
 }
 
 internal data class BoardSpec(val id: String, val phrases: List<String>, val blocks: List<Block>,
@@ -24,14 +24,13 @@ internal data class BoardSpec(val id: String, val phrases: List<String>, val blo
         val defaults = listOf(
             BoardSpec("agenda", listOf("Mon agenda", "Montre-moi mon agenda", "Mes rendez-vous"), listOf(Block.EVENTS)),
             BoardSpec("birthdays", listOf("Mes anniversaires", "Mes prochains anniversaires"), listOf(Block.BIRTHDAYS), 90),
-            BoardSpec("mail", listOf("Mes mails", "Mes derniers mails", "Mes courriels"), listOf(Block.MAIL)),
             BoardSpec("morning", listOf("Mon résumé du matin", "Mon tableau de bord"),
                 listOf(Block.BATTERY, Block.EVENTS, Block.BIRTHDAYS), 7, limit = 5)
         )
         fun decode(id: String, json: String) = runCatching {
             val obj = JSONObject(json)
             fun list(key: String) = obj.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) } }
-            BoardSpec(id, list("phrases"), list("blocks").map(Block::valueOf),
+            BoardSpec(id, list("phrases"), list("blocks").filterNot { it == "MAIL" }.map(Block::valueOf),
                 obj.getInt("days").coerceIn(1,90), obj.getInt("seconds").takeIf { it in WidgetSettings.durations } ?: 0,
                 obj.getInt("limit").coerceIn(0,100), obj.getInt("height").coerceIn(30,65))
                 .takeIf { it.phrases.isNotEmpty() && it.blocks.isNotEmpty() }

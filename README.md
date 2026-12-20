@@ -29,12 +29,11 @@ Dans **Préférences → Mes widgets → Ajouter un widget**, saisis une phrase 
 
 ### Widgets natifs et tableaux de bord
 
-Sur téléphone déverrouillé, dis « Mon agenda », « Mes anniversaires », « Mes mails » ou « Mon résumé du matin ». Le contenu défile dans la fenêtre de Mentor. Les widgets Android déjà configurés conservent leurs phrases et leur apparence.
+Sur téléphone déverrouillé, dis « Mon agenda », « Mes anniversaires » ou « Mon résumé du matin ». Le contenu défile dans la fenêtre de Mentor. Les widgets Android déjà configurés conservent leurs phrases et leur apparence.
 
 - **Agenda** — choisis Jour, 7, 30 ou 90 jours, aujourd’hui inclus. Essaie aussi « Mon agenda sur 90 jours » ou « Qu’est-ce que j’ai cette semaine ? ». Les événements passés du jour sont atténués. La pastille reprend la couleur de l’événement. Touche une ligne pour ouvrir sa fiche dans ton application de calendrier. Les anniversaires sont repérés d’après le titre ou le nom du calendrier. La consultation requiert uniquement la lecture du calendrier.
 - **Personnalisation** — dans **Préférences → Mes widgets → Widgets natifs**, touche un tableau puis **Personnaliser**, ou choisis **Créer un tableau**. La première phrase sert aussi de titre. Coche les rubriques souhaitées, remonte-les avec les flèches et touche les réglages pour changer la période, le nombre de résultats par rubrique, la hauteur et le délai de fermeture. Par défaut, la fermeture est manuelle. Le widget météo reprend celui configuré dans Mes widgets.
-- **Mails** — dans **Widgets natifs → Applications de messagerie**, sélectionne tes applications, puis ouvre **Accès aux notifications** pour autoriser Mentor dans Android. Cet accès facultatif est étendu à toutes les notifications par Android. Mentor filtre les applis choisies avant de lire les aperçus et ne conserve aucun historique. Tu peux révoquer l’accès dans les réglages Android.
-- Le panneau présente les notifications actives au moment de la consultation, y compris d’éventuelles alertes de service. Les messages sans notification ou déjà écartés ne sont pas disponibles. Touche un aperçu pour ouvrir l’application si elle fournit cette action. Les tableaux ne sont pas lus à haute voix.
+Les tableaux ne sont pas lus à haute voix. Mentor ne lit pas les notifications des autres applications. Si ta messagerie propose un widget Android, utilise **Mes widgets → Ajouter un widget** avec la phrase « Mes mails ». Son contenu et son fond dépendent de la messagerie.
 
 ## Actions rapides
 

@@ -1,9 +1,7 @@
 package fr.tofpon.mentor
 
 import android.app.Activity
-import android.content.Intent
 import android.graphics.Color
-import android.provider.Settings
 import android.widget.*
 import java.util.UUID
 
@@ -12,16 +10,9 @@ internal fun Activity.boardsMenu() {
     val items = boards.all()
     sheet("Widgets natifs", "Choisis une vue à personnaliser ou compose ton propre tableau.",
         items.map { it.phrases.first() + "  ·  " + it.blocks.joinToString(", ") { b -> b.title } } +
-            listOf("＋ Créer un tableau", "Applications de messagerie", "Accès aux notifications")) { index ->
+            listOf("＋ Créer un tableau")) { index ->
         when (index) {
             items.size -> editBoard(BoardSpec(UUID.randomUUID().toString(), emptyList(), listOf(Block.EVENTS)))
-            items.size + 1 -> chooseMailApps()
-            items.size + 2 -> sheet("Accès facultatif",
-                "Android donne accès à toutes les notifications. Mentor affiche uniquement les notifications actives des applications choisies, sans historique. Les expéditeurs et aperçus seront visibles dans le panneau déverrouillé.",
-                listOf("Réglages Android")) {
-                runCatching { startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-                    .onFailure { Toast.makeText(this, "Ouvre les accès spéciaux dans Android.", Toast.LENGTH_LONG).show() }
-            }
             else -> {
                 val item = items[index]
                 val reset = BoardSpec.defaults.any { it.id == item.id }
@@ -38,29 +29,6 @@ internal fun Activity.boardsMenu() {
                 }
             }
         }
-    }
-}
-
-private fun Activity.chooseMailApps() {
-    val prefs = Boards(this).prefs
-    val selected = prefs.getStringSet("mailApps", emptySet()).orEmpty()
-    val apps = packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-        .distinctBy { it.activityInfo.packageName }.filter { it.activityInfo.packageName != packageName }
-        .sortedBy { it.loadLabel(packageManager).toString().lowercase() }
-    val form = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    val boxes = apps.associate { app ->
-        val id = app.activityInfo.packageName
-        id to CheckBox(this).apply {
-            text = app.loadLabel(packageManager)
-            setTextColor(Color.WHITE)
-            isChecked = id in selected
-            form.addView(this, -1, px(48))
-        }
-    }
-    sheet("Applications de messagerie", "Coche tes applications mail. Toutes leurs notifications actives non permanentes peuvent apparaître, y compris les alertes de service.",
-        listOf("Enregistrer"), form = form) {
-        prefs.edit().putStringSet("mailApps", boxes.filterValues { it.isChecked }.keys.toSet()).apply()
-        boardsMenu()
     }
 }
 
