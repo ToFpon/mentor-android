@@ -472,6 +472,10 @@ open class AssistantPanel : CommandActivity() {
         entry.visibility = View.GONE
         accept.visibility = View.GONE
         submitted = command
+        if (command is Command.AddNote) {
+            Notes(this).save(command.body)
+            return submit(Command.Board("notes"))
+        }
         val spec = if (command is Command.Widget || command is Command.Weather) widget.settingsFor(command) else null
         val hosted = spec?.let { widget.open(command, lockedTurn) }
         if (hosted == null && command is Command.Widget) {

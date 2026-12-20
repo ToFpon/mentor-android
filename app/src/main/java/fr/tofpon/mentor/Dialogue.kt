@@ -76,7 +76,7 @@ object Dialogue {
     fun prompt(command: Command): String {
         val summary = when (command) {
             is Command.Dial -> return "Tu veux appeler ${command.name} ?"
-            is Command.Torch, is Command.Volume, is Command.Board, is Command.Widget, is Command.App,
+            is Command.Torch, is Command.Volume, is Command.AddNote, is Command.Board, is Command.Widget, is Command.App,
             is Command.CalendarRequest, is Command.Navigate, is Command.Weather -> command.label
             is Command.Alarm -> "Alarme à ${time(command.time)}"
             is Command.Timer -> if (command.minutes == 1) "Minuteur d’une minute"

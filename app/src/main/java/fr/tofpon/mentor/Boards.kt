@@ -6,8 +6,15 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 internal enum class Block(val title: String) {
-    EVENTS("Agenda"), BIRTHDAYS("Anniversaires"), BATTERY("Batterie"), WEATHER("Widget météo")
+    NOTICES("Notifications récentes"), MAIL("Mails notifiés"), NOTES("Notes"), EVENTS("Agenda"), BIRTHDAYS("Anniversaires"), BATTERY("Batterie"), WEATHER("Widget météo")
 }
+
+internal val Block.sourceKey: String
+    get() = when (this) {
+        Block.MAIL -> "mailApps"
+        Block.NOTICES -> "noticeApps"
+        else -> error("Cette rubrique ne lit pas les notifications")
+    }
 
 internal data class BoardSpec(val id: String, val phrases: List<String>, val blocks: List<Block>,
                               val days: Int = 7, val seconds: Int = 0, val limit: Int = 0, val height: Int = 50) {
@@ -24,13 +31,16 @@ internal data class BoardSpec(val id: String, val phrases: List<String>, val blo
         val defaults = listOf(
             BoardSpec("agenda", listOf("Mon agenda", "Montre-moi mon agenda", "Mes rendez-vous"), listOf(Block.EVENTS)),
             BoardSpec("birthdays", listOf("Mes anniversaires", "Mes prochains anniversaires"), listOf(Block.BIRTHDAYS), 90),
+            BoardSpec("notifications", listOf("Mes notifications", "Notifications récentes", "Mes dernières notifications"), listOf(Block.NOTICES)),
+            BoardSpec("mail", listOf("Mes mails", "Mes derniers mails", "Derniers mails notifiés", "Mes mails notifiés"), listOf(Block.MAIL)),
+            BoardSpec("notes", listOf("Mes notes", "Montre-moi mes notes", "Mes notes personnelles"), listOf(Block.NOTES)),
             BoardSpec("morning", listOf("Mon résumé du matin", "Mon tableau de bord"),
                 listOf(Block.BATTERY, Block.EVENTS, Block.BIRTHDAYS), 7, limit = 5)
         )
         fun decode(id: String, json: String) = runCatching {
             val obj = JSONObject(json)
             fun list(key: String) = obj.getJSONArray(key).let { a -> List(a.length()) { a.getString(it) } }
-            BoardSpec(id, list("phrases"), list("blocks").filterNot { it == "MAIL" }.map(Block::valueOf),
+            BoardSpec(id, list("phrases"), list("blocks").map(Block::valueOf),
                 obj.getInt("days").coerceIn(1,90), obj.getInt("seconds").takeIf { it in WidgetSettings.durations } ?: 0,
                 obj.getInt("limit").coerceIn(0,100), obj.getInt("height").coerceIn(30,65))
                 .takeIf { it.phrases.isNotEmpty() && it.blocks.isNotEmpty() }

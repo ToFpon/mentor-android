@@ -13,6 +13,7 @@ sealed class Command(val label: String) {
     class Dial(val name: String, val demand: Boolean = false) :
         Command(if (demand) "Appeler $name" else "Préparer un appel à $name")
     class Navigate(val place: String) : Command("Itinéraire vers $place")
+    class AddNote(val body: String) : Command("Nouvelle note")
     class Board(val id: String, val days: Int? = null) : Command("Tableau de bord")
     class Widget(val id: Int) : Command("Afficher le widget")
     class Weather(val location: String) : Command("Rechercher la météo $location".trim())
@@ -245,6 +246,8 @@ object Commands {
 
     fun parse(input: String, today: LocalDate = LocalDate.now(), now: LocalTime = LocalTime.now()): Command? {
         val raw = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ")
+        Regex("""(?:note|prends (?:une )?note|ajoute (?:une )?note)[ ,:]+([^ ,:].*)""", RegexOption.IGNORE_CASE)
+            .matchEntire(raw)?.let { return Command.AddNote(it.groupValues[1]) }
         val s = raw.lowercase()
         val question = s.trimEnd('?', '!', '.', ' ')
         scheduleRequest(question, today)?.let { return it }

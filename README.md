@@ -33,7 +33,19 @@ Sur téléphone déverrouillé, dis « Mon agenda », « Mes anniversaires » ou
 
 - **Agenda** — choisis Jour, 7, 30 ou 90 jours, aujourd’hui inclus. Essaie aussi « Mon agenda sur 90 jours » ou « Qu’est-ce que j’ai cette semaine ? ». Les événements passés du jour sont atténués. La pastille reprend la couleur de l’événement. Touche une ligne pour ouvrir sa fiche dans ton application de calendrier. Les anniversaires sont repérés d’après le titre ou le nom du calendrier. La consultation requiert uniquement la lecture du calendrier.
 - **Personnalisation** — dans **Préférences → Mes widgets → Widgets natifs**, touche un tableau puis **Personnaliser**, ou choisis **Créer un tableau**. La première phrase sert aussi de titre. Coche les rubriques souhaitées, remonte-les avec les flèches et touche les réglages pour changer la période, le nombre de résultats par rubrique, la hauteur et le délai de fermeture. Par défaut, la fermeture est manuelle. Le widget météo reprend celui configuré dans Mes widgets.
-Les tableaux ne sont pas lus à haute voix. Mentor ne lit pas les notifications des autres applications. Si ta messagerie propose un widget Android, utilise **Mes widgets → Ajouter un widget** avec la phrase « Mes mails ». Son contenu et son fond dépendent de la messagerie.
+### Notes personnelles
+
+Dis « Note acheter du pain », « Prends une note : appeler Paul » ou saisis la commande au clavier. Le texte est enregistré tel qu’il est compris, sans exécuter son contenu. « Mes notes » ouvre la liste. Touche **＋ Nouvelle note** pour écrire, ou une note existante pour la modifier ou la supprimer après confirmation.
+
+Les notes restent dans le stockage privé de Mentor. Elles ne sont ni synchronisées ni sauvegardées en ligne. Une désinstallation ou un effacement des données les supprime, y compris au passage de la version de test à la version officielle.
+
+### Notifications récentes et derniers mails notifiés
+
+1. Dans **Préférences → Mes widgets → Widgets natifs**, choisis les sources dans **Applis · Notifications récentes** et **Applis · Mails notifiés**. Les deux sélections sont indépendantes et vides par défaut.
+2. **Accès aux notifications** ouvre les réglages Android si tu souhaites autoriser cette fonction. Android peut donner au service un accès étendu aux notifications, même hors des applications choisies. La sélection est un filtre de Mentor. Cet accès est révocable dans Android et facultatif pour les autres tableaux.
+3. Dis « Mes notifications » ou « Derniers mails notifiés ». Les tableaux affichent les notifications encore actives du profil courant, des plus récentes aux plus anciennes, sans conserver d’historique. Les notifications permanentes ou marquées secrètes sont exclues. Une alerte de service peut apparaître avec les mails. Touche la ligne pour ouvrir l’application si elle fournit une action compatible.
+
+Mentor ne se connecte à aucune boîte mail. Les tableaux ne sont pas lus à haute voix et ne sont disponibles que téléphone déverrouillé. Si Play Protect bloque l’installation de cet APK de test, garde la protection activée et conserve la version officielle.
 
 ## Actions rapides
 

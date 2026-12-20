@@ -16,6 +16,7 @@ import java.util.Locale
 
 private data class Line(val title: String, val detail: String = "", val time: String = "",
                         val heading: Boolean = false, val event: CalendarItem? = null,
+                        val notice: Notice? = null, val note: Note? = null, val addNote: Boolean = false,
                         val weather: Boolean = false, val faded: Boolean = false)
 
 private val dateText = DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.FRANCE)
@@ -150,6 +151,30 @@ internal class BoardView(private val panel: AssistantPanel, val spec: BoardSpec,
                         if (items.isEmpty()) rows.add(Line("Rien sur cette période"))
                         if (items.size > limit) rows.add(Line("+ ${items.size - limit} autres"))
                     }
+                    Block.NOTICES, Block.MAIL -> {
+                        val selected = Boards(panel).prefs.getStringSet(block.sourceKey, emptySet()).orEmpty()
+                        val messages = runCatching { NoticeListener.snapshot(panel, selected) }.getOrNull()
+                        when {
+                            selected.isEmpty() -> rows.add(Line("Choisis tes applications", "Préférences · Widgets natifs · Applis · ${block.title}"))
+                            messages == null -> rows.add(Line("Notifications indisponibles", "Vérifie l’accès dans Widgets natifs."))
+                            messages.isEmpty() -> rows.add(Line("Aucune notification active"))
+                            else -> for (message in messages.take(limit)) {
+                                val stamp = Instant.ofEpochMilli(message.time).atZone(now.zone)
+                                val preview = listOf(message.app, message.preview).filter { it.isNotBlank() }.joinToString(" · ")
+                                rows.add(Line(message.title, preview,
+                                    if (stamp.toLocalDate() == now.toLocalDate()) stamp.format(clockText)
+                                    else stamp.format(DateTimeFormatter.ofPattern("dd/MM")), notice = message))
+                            }
+                        }
+                    }
+                    Block.NOTES -> {
+                        rows.add(Line("＋ Nouvelle note", "Ou dis « Note acheter du pain »", addNote = true))
+                        val notes = Notes(panel).all()
+                        for (note in notes.take(limit)) {
+                            val stamp = Instant.ofEpochMilli(note.updated).atZone(now.zone)
+                            rows.add(Line(note.body.take(120), stamp.format(DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm")), note = note))
+                        }
+                    }
                     Block.BATTERY -> {
                         val level = panel.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
                         rows.add(Line("Batterie", time = if (level != null && level in 0..100) "$level %" else "—"))
@@ -176,6 +201,12 @@ internal class BoardView(private val panel: AssistantPanel, val spec: BoardSpec,
     private fun open(row: Line) {
         if (!active()) return
         runCatching {
+            if (row.addNote || row.note != null) {
+                removeCallbacks(timer)
+                panel.editNote(row.note, active, ::load)
+                return
+            }
+            row.notice?.open?.let { if (NoticeListener.enabled(panel)) it.send() }
             row.event?.let {
                 if (!calendarAllowed()) return panel.finish()
                 val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, it.id)
@@ -223,14 +254,14 @@ internal class BoardView(private val panel: AssistantPanel, val spec: BoardSpec,
             alpha = if (row.faded) .62f else 1f
             stamp.text = row.time
             stamp.visibility = if (row.time.isEmpty()) GONE else VISIBLE
-            dot.visibility = if (row.event != null) VISIBLE else GONE
+            dot.visibility = if (row.event != null || row.notice != null) VISIBLE else GONE
             dot.background = panel.rounded(row.event?.color ?: tint(0xffc7a6ff), 8)
             title.text = row.title
             title.setTextColor(if (row.heading) tint(0xffdcbcff) else Color.WHITE)
             title.textSize = if (row.heading) 15f else 17f
             detail.text = row.detail
             detail.visibility = if (row.detail.isBlank()) GONE else VISIBLE
-            val actionable = row.event != null
+            val actionable = row.notice?.open != null || row.event != null || row.note != null || row.addNote
             setOnClickListener(if (actionable) OnClickListener { open(row) } else null)
             isClickable = actionable
         }
