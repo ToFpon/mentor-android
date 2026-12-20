@@ -8,7 +8,7 @@ internal val Command.quick: Boolean
         // A personal question never leaves the phone before the user has read it.
         is Command.Search -> confirmed || !personal
         is Command.Alarm, is Command.Timer, is Command.Torch,
-        is Command.Widget, is Command.Weather, is Command.App, is Command.Volume,
+        is Command.Board, is Command.Widget, is Command.Weather, is Command.App, is Command.Volume,
         is Command.CalendarRequest, is Command.Meeting -> true
     }
 

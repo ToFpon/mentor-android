@@ -26,6 +26,45 @@ import java.time.*
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class CalendarChangesTest {
+    @Test fun boardHorizonIncludesTodayAndStopsBeforeDayNinety() = agenda { db ->
+        val now = ZonedDateTime.parse("2026-03-25T18:00:00+01:00[Europe/Paris]")
+        db.add(1, "Passé", now.minusHours(3))
+        db.add(2, "Anniversaire", now.toLocalDate().plusDays(89).atStartOfDay(ZoneOffset.UTC), true)
+        db.add(3, "Trop loin", now.plusDays(90))
+        val query = Schedule(DAY)
+        assertEquals(listOf(1L), resolver.items(query, now, 7).map { it.id })
+        val items = resolver.items(query, now, 100)
+        assertEquals(listOf(1L,2L), items.map { it.id })
+        assertTrue(items.last().isBirthday())
+        assertEquals(-16711936, items.last().color)
+    }
+
+    @Test fun boardDisplaysEventAndClosesOnPause() = agenda { db ->
+        val app = RuntimeEnvironment.getApplication()
+        shadowOf(app).grantPermissions(READ_CALENDAR)
+        db.add(1, "Dentiste", ZonedDateTime.now().plusDays(1))
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup()
+        PanelRequest.open(home.get(), Command.Board("agenda"))
+        val intent = shadowOf(home.get()).nextStartedActivity
+        home.pause()
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, intent).setup()
+        val main = shadowOf(Looper.getMainLooper())
+        val views = arrayListOf<View>()
+        val deadline = System.nanoTime() + Duration.ofSeconds(5).toNanos()
+        while (views.isEmpty() && System.nanoTime() < deadline) {
+            main.idleFor(Duration.ofMillis(50))
+            panel.get().window.decorView.findViewsWithText(views, "Dentiste", View.FIND_VIEWS_WITH_TEXT)
+            Thread.sleep(10)
+        }
+        assertTrue(views.isNotEmpty())
+        main.idleFor(Duration.ofSeconds(40))
+        assertFalse(panel.get().isFinishing)
+        panel.pause()
+        assertTrue(panel.get().isFinishing)
+        panel.destroy()
+        home.destroy()
+    }
+
     private val resolver get() = RuntimeEnvironment.getApplication().contentResolver
 
     private fun agenda(test: (SQLiteDatabase) -> Unit) {
@@ -35,7 +74,7 @@ class CalendarChangesTest {
                 allDay INTEGER DEFAULT 0, calendar_access_level INTEGER DEFAULT 700, organizer TEXT, ownerAccount TEXT,
                 eventStatus INTEGER DEFAULT 1, rrule TEXT, rdate TEXT, original_id INTEGER, original_sync_id TEXT,
                 selfAttendeeStatus INTEGER DEFAULT 0)""")
-            db.execSQL("CREATE VIEW occurrences AS SELECT *, _id AS event_id, dtstart AS begin, dtend AS end FROM events")
+            db.execSQL("CREATE VIEW occurrences AS SELECT *, -16711936 AS displayColor, _id AS event_id, dtstart AS begin, dtend AS end FROM events")
             db.execSQL("CREATE TABLE attendees(event_id INTEGER, attendeeRelationship INTEGER)")
             val provider = object : ContentProvider() {
                 override fun onCreate() = true

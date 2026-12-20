@@ -195,6 +195,11 @@ open class AssistantPanel : CommandActivity() {
         super.onResume()
         resumed = true
         if (isFinishing) return
+        if (waitingForCalendar) {
+            waitingForCalendar = false
+            if (canListen()) board?.load() else finish()
+            return
+        }
         if (callPermissionReturned) return resumeCall()
         if (unlockSucceeded) {
             openWeatherAfterUnlock()
@@ -251,6 +256,14 @@ open class AssistantPanel : CommandActivity() {
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
+        if (code == 4 && board != null) {
+            waitingForCalendar = true
+            if (resumed) {
+                waitingForCalendar = false
+                if (canListen()) board?.load() else finish()
+            }
+            return
+        }
         if (code == 3 && awaitingCall != null) {
             if (results.isEmpty() || !canListen()) return finish()
             callPermissionReturned = true
@@ -405,6 +418,8 @@ open class AssistantPanel : CommandActivity() {
     }
 
     private val widget by lazy { PanelWidgets(this) }
+    private var board: BoardView? = null
+    private var waitingForCalendar = false
     private var showingWidget = false
     // Keep only this weather request in memory while Android authenticates the user.
     private var weatherToOpen: Command.Weather? = null
@@ -463,7 +478,16 @@ open class AssistantPanel : CommandActivity() {
             report("Widget indisponible ou désactivé. Vérifie Mes widgets dans les préférences.")
             return
         }
-        if (hosted == null) bindReceipt(command) else {
+        if (command is Command.Board) {
+            val settings = Boards(this).all().find { it.id == command.id } ?: return finish()
+            val view = BoardView(this, settings.copy(days = command.days ?: settings.days), widget) {
+                resumed && !lockedTurn && !isFinishing && !isDestroyed && canListen()
+            }
+            board = view
+            receipt.addView(view, -1, -2)
+            compactRibbon()
+            status.visibility = View.GONE
+        } else if (hosted == null) bindReceipt(command) else {
             showingWidget = true
             val width = minOf(resources.displayMetrics.widthPixels - dp(60), dp(460))
             val provider = hosted.appWidgetInfo
@@ -488,6 +512,14 @@ open class AssistantPanel : CommandActivity() {
                 }
                 start()
             }
+        }
+        board?.let {
+            val permission = android.Manifest.permission.READ_CALENDAR
+            if (it.needsCalendar && checkSelfPermission(permission) != PERMISSION_GRANTED) {
+                waitingForCalendar = true
+                requestPermissions(arrayOf(permission), 4)
+            } else it.load()
+            return
         }
         if (hosted != null) {
             status.visibility = View.GONE
@@ -541,6 +573,11 @@ open class AssistantPanel : CommandActivity() {
 
     override fun onPause() {
         resumed = false
+        if (board != null && !waitingForCalendar) {
+            board?.close()
+            board = null
+            finish()
+        }
         if (showingWidget) {
             widget.close()
             finish()
@@ -561,6 +598,7 @@ open class AssistantPanel : CommandActivity() {
     }
 
     override fun onDestroy() {
+        board?.close()
         weatherToOpen = null
         if (::status.isInitialized) {
             status.removeCallbacks(dismiss)

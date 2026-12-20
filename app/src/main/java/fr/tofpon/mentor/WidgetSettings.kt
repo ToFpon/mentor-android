@@ -45,7 +45,7 @@ internal data class WidgetSettings(
     }
 }
 
-internal class WidgetStore(context: Context) {
+internal class WidgetStore(private val context: Context) {
     private val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
     val weatherId get() = prefs.getInt(WEATHER_ID, 0)
     fun get(id: Int): WidgetSettings? {
@@ -63,12 +63,16 @@ internal class WidgetStore(context: Context) {
     fun error(spec: WidgetSettings): String? {
         if (!spec.weather && spec.phrases.isEmpty()) return "Indique au moins une phrase."
         val taken = all().filter { it.id != spec.id }.flatMap { it.phrases }.map(::widgetPhrase).toMutableSet()
+        val previous = get(spec.id)?.phrases.orEmpty().map(::widgetPhrase)
+        val boards = Boards(context)
         for (phrase in spec.phrases) {
             val key = widgetPhrase(phrase)
             if (key.isEmpty()) return "Indique une phrase avec des lettres ou des chiffres."
             if (key in setOf("meteo", "lola", "mentor", "athena") ||
                 Commands.parse(phrase) != null || Commands.parse(key) != null)
                 return "« $phrase » est déjà une commande ou un nom d’activation."
+            if (key !in previous && boards.match(key) != null)
+                return "« $phrase » est déjà utilisé par un widget natif."
             if (!taken.add(key)) return "« $phrase » est déjà utilisé."
         }
         return null
@@ -91,10 +95,14 @@ internal class WidgetStore(context: Context) {
 
 // Exact phrases only. Never reinterpret part of an alarm, call or web query as a widget.
 internal fun Context.parseRequest(text: String): Command? {
-    Commands.parse(text)?.let { return it }
+    val parsed = Commands.parse(text)
+    if (parsed != null && parsed !is Command.Search) return parsed
     val key = widgetPhrase(text)
-    if (key.isEmpty()) return null
-    return WidgetStore(this).all().singleOrNull { spec ->
-        spec.enabled && spec.phrases.any { widgetPhrase(it) == key }
-    }?.let { Command.Widget(it.id) }
+    if (key.isEmpty()) return parsed
+    if (parsed == null) {
+        WidgetStore(this).all().singleOrNull { spec ->
+            spec.phrases.any { widgetPhrase(it) == key }
+        }?.let { return if (it.enabled) Command.Widget(it.id) else null }
+    }
+    return Boards(this).match(key) ?: parsed
 }
