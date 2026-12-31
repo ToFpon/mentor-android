@@ -29,13 +29,8 @@ internal class PanelWidgets(private val context: Context) {
     private fun label(provider: AppWidgetProviderInfo): String {
         val name = runCatching { provider.loadLabel(context.packageManager) }.getOrNull()
             ?: provider.provider.packageName
-        val x = provider.targetCellWidth
-        val y = provider.targetCellHeight
-        if (x > 0 && y > 0) return "$name · $x × $y"
-        val density = context.resources.displayMetrics.density
-        return if (provider.minWidth > 0 && provider.minHeight > 0)
-            "$name · ${(provider.minWidth / density).toInt()} × ${(provider.minHeight / density).toInt()} dp"
-        else name
+        val (columns, rows) = provider.cells(context.resources.displayMetrics.density)
+        return "$name · $columns × $rows"
     }
 
     fun description(spec: WidgetSettings) = info(spec.id)?.let(::label) ?: "Widget indisponible"
@@ -78,18 +73,23 @@ internal class PanelWidgets(private val context: Context) {
         val providers = runCatching { manager.installedProviders }.getOrNull().orEmpty()
             .filter { it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 &&
                 it.widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_HIDE_FROM_PICKER == 0 }
-            .map { it to label(it) }
-            .sortedWith(compareBy({ spec.weather && !weatherName.containsMatchIn(it.second + " " + it.first.provider.packageName) },
-                { it.second.lowercase() }))
+        val groups = providers.groupBy { it.provider.packageName }.map { (app, widgets) ->
+            val name = runCatching { context.packageManager.run { getApplicationLabel(getApplicationInfo(app, 0)).toString() } }
+                .getOrNull() ?: app
+            WidgetGroup(app, name, widgets.sortedBy { it.cells(context.resources.displayMetrics.density).run { first * second } })
+        }
+        fun forecast(group: WidgetGroup) = weatherName.containsMatchIn("${group.name} ${group.packageName} " +
+            group.widgets.joinToString(" ") { label(it) })
+        val sorted = groups.sortedWith(compareBy({ spec.weather && !forecast(it) }, { it.name.lowercase() }))
         if (providers.isEmpty()) {
             activity.sheet(title, "Android ne propose aucun widget compatible.", listOf("Fermer"), cancel = false) {}
             return
         }
-        activity.sheet(title,
+        activity.pickWidget(title,
             if (spec.weather) "La ville et les mises à jour dépendent de l’application météo."
-            else "Sélectionne le format à afficher pour « ${spec.phrases.first()} ».",
-            providers.map { (info, name) -> "$name\n${info.provider.packageName}" }) { index ->
-            bind(activity, providers[index].first, spec)
+            else "Touche une application, puis le widget à afficher pour « ${spec.phrases.first()} ».",
+            sorted, open = if (sorted.size == 1 || spec.weather && forecast(sorted.first())) 0 else -1) { info ->
+            bind(activity, info, spec)
             refresh()
         }
     }
