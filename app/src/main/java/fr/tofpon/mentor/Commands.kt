@@ -132,11 +132,14 @@ object Commands {
     internal fun time(value: String): LocalTime? {
         val part = period.find(value) ?: return clock(value)
         val words = value.substring(0, part.range.first)
-        if (words.startsWith("mi")) return null      // "midi moins le quart du soir"
         val plain = clock(words) ?: return null
+        if (part.groupValues[1] != "du matin" && beforeNoon(words, plain)) return null
         if (plain.hour !in 1..11) return null       // "midi du soir", "quinze heures du matin": ambiguous
         return if (part.groupValues[1] == "du matin") plain else plain.plusHours(12)
     }
+
+    /** « midi moins le quart », « 12 h moins dix »: 11:45 has no evening twin, unlike « 11 h 45 ». */
+    private fun beforeNoon(words: String, at: LocalTime) = at.hour == 11 && " moins " in words
 
     /** « huit heures moins le quart », « minuit moins cinq ». */
     private fun before(hour: Int, end: String): LocalTime? {
@@ -201,7 +204,7 @@ object Commands {
             else -> when (period.find(spoken)?.groupValues?.get(1)) {
                 null -> clock(spoken)?.let { plain ->
                     when {
-                        moment == "soir" && spoken.startsWith("midi") -> null            // "demain soir à midi moins le quart"
+                        moment == "soir" && beforeNoon(spoken, plain) -> null
                         moment == "matin" && plain.hour in 1..11 -> plain
                         moment == "soir" && plain.hour in 5..11 -> plain.plusHours(12)   // neuf heures → 21 h
                         moment == "soir" && plain.hour in 17..23 -> plain                // 21 h stays 21 h
@@ -289,18 +292,26 @@ object Commands {
             """(?:(?:mon|le) prochain (?:rendez[- ]vous|rdv|év[èé]nement|evenement|anniversaire)|(?:ma|la) prochaine réunion)"""
     )
 
-    // « …, merci » ends a request, unless the words are the content itself: a note or a search.
+    // « …, merci » ends a request, unless the words are the content itself: see [parse].
     private val courtesyFirst = Regex("""^s['’]il (?:te|vous) pla[iî]t,? """, RegexOption.IGNORE_CASE)
     private val courtesyLast = Regex(""",? (?:s['’]il (?:te|vous) pla[iî]t|merci)[ .!]*$""", RegexOption.IGNORE_CASE)
-    private val freeText = Regex("""^(?:.*\bnote[ ,:]|(?:lance |fais )?(?:une )?(?:cherche|recherche|trouve))""", RegexOption.IGNORE_CASE)
     // « mets-moi un réveil », « ouvre-moi Firefox ». Not « appelle-moi un taxi ».
-    private val forMe = Regex("""^(mets?|ouvre|lance)[- ]moi (?=.)""", RegexOption.IGNORE_CASE)
+    private val forMe = Regex("""^(mets?|ouvre|lance|fais)[- ]moi (?=.)""", RegexOption.IGNORE_CASE)
 
     fun parse(input: String, today: LocalDate = LocalDate.now(), now: LocalTime = LocalTime.now()): Command? {
-        // Before the request it is never content. After it, « cherche le mot merci » keeps its last word.
+        // Before the request it is never content.
         val said = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ").replace(courtesyFirst, "")
-        val raw = if (freeText.containsMatchIn(said)) said
-            else said.replace(courtesyLast, "").trim().replace(forMe) { it.groupValues[1] + " " }
+            .replace(forMe) { it.groupValues[1] + " " }
+        val whole = understand(said, today, now)
+        val short = said.replace(courtesyLast, "").trim()
+        if (short == said) return whole
+        // At the end it may be: « cherche le mot merci », « que veut dire merci ». The whole text decides first.
+        if (whole is Command.AddNote || whole is Command.Search && whole.origin == Command.Search.Origin.EXPLICIT) return whole
+        val polite = understand(short, today, now)
+        return if (whole is Command.Search && (polite == null || polite is Command.Search)) whole else polite
+    }
+
+    private fun understand(raw: String, today: LocalDate, now: LocalTime): Command? {
         Regex("""(?:note|prends (?:une )?note|ajoute (?:une )?note)[ ,:]+([^ ,:].*)""", RegexOption.IGNORE_CASE)
             .matchEntire(raw)?.let { return Command.AddNote(it.groupValues[1]) }
         val s = raw.lowercase()
@@ -376,9 +387,8 @@ object Commands {
             val at = time(it.groupValues[4]) ?: return null
             return if (upcoming(date, at, today, now)) Command.Meeting(raw.substring(it.groups[1]!!.range), date, at) else null
         }
-        // The question as it was said: « Que veut dire merci ? » keeps its last word.
-        if (webQuestion.matches(said))
-            return if (secondInstruction.containsMatchIn(said)) null else Command.Search(said, Command.Search.Origin.IMPLIED)
+        if (webQuestion.matches(raw))
+            return if (secondInstruction.containsMatchIn(raw)) null else Command.Search(raw, Command.Search.Origin.IMPLIED)
         return null
     }
 }
