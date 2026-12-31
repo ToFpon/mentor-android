@@ -19,7 +19,7 @@ Assistant vocal en français pour Pixel 8a et Android 12+ ARM64. Android transcr
 
 ## Mes widgets
 
-Dans **Préférences → Mes widgets → Ajouter un widget**, saisis une phrase par ligne sans le nom d’activation. Par exemple, pour le même lecteur, entre « Ma musique », « Lecteur audio » et « Musicolet » sur trois lignes. Sélectionne ensuite le widget Musicolet 4 × 2, autorise l’ajout si Android le demande et termine sa configuration. Tu peux dire « Lola, ma musique » ou écrire « Ma musique » dans Mentor.
+Dans **Préférences → Mes widgets → Ajouter un widget**, saisis une phrase par ligne sans le nom d’activation. Par exemple, pour le même lecteur, entre « Ma musique », « Lecteur audio » et « Musicolet » sur trois lignes. Mentor montre ensuite tes applications, comme le fait Android : touche Musicolet pour voir ses widgets, puis choisis le 4 × 2. Autorise l’ajout si Android le demande et termine sa configuration. Tu peux dire « Lola, ma musique » ou écrire « Ma musique » dans Mentor.
 
 - **Hauteur** — Auto reprend le nombre de lignes annoncé par le fournisseur quand il est disponible. Pour un format 4 × 2, essaie 2 lignes. La largeur reste celle du panneau.
 - **Fermeture** — 10, 30 ou 60 secondes, ou manuelle avec la croix. Le panneau se ferme aussi quand tu le quittes ou que le téléphone se verrouille.

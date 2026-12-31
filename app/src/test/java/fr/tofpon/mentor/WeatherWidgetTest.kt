@@ -213,10 +213,93 @@ class WeatherWidgetTest {
         views.single { it.contentDescription == "Préférences" }.performClick()
         views.filterIsInstance<Button>().single { it.text == "Choisir le widget météo" }.performClick()
         val dialog = requireNotNull(ShadowDialog.getLatestDialog())
-        val choices = dialog.window!!.decorView.tree().filterIsInstance<Button>()
-        assertTrue(choices.any { it.text.contains("4 × 3") })
+        // A single app: already open on its widget.
+        val texts = dialog.window!!.decorView.tree().filterIsInstance<android.widget.TextView>().filter { it.isShown }
+        assertTrue(texts.any { it.text == "4 × 3" })
         dialog.cancel()
         assertEquals(0, widget.id)
+    }
+
+    private fun widget(app: String, name: String, columns: Int, rows: Int, layout: Int = 0) = AppWidgetProviderInfo().apply {
+        provider = ComponentName(app, "$app.$name")
+        widgetCategory = AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN
+        targetCellWidth = columns
+        targetCellHeight = rows
+        previewLayout = layout
+        // Filled by Android from the installed app.
+        org.robolectric.util.ReflectionHelpers.setField(this, "providerInfo", ActivityInfo().apply {
+            packageName = app
+            this.name = name
+            nonLocalizedLabel = name
+            applicationInfo = ApplicationInfo().apply { packageName = app }
+        })
+    }
+
+    private fun app(name: String, label: String) = shadowOf(home.packageManager).installPackage(
+        android.content.pm.PackageInfo().apply {
+            packageName = name
+            applicationInfo = ApplicationInfo(home.applicationInfo).apply {
+                packageName = name
+                labelRes = 0
+                nonLocalizedLabel = label
+                // Android refuses a layout from an app without an installed file.
+                org.robolectric.util.ReflectionHelpers.setField(this, "scanSourceDir", "/data/app/$name")
+            }
+        })
+
+    @Test fun widgetsAreGroupedByAppAndShown() {
+        app("org.music", "Musicolet")
+        app("org.agenda", "Agenda")
+        val list = android.R.layout.activity_list_item
+        for (info in listOf(widget("org.music", "Lecteur large", 4, 2, list), widget("org.agenda", "Mois", 4, 4),
+            widget("org.music", "Bouton", 1, 1, 0x7f999999), widget("org.music", "Pochette", 2, 2))) manager.addInstalledProvider(info)
+        manager.setAllowedToBindAppWidgets(true)
+        shadowOf(widget.host).setAppWidgetIdToAllocate(51)
+        var chosen = 0
+        widget.choose(home, music) { chosen++ }
+        val dialog = ShadowDialog.getLatestDialog()
+        fun shown() = dialog.window!!.decorView.tree().filterIsInstance<android.widget.TextView>().filter { it.isShown }
+            .map { it.text.toString() }
+        fun touch(text: String) {
+            var view: View = dialog.window!!.decorView.tree().filterIsInstance<android.widget.TextView>().first { it.text == text }
+            while (!view.hasOnClickListeners()) view = view.parent as View
+            view.performClick()
+        }
+        // One line per app, sorted, nothing drawn yet.
+        assertTrue(shown().indexOf("Agenda") in 0 until shown().indexOf("Musicolet"))
+        assertTrue("3 widgets" in shown() && "1 widget" in shown())
+        assertFalse("Pochette" in shown())
+        assertTrue(dialog.window!!.decorView.tree().none { it is WidgetPreview })
+        touch("Musicolet")
+        assertEquals(listOf("Bouton", "Pochette", "Lecteur large"), shown().filter { it in setOf("Bouton", "Pochette", "Lecteur large", "Mois") })
+        assertTrue("4 × 2" in shown())
+        // A preview is a picture: no touch, nothing read twice. An app with a broken layout still shows something.
+        val previews = dialog.window!!.decorView.tree().filterIsInstance<WidgetPreview>()
+        assertEquals(3, previews.size)
+        assertTrue(previews.all { it.childCount == 1 && it.onInterceptTouchEvent(android.view.MotionEvent.obtain(0, 0, 0, 0f, 0f, 0)) })
+        assertEquals(1, previews.count { it.getChildAt(0) !is android.widget.ImageView })
+        touch("Agenda")
+        assertTrue("Mois" in shown() && "Pochette" !in shown())
+        touch("Agenda")
+        assertFalse("Mois" in shown())
+        assertEquals(0, chosen)
+        touch("Musicolet")
+        touch("Pochette")
+        assertFalse(dialog.isShowing)
+        assertEquals(1, chosen)
+        assertEquals(music.copy(id = 51), widget.store.all().single())
+        assertEquals("org.music.Pochette", AppWidgetManager.getInstance(home).getAppWidgetInfo(51).provider.className)
+    }
+
+    @Test fun olderWidgetsGetTheirSizeInCells() {
+        val old = AppWidgetProviderInfo()
+        for ((dp, cells) in listOf(40 to 1, 110 to 2, 180 to 3, 250 to 4)) {
+            old.minWidth = dp * 2
+            old.minHeight = 40 * 2
+            assertEquals(cells to 1, old.cells(2f))
+        }
+        old.minWidth = 0
+        assertEquals(1 to 1, old.cells(2f))
     }
 
     @Test fun missingProviderKeepsWeatherFallback() {
