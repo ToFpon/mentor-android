@@ -96,21 +96,23 @@ internal class WidgetStore(private val context: Context) {
 // Exact phrases only. Never reinterpret part of an alarm, call or web query as a widget.
 internal fun Context.parseRequest(text: String): Command? {
     val command = recognize(text)
-    // An explicit « cherche … » is a choice. A plain question or a forecast leaves only because Mentor decides so.
+    // An explicit « cherche … » is a choice. A plain question, a forecast or a destination
+    // leaves only because Mentor decides so.
     return when {
-        command is Command.Weather && command.location.isNotEmpty() && asksAboutContact(text, forecast = true) ->
+        command is Command.Weather && command.location.isNotEmpty() && asksAboutContact(text, place = true) ->
             Command.Search("météo ${command.location}", Command.Search.Origin.IMPLIED, aboutContact = true)
         command is Command.Search && command.origin == Command.Search.Origin.IMPLIED && !command.personal &&
             asksAboutContact(command.query) -> Command.Search(command.query, command.origin, aboutContact = true)
+        command is Command.Navigate && asksAboutContact(text, place = true) -> Command.Navigate(command.place, aboutContact = true)
         else -> command
     }
 }
 
 /** Compared on the phone, only if the user already gave access to the contacts. Unreadable contacts: ask. */
-private fun Context.asksAboutContact(question: String, forecast: Boolean = false): Boolean {
+private fun Context.asksAboutContact(question: String, place: Boolean = false): Boolean {
     if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) !=
         android.content.pm.PackageManager.PERMISSION_GRANTED) return false
-    return runCatching { Privacy.namesContact(question, contactNames(), firstNames(), forecast) }.getOrDefault(true)
+    return runCatching { Privacy.namesContact(question, contactNames(), firstNames(), place) }.getOrDefault(true)
 }
 
 private fun Context.recognize(text: String): Command? {

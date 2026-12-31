@@ -26,23 +26,27 @@ internal data class CallTarget(val name: String, val number: String, val firstNa
 internal fun Command.Dial.canSkipChoice(matches: List<CallTarget>): Boolean {
     val target = matches.singleOrNull()?.takeIf { demand } ?: return false
     val said = name.key()
-    return said == target.name.key() || said == target.firstName?.key()
+    return said.isNotEmpty() && (said == target.name.key() || said == target.firstName?.key())
 }
 
-private val compoundStarts = setOf("anne", "jean", "marie")
-
-/** Android files « Anne Marie Le Goff » as Anne, then Marie as a middle name. */
+/**
+ * Android files « Pierre Yves Leroy » as Pierre, then Yves as a middle name: « Pierre » alone is not certain.
+ * An initial (« Paul H. Martin ») changes nothing.
+ */
 private fun firstName(given: String?, middle: String?): String? = given?.takeIf { it.isNotBlank() }?.let {
-    if (it.key() in compoundStarts && !middle.isNullOrBlank()) "$it $middle" else it
+    if (middle != null && middle.key().length > 1) "$it $middle" else it
 }
 
-/** First names of every contact, or of one. */
+/** First names of every contact (« Pierre » and « Pierre Yves »), or the certain one of a single contact. */
 internal fun Context.firstNames(contact: Long? = null): List<String> =
     checkNotNull(contentResolver.query(ContactsContract.Data.CONTENT_URI,
         arrayOf(StructuredName.GIVEN_NAME, StructuredName.MIDDLE_NAME),
         "${ContactsContract.Data.MIMETYPE} = ?" + if (contact == null) "" else " AND ${ContactsContract.Data.CONTACT_ID} = ?",
         listOfNotNull(StructuredName.CONTENT_ITEM_TYPE, contact?.toString()).toTypedArray(), null)).use { cursor ->
-        buildList { while (cursor.moveToNext()) firstName(cursor.getString(0), cursor.getString(1))?.let(::add) }
+        buildList { while (cursor.moveToNext()) {
+            firstName(cursor.getString(0), cursor.getString(1))?.let(::add)
+            if (contact == null) cursor.getString(0)?.let(::add)
+        } }
     }.distinctBy { it.key() }
 
 internal fun Context.findPhones(name: String): List<CallTarget> =

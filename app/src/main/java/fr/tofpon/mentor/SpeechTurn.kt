@@ -58,7 +58,7 @@ internal class SpeechTurn(
             return TurnResult.Unavailable("Déverrouille le téléphone et répète ta demande.")
         if (command == null) return TurnResult.Review(text, "Commande non reconnue. Corrige le texte.")
         if (command.quick) return TurnResult.Accepted(command)
-        if (command is Command.Navigate) return TurnResult.Review(text, "Vérifie l’adresse", command)
+        if (command is Command.Navigate) return TurnResult.Review(text, command.reviewMessage(), command)
         // Read on screen, never confirmed by voice: the user must see what would be sent.
         if (command is Command.Search) return TurnResult.Review(text, command.reviewMessage(), command)
         if (command !is Command.Dial) return TurnResult.Review(text, "Confirmer la demande", command)

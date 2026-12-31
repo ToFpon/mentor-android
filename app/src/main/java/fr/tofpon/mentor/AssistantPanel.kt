@@ -322,7 +322,7 @@ open class AssistantPanel : CommandActivity() {
     }
 
     private fun reviewAddress(command: Command.Navigate) {
-        status.text = "Vérifie l’adresse"
+        status.text = command.reviewMessage()
         entry.setText(command.place)
         entry.setSelection(entry.length())
         accept.text = "Confirmer l’adresse"

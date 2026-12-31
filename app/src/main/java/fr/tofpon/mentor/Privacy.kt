@@ -84,10 +84,11 @@ internal object Privacy {
      * Dictation capitalizes names: « Victor Hugo » is not the contact « Victor Martin », while « Victor » alone may be.
      * Without a capital, only a full name or a first name counts (« où habite léa »), never after an article:
      * « Quels sont les horaires du garage » is not about « Garage du Port ».
-     * In a [forecast], « à Florence » is a city, « chez Florence » is someone.
+     * For a [place] (forecast, destination), « à Florence » is a city, « chez Florence » is someone.
+     * A title is no name: « Mme Morel » is Morel.
      */
-    fun namesContact(question: String, names: List<String>, firstNames: List<String>, forecast: Boolean = false): Boolean {
-        val people = names.map(::words).filter { it.isNotEmpty() }
+    fun namesContact(question: String, names: List<String>, firstNames: List<String>, place: Boolean = false): Boolean {
+        val people = names.map(::words).map { all -> all.filter { it !in titles }.ifEmpty { all } }.filter { it.isNotEmpty() }
         val firsts = firstNames.map(::words).filter { it.isNotEmpty() && it.first() !in articles && it.first().length > 1 }
         val tokens = token.findAll(question).toList()
         val said = mutableListOf<Word>()
@@ -99,7 +100,10 @@ internal object Privacy {
 
         val visited = said.dropWhile { it.text != "chez" }.drop(1).firstOrNull { it.text !in articles && it.text !in titles }
         if (visited != null && people.any { visited.text in it }) return true
-        if (forecast) return people.any { it.size > 1 && found(it) { true } } ||
+        // « Mme Morel »: the word after a title. With a capital in a question, the whole name decides below (« Dr Martin Luther King »).
+        if (said.any { word -> word.after in titles && word.text !in titles && word.text !in articles && word.text.length > 1 &&
+                (place || !word.capital) && people.any { word.text in it } }) return true
+        if (place) return people.any { it.size > 1 && found(it) { true } } ||
             (firsts + people.filter { it.size == 1 }).any { name ->
                 found(name) { it.starts && it.after !in towards && it.after !in articles && it.after !in saints }
             }
@@ -110,7 +114,7 @@ internal object Privacy {
         val capitals = mutableListOf<MutableList<String>>()
         var previous = -2
         tokens.forEachIndexed { index, item ->
-            if (index == 0 || !item.value[0].isUpperCase()) return@forEachIndexed
+            if (index == 0 || !item.value[0].isUpperCase() || item.value.key() in titles) return@forEachIndexed
             // Two capitalized words in a row are one name, unless punctuation separates them.
             val joined = previous == index - 1 &&
                 question.substring(tokens[previous].range.last + 1, item.range.first) == " "

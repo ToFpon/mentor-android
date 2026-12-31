@@ -34,8 +34,14 @@ fun Command.toIntent(): Intent = when (val command = this) {
     }
 }
 
+private val latinAccents = Regex("(?<=[a-z])[\\u0300-\\u036f]+")
+private val emojiMarks = Regex("[\\ufe00-\\ufe0f\\u20d0-\\u20ff]+")
+private val notWords = Regex("""[^\p{L}\p{N}\p{M}]+""")
+
+/** Accents and punctuation aside, letters of every alphabet kept: « Sofia Смирнова » is not « Sofia Иванова ». */
 internal fun String.key() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
-    .replace(Regex("""\p{M}+"""), "").replace(Regex("[^a-z0-9]+"), " ").trim()
+    .replace(latinAccents, "").replace(emojiMarks, "").replace("œ", "oe").replace("æ", "ae").replace("ß", "ss")
+    .replace(notWords, " ").trim()
 
 private val article = Regex("""^(?:l['’] ?|(?:la|les?|mon|ma|mes|une?) )(?=\S)""", RegexOption.IGNORE_CASE)
 
@@ -108,6 +114,7 @@ fun Activity.perform(command: Command, report: (ActionReport) -> Unit) {
     val personal = when (command) {
         is Command.Search -> !command.confirmed && command.personal
         is Command.Weather -> Privacy.isPersonal(command.location)
+        is Command.Navigate -> command.aboutContact
         else -> false
     }
     if (personal)
