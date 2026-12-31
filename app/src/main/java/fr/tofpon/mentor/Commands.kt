@@ -308,7 +308,9 @@ object Commands {
             .replace(forMe) { it.groupValues[1] + " " }
         val whole = understand(said, today, now)
         val short = said.replace(courtesyLast, "").trim()
-        if (refusal.matches(short.trimEnd('.', '!', ' '))) return null
+        val plain = short.trimEnd('.', '!', ' ')
+        // A dictated note is content: « Note Paul a dit non annule » is kept.
+        if (refusal.matches(plain) || whole !is Command.AddNote && cancelled.matches(plain)) return null
         if (short == said) return whole
         // At the end it may be: « cherche le mot merci », « que veut dire merci ». The whole text decides first.
         if (whole is Command.AddNote || whole is Command.Search && whole.origin == Command.Search.Origin.EXPLICIT) return whole
@@ -319,11 +321,10 @@ object Commands {
     // « cherche pas ça », « ouvre pas Firefox », « cherche une recette, non annule ». Not « cherche Pas de printemps ».
     private val refusal = Regex(
         """(?:cherche|recherche|trouve)(?:[- ]moi)? (?:(?:pas|plus) (?:ça|cela)|rien)(?: du tout)?|""" +
-            """(?:appelle|ouvre|lance|navigue)(?:[- ]moi)? (?:pas|plus|jamais|rien)(?: .*)?|note (?:pas|rien)(?: ça| cela)?|""" +
-            // Never on a note: « Note plus de lait », « Note Paul a dit non annule » are kept.
-            """(?!.*\bnote\b).+(?:,| non) *(?:non,? )?annule""",
+            """(?:appelle|ouvre|lance|navigue)(?:[- ]moi)? (?:pas|plus|jamais|rien)(?: .*)?|note (?:pas|rien)(?: ça| cela)?""",
         RegexOption.IGNORE_CASE
     )
+    private val cancelled = Regex(""".+(?:,| non) *(?:non,? )?annule""", RegexOption.IGNORE_CASE)
 
     private fun understand(raw: String, today: LocalDate, now: LocalTime): Command? {
         Regex("""(?:note|prends (?:une )?note|ajoute (?:une )?note)[ ,:]+([^ ,:].*)""", RegexOption.IGNORE_CASE)

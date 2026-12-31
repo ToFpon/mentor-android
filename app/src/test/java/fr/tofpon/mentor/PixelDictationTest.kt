@@ -146,25 +146,19 @@ class PixelDictationTest {
         assertEquals("Nantes", (city.command as Command.Navigate).place)
         val address = wakeClip("Lola, naviguer vers 34 rue du Potager à Lalaland") as TurnResult.Review
         assertEquals("Vérifie l’adresse", address.message)
+        assertTrue(address.command is Command.Navigate)
+        // The panel receives the command itself: no second look at the contacts.
+        FakeContacts(FakeContacts.Person("Julie Morel", "Julie"))
+        shadowOf(panel.application).grantPermissions(android.Manifest.permission.READ_CONTACTS)
+        val question = wakeClip("Lola, où habite julie ?") as TurnResult.Review
+        assertTrue((question.command as Command.Search).aboutContact)
         assertNull(shadow.nextStartedActivity)
     }
 
     private fun paulContact(second: String = "0639980001") {
         shadowOf(panel.application).grantPermissions(android.Manifest.permission.READ_CONTACTS)
-        val phone = android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI
-        val provider = object : android.content.ContentProvider() {
-            override fun onCreate() = true
-            override fun query(uri: android.net.Uri, projection: Array<out String>?, selection: String?,
-                args: Array<out String>?, sort: String?) = android.database.MatrixCursor(projection!!).apply {
-                addRow(arrayOf("Paul Dupont", "06 39 98 00 01"))
-                addRow(arrayOf("Paul Dupont", second))
-            }
-            override fun getType(uri: android.net.Uri): String? = null
-            override fun insert(uri: android.net.Uri, values: android.content.ContentValues?) = error("write")
-            override fun update(uri: android.net.Uri, values: android.content.ContentValues?, s: String?, a: Array<out String>?) = error("write")
-            override fun delete(uri: android.net.Uri, s: String?, a: Array<out String>?) = error("write")
-        }
-        org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(phone.authority!!, provider)
+        FakeContacts(FakeContacts.Person("Paul Dupont", "Paul", phone = "06 39 98 00 01"),
+            FakeContacts.Person("Paul Dupont", "Paul", phone = second))
     }
 
     @Test fun demandCallsUniqueContactWithoutExtraConfirmation() = assertDirectCall("Appelle Paul", 1f)

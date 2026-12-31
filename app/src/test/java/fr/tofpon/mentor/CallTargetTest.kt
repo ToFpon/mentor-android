@@ -1,9 +1,6 @@
 package fr.tofpon.mentor
 
-import android.content.*
-import android.database.MatrixCursor
-import android.net.Uri
-import android.provider.ContactsContract
+import android.content.Intent
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -11,14 +8,13 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowContentResolver
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class CallTargetTest {
-    private val paul = CallTarget("Paul Dupont", "06 39 98 00 01")
+    private val paul = CallTarget("Paul Dupont", "06 39 98 00 01", "Paul")
     private val call = Command.Dial("Paul", demand = true)
 
     @Test fun onlyOneMatchSkipsPickerInDemandMode() {
@@ -34,29 +30,29 @@ class CallTargetTest {
     }
 
     @Test fun onlyACertainNameIsCalledAtOnce() {
-        for ((said, contact, direct) in listOf(
-            Triple("Marie", "Anne-Marie Le Goff", false), Triple("Marie", "Anne Marie Le Goff", false),
-            Triple("Anne", "Anne-Marie Le Goff", false), Triple("Anne", "Anne Marie Le Goff", false),
-            Triple("Anne-Marie", "Anne Marie Le Goff", true), Triple("Anne Marie", "Anne-Marie Le Goff", true),
-            Triple("Marie", "Marie Dupont", true), Triple("Marie", "Marie", true), Triple("Jean", "Jean-Paul Martin", false),
-            Triple("Paul", "Jean-Paul Martin", false), Triple("Paul", "Paul Martin", true), Triple("Martin", "Garage Martin", false),
-            Triple("garage Martin", "Garage Martin", true), Triple("Éléonore", "Eléonore d’Arcy", true)))
-            assertEquals("$said / $contact", direct, Command.Dial(said, demand = true).canSkipChoice(listOf(paul.copy(name = contact))))
+        class Case(val said: String, val contact: String, val first: String?, val middle: String?, val direct: Boolean)
+        for (case in listOf(
+            Case("Marie", "Anne-Marie Le Goff", "Anne-Marie", null, false), Case("Marie", "Anne Marie Le Goff", "Anne", "Marie", false),
+            Case("Anne", "Anne-Marie Le Goff", "Anne-Marie", null, false), Case("Anne", "Anne Marie Le Goff", "Anne", "Marie", false),
+            Case("Anne-Marie", "Anne Marie Le Goff", "Anne", "Marie", true), Case("Anne Marie", "Anne-Marie Le Goff", "Anne-Marie", null, true),
+            Case("Marie", "Marie Dupont", "Marie", null, true), Case("Marie", "Marie", "Marie", "", true),
+            Case("Jean", "Jean-Paul Martin", "Jean-Paul", null, false), Case("Paul", "Jean-Paul Martin", "Jean-Paul", null, false),
+            Case("Paul", "Paul Martin", "Paul", "Henri", true), Case("Martin", "Garage Martin", null, null, false),
+            Case("Garage", "Garage Martin", null, null, false), Case("garage Martin", "Garage Martin", null, null, true),
+            // Many professional address books show the last name first.
+            Case("Durand", "Durand Alice", "Alice", null, false), Case("Alice", "Durand Alice", "Alice", null, true),
+            Case("Durand Alice", "Durand Alice", "Alice", null, true),
+            Case("Éléonore", "Eléonore d’Arcy", "Eléonore", null, true))) {
+            FakeContacts(FakeContacts.Person(case.contact, case.first, case.middle), FakeContacts.Person("Zoé Autre", "Zoé"))
+            val found = RuntimeEnvironment.getApplication().findPhones(case.said)
+            assertEquals(1, found.size)
+            assertEquals("${case.said} / ${case.contact}", case.direct, Command.Dial(case.said, demand = true).canSkipChoice(found))
+        }
     }
 
     @Test fun contactFoundWithoutTheArticleIsShownNeverCalled() {
-        val dentist = CallTarget("Dentiste", "0299000001")
-        val granny = CallTarget("Grand-mère", "0299000002")
-        val contacts = listOf(dentist, granny, CallTarget("Roy", "0299000004"), CallTarget("Anne Le Goff", "0299000003"))
-        ShadowContentResolver.registerProviderInternal(ContactsContract.AUTHORITY, object : ContentProvider() {
-            override fun onCreate() = true
-            override fun getType(uri: Uri): String? = null
-            override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?) =
-                MatrixCursor(p).apply { contacts.forEach { addRow(arrayOf(it.name, it.number)) } }
-            override fun insert(uri: Uri, v: ContentValues?): Uri? = null
-            override fun delete(uri: Uri, s: String?, a: Array<out String>?) = 0
-            override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
-        })
+        FakeContacts(FakeContacts.Person("Dentiste", "Dentiste"), FakeContacts.Person("Grand-mère", "Grand-mère"),
+            FakeContacts.Person("Roy", "Roy", phone = "0299000004"), FakeContacts.Person("Anne Le Goff", "Anne"))
         fun direct(name: String): Pair<List<String>, Boolean> {
             val found = RuntimeEnvironment.getApplication().findPhones(name)
             return found.map { it.name } to Command.Dial(name, demand = true).canSkipChoice(found)
