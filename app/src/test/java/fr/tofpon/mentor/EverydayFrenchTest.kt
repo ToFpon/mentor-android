@@ -32,12 +32,26 @@ class EverydayFrenchTest {
             "S’il te plaît, réveil à 7 h" to LocalTime.of(7, 0)
         )) assertEquals(text, at, (parse(text) as? Command.Alarm)?.time)
         // 0:50 or 12:50? Eleven in the evening?
+        // Whatever the wording, the evening is the evening and the morning the morning.
+        for (hour in 1..24) for (less in listOf(5, 10, 15, 20, 25)) for (ask in listOf(
+            "Réveil à $hour h moins $less du soir", "Réveille-moi demain soir à $hour h moins $less",
+            "Réveil à $hour h moins $less du matin", "Réveille-moi demain matin à $hour h moins $less")) {
+            val at = (Commands.parse(ask, today, LocalTime.of(23, 59)) as? Command.Alarm)?.time ?: continue
+            val said = LocalTime.of(hour % 24, 0).minusMinutes(less.toLong())
+            assertEquals(ask, if ("soir" in ask && hour < 12) said.plusHours(12) else said, at)
+            assertTrue(ask, if ("soir" in ask) at.hour >= 13 else at.hour < 12)
+        }
         for (text in listOf("Réveil à une heure moins dix", "Réveil à midi moins le quart du soir", "Réveil à 8 h moins 45", "Réveil à 8 h moins"))
             assertNull(text, parse(text))
         // 23:50: the next 23:45 is tomorrow, but noon is no evening.
         fun late(text: String) = (Commands.parse(text, today, LocalTime.of(23, 50)) as? Command.Alarm)?.time
         assertNull(late("Réveille-moi demain soir à midi moins le quart"))
         assertNull(late("Réveille-moi à midi moins le quart demain soir"))
+        for (noon in listOf("12 h", "12h", "douze heures", "midi")) for (part in listOf("du soir", "de l'après-midi")) {
+            assertNull(noon, late("Réveille-moi demain soir à $noon moins le quart"))
+            assertNull(noon, late("Réveil à $noon moins le quart $part"))
+        }
+        assertEquals(LocalTime.of(23, 45), late("Réveil à 11 h 45 du soir"))
         assertNull(late("Réveille-moi demain matin à minuit moins le quart"))
         assertEquals(LocalTime.of(11, 45), late("Réveille-moi demain matin à midi moins le quart"))
         assertEquals(LocalTime.of(23, 45), late("Réveille-moi demain soir à minuit moins le quart"))
@@ -76,6 +90,10 @@ class EverydayFrenchTest {
         assertEquals("écrire à Paul merci", (parse("Note écrire à Paul merci") as Command.AddNote).body)
         assertEquals("le titre S’il te plaît", (parse("Cherche le titre S’il te plaît") as Command.Search).query)
         assertEquals("le mot merci", (parse("S'il te plaît, cherche le mot merci") as Command.Search).query)
+        for (start in listOf("Lance-moi une recherche sur", "Fais-moi une recherche sur", "Fais une recherche sur", "Cherche-moi",
+            "Trouve-moi", "Lance une recherche sur", "S'il te plaît, lance-moi une recherche sur"))
+            assertEquals(start, "le film Merci", (parse("$start le film Merci") as Command.Search).query)
+        assertTrue(parse("Quel temps fait-il demain, merci") is Command.Weather)
         assertEquals("acheter du pain", (parse("S'il te plaît, note acheter du pain") as Command.AddNote).body)
         assertEquals("dire merci", (parse("S’il vous plaît prends une note : dire merci") as Command.AddNote).body)
         assertEquals("Que veut dire merci", (parse("S'il te plaît, Que veut dire merci") as Command.Search).query)
