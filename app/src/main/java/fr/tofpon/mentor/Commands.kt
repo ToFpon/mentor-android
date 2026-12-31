@@ -22,8 +22,12 @@ sealed class Command(val label: String) {
     class Weather(val location: String) : Command("Rechercher la météo $location".trim())
     class Alarm(val time: LocalTime) : Command("Alarme à $time")
     class Timer(val minutes: Int) : Command("Minuteur · $minutes min")
-    /** [confirmed]: the user approved this exact query on screen (see [Privacy]). */
-    class Search(val query: String, val origin: Origin = Origin.EXPLICIT, val confirmed: Boolean = false) :
+    /**
+     * [confirmed]: the user approved this exact query on screen (see [Privacy]).
+     * [aboutContact]: the question names someone from the contacts, set by [parseRequest].
+     */
+    class Search(val query: String, val origin: Origin = Origin.EXPLICIT, val confirmed: Boolean = false,
+                 val aboutContact: Boolean = false) :
         Command("Recherche web · $query") {
         enum class Origin { EXPLICIT, IMPLIED }
     }
@@ -304,12 +308,22 @@ object Commands {
             .replace(forMe) { it.groupValues[1] + " " }
         val whole = understand(said, today, now)
         val short = said.replace(courtesyLast, "").trim()
+        if (refusal.matches(short.trimEnd('.', '!', ' '))) return null
         if (short == said) return whole
         // At the end it may be: « cherche le mot merci », « que veut dire merci ». The whole text decides first.
         if (whole is Command.AddNote || whole is Command.Search && whole.origin == Command.Search.Origin.EXPLICIT) return whole
         val polite = understand(short, today, now)
         return if (whole is Command.Search && (polite == null || polite is Command.Search)) whole else polite
     }
+
+    // « cherche pas ça », « ouvre pas Firefox », « cherche une recette, non annule ». Not « cherche Pas de printemps ».
+    private val refusal = Regex(
+        """(?:cherche|recherche|trouve)(?:[- ]moi)? (?:(?:pas|plus) (?:ça|cela)|rien)(?: du tout)?|""" +
+            """(?:appelle|ouvre|lance|navigue)(?:[- ]moi)? (?:pas|plus|jamais|rien)(?: .*)?|note (?:pas|rien)(?: ça| cela)?|""" +
+            // Never on a note: « Note plus de lait », « Note Paul a dit non annule » are kept.
+            """(?!.*\bnote\b).+(?:,| non) *(?:non,? )?annule""",
+        RegexOption.IGNORE_CASE
+    )
 
     private fun understand(raw: String, today: LocalDate, now: LocalTime): Command? {
         Regex("""(?:note|prends (?:une )?note|ajoute (?:une )?note)[ ,:]+([^ ,:].*)""", RegexOption.IGNORE_CASE)
