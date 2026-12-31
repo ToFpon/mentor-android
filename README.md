@@ -127,6 +127,8 @@ Les deux réglages de voix reprennent la valeur de l’ancien interrupteur à la
 | Réveil à six heures quinze | Même alarme à 6 h 15, en une phrase avec « Lola » ou après le bip |
 | Minuteur de cinq minutes | Horloge, 300 secondes |
 | Minuteur d’une heure et demie | Horloge, 90 minutes. Aussi « 1 h 30 », « une demi-heure », « un quart d’heure » |
+| Réveille-moi à huit heures moins le quart | Horloge, 7 h 45. « Une heure moins dix », ambigu, est refusé |
+| Réveille-moi dans vingt minutes | Minuteur de 20 minutes |
 | Réveil à midi | Horloge, 12 h 00. Aussi « minuit », « midi et demie » |
 | Alarme pour sept heures du soir | Horloge, 19 h 00. Aussi « de l’après-midi », « du matin » |
 | Réveille-moi demain à six heures | Horloge, 6 h 00, seulement si la prochaine 6 h tombe bien demain (sinon à vérifier). Aussi « demain matin », « demain soir » |
@@ -141,14 +143,17 @@ Les deux réglages de voix reprennent la valeur de l’ancien interrupteur à la
 | Quelle est la date de naissance de Jésus ? | Recherche web directe, également avec « la date de naissance de Jésus » |
 | Allume la lampe torche / Éteins la lampe torche | Flash arrière, autorisation caméra demandée à la première utilisation |
 | Mets le volume à cinquante pour cent | Volume multimédia uniquement, y compris les bips. Aussi « mets le son à 50 % » |
-| Ouvre Horloge | Nom affiché de l’application, espaces et accents ignorés |
+| Ouvre Horloge | Nom affiché de l’application, espaces et accents ignorés. Aussi « ouvre l’appareil photo », « ouvre-moi la calculatrice » |
+| Appelle le dentiste | Le contact « Dentiste » si aucun ne s’appelle « le dentiste ». Mentor montre toujours ce contact avant d’appeler (« Le Roy » n’est pas « Roy ») |
 | Appelle Paul | À la demande, appel vocal direct si le numéro est unique. Au clavier ou dans les autres modes, confirmation puis composeur |
 | Itinéraire vers Nantes | Ouverture directe de la destination. Aussi « trajet pour Nantes » ou « navigue vers Nantes » |
 | Naviguer vers 34 rue du Potager à Lalaland | Adresse modifiable à confirmer avant l’ouverture de la carte |
 
+« S’il te plaît » et « merci » sont ignorés au début ou à la fin d’une commande, jamais dans une note, une recherche ou une question web.
+
 Pour les commandes en une phrase, une mémoire tampon de dix secondes maximum permet de réécouter la phrase avec le nom. Aucun fichier audio n’est créé.
 
-Un rendez-vous d’aujourd’hui doit être à venir. Pour les rendez-vous, précise « aujourd’hui », « demain » ou une date avec le mois en toutes lettres. Le « à » est facultatif. Tu peux dire « rendez-vous dentiste demain 14 h », « rendez-vous dentiste le 14 janvier à 15 h » ou « ajoute un rendez-vous Dr Martin le premier mars 2028 à 9 h 30 ».
+Un rendez-vous d’aujourd’hui doit être à venir. Pour les rendez-vous, précise « aujourd’hui », « demain », « après-demain », un jour de la semaine (le prochain à venir) ou une date avec le mois en toutes lettres. Le « à » est facultatif. Tu peux dire « rendez-vous dentiste demain 14 h », « rendez-vous dentiste le 14 janvier à 15 h » ou « ajoute un rendez-vous Dr Martin le premier mars 2028 à 9 h 30 ».
 
 Sans année, Mentor choisit la prochaine date correspondante. Si le jour demandé est aujourd’hui et que l’heure est passée, précise l’année voulue. Mentor refuse les dates impossibles et les dates passées avec année explicite. Vérifie la date, l’heure et le titre dans l’agenda.
 

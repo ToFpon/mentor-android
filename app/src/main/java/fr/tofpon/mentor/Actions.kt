@@ -37,6 +37,11 @@ fun Command.toIntent(): Intent = when (val command = this) {
 internal fun String.key() = Normalizer.normalize(lowercase(), Normalizer.Form.NFD)
     .replace(Regex("""\p{M}+"""), "").replace(Regex("[^a-z0-9]+"), " ").trim()
 
+private val article = Regex("""^(?:l['’] ?|(?:la|les?|mon|ma|mes|une?) )(?=\S)""", RegexOption.IGNORE_CASE)
+
+/** « la calculatrice » → « calculatrice », null without an article. */
+internal fun String.withoutArticle(): String? = trim().replaceFirst(article, "").takeIf { it != trim() }
+
 data class ActionReport(val text: String, val speech: String = text)
 
 internal const val WEATHER_SPEECH = "Je te montre les prévisions."
@@ -61,12 +66,15 @@ private fun Activity.choose(title: String, options: List<Pair<String, Intent>>, 
 
 private fun Activity.openApp(name: String, report: (ActionReport) -> Unit): ActionReport? {
     val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-    val key = name.key().replace(" ", "")
-    if (key.isEmpty()) return ActionReport("Nom d’application manquant.")
-    val matches = packageManager.queryIntentActivities(launcher, 0).mapNotNull { item ->
-        val label = item.loadLabel(packageManager).toString()
-        if (label.key().replace(" ", "") != key || item.activityInfo.packageName == packageName) null
-        else label to Intent.makeMainActivity(android.content.ComponentName(item.activityInfo.packageName, item.activityInfo.name))
+    if (name.key().isEmpty()) return ActionReport("Nom d’application manquant.")
+    val apps = packageManager.queryIntentActivities(launcher, 0).filter { it.activityInfo.packageName != packageName }
+        .map { it.loadLabel(packageManager).toString() to it.activityInfo }
+    fun named(value: String) = value.key().replace(" ", "").let { key ->
+        apps.filter { (label, _) -> label.key().replace(" ", "") == key }
+    }
+    // The exact name first: « La Banque Postale » keeps its article.
+    val matches = named(name).ifEmpty { name.withoutArticle()?.let(::named).orEmpty() }.map { (label, info) ->
+        label to Intent.makeMainActivity(android.content.ComponentName(info.packageName, info.name))
     }
     return choose(name, matches, "Je l’ouvre.", report)
 }
