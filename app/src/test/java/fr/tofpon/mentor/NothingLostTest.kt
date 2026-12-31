@@ -12,6 +12,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.TextView
+import org.junit.After
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,6 +29,11 @@ import java.time.*
 class NothingLostTest {
     private val main = shadowOf(Looper.getMainLooper())
     private val app get() = RuntimeEnvironment.getApplication()
+
+    // An open panel stays in Session, shared by every test of the process.
+    private val opened = mutableListOf<ActivityController<*>>()
+    private fun <T : android.app.Activity> ActivityController<T>.closedAfter() = also { opened.add(it) }
+    @After fun close() = opened.asReversed().forEach { if (!it.get().isDestroyed) it.pause().destroy() }
 
     private fun waitFor(condition: () -> Boolean) {
         repeat(1000) {
@@ -59,7 +65,7 @@ class NothingLostTest {
     private fun dictate(words: List<String>, seconds: Int): Pair<AssistantPanel, ShadowSpeechRecognizer> {
         ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
         shadowOf(app).grantPermissions(RECORD_AUDIO)
-        val panel = Robolectric.buildActivity(AssistantPanel::class.java, Intent(Intent.ACTION_ASSIST)).setup().get()
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, Intent(Intent.ACTION_ASSIST)).setup().closedAfter().get()
         waitFor { ShadowSpeechRecognizer.getLatestSpeechRecognizer() != null }
         val speech = shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
         speech.triggerOnReadyForSpeech(Bundle())
@@ -104,11 +110,11 @@ class NothingLostTest {
     private class Editing(val panel: ActivityController<AssistantPanel>, val note: Note?, val dialog: android.app.Dialog)
 
     private fun edit(note: Note?): Editing {
-        val home = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup().closedAfter()
         PanelRequest.open(home.get(), Command.Board("notes"))
         val intent = shadowOf(home.get()).nextStartedActivity
         home.pause()
-        val panel = Robolectric.buildActivity(AssistantPanel::class.java, intent).setup()
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, intent).setup().closedAfter()
         waitFor { shows(panel.get().window.decorView, "Nouvelle note") }
         panel.get().editNote(note, { true }, {})
         main.idle()
@@ -170,11 +176,11 @@ class NothingLostTest {
             override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
         })
         shadowOf(app).grantPermissions(READ_CALENDAR, WRITE_CALENDAR)
-        val home = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup().closedAfter()
         PanelRequest.open(home.get(), Commands.parse("Rendez-vous dentiste demain à 15 h")!!)
         val intent = shadowOf(home.get()).nextStartedActivity
         home.pause()
-        val panel = Robolectric.buildActivity(AssistantPanel::class.java, intent).setup().get()
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, intent).setup().closedAfter().get()
         waitFor { shows(panel.window.decorView, "Ajouté à") }
         return written.toList() to panel
     }
@@ -202,7 +208,7 @@ class NothingLostTest {
             "Appelle le +33 2 99 00 00 01" to "+33299000001")) {
             val command = Commands.parse(text)!!
             assertTrue(text, command.quick)
-            val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+            val home = Robolectric.buildActivity(MainActivity::class.java).setup().closedAfter().get()
             var told = ""
             home.perform(command) { told = it.text }
             val intent = shadowOf(home).nextStartedActivity
