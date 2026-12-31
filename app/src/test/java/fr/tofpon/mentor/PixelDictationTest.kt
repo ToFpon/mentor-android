@@ -207,7 +207,23 @@ class PixelDictationTest {
 
     @Test fun uniqueFirstNameWithLowScoreCallsOnce() = assertDirectCall("Appelle Paul", 0.41f)
 
-    @Test fun uniqueSurnameCallsOnce() = assertDirectCall("Appelle Dupont", 1f)
+    /** A last name alone may be someone else's: the contact is shown, then called once touched. */
+    @Test fun uniqueSurnameIsShownThenCalledOnce() {
+        paulContact()
+        ShadowSpeechRecognizer.setIsOnDeviceRecognitionAvailable(true)
+        shadowOf(panel.application).grantPermissions(RECORD_AUDIO, android.Manifest.permission.CALL_PHONE)
+        controller.setup()
+        recognizer().triggerOnResults(results("Appelle Dupont", 1f))
+        waitFor { org.robolectric.shadows.ShadowDialog.getLatestDialog()?.isShowing == true }
+        assertNull(shadow.nextStartedActivity)
+        val choices = arrayListOf<View>()
+        org.robolectric.shadows.ShadowDialog.getLatestDialog().window!!.decorView
+            .findViewsWithText(choices, "Paul Dupont", View.FIND_VIEWS_WITH_TEXT)
+        choices.single().performClick()
+        assertEquals(Intent.ACTION_CALL, shadow.nextStartedActivity.action)
+        assertNull(shadow.nextStartedActivity)
+        controller.pause().destroy()
+    }
 
     @Test fun demandPicksOneNumberThenCallsOnce() {
         paulContact("0639980002")

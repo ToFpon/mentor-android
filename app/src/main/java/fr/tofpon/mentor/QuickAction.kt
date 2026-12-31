@@ -15,11 +15,11 @@ internal val Command.quick: Boolean
 
 /** The same command, approved by a gesture on the exact text shown to the user. */
 internal fun Command.confirmedByUser(): Command =
-    if (this is Command.Search && !confirmed) Command.Search(query, origin, confirmed = true) else this
+    if (this is Command.Search && !confirmed) Command.Search(query, origin, confirmed = true, aboutContact = aboutContact) else this
 
 /** Held back by [Privacy] until the user confirms this exact query. */
 internal val Command.Search.personal: Boolean
-    get() = Privacy.isPersonal(query, explicit = origin == Command.Search.Origin.EXPLICIT)
+    get() = aboutContact || Privacy.isPersonal(query, explicit = origin == Command.Search.Origin.EXPLICIT)
 
 /** Confirmation button: a personal search names where it goes, « Confirmer » reads like a local lookup. */
 internal fun Command.confirmLabel(default: String) =
@@ -27,7 +27,8 @@ internal fun Command.confirmLabel(default: String) =
 
 /** Shown above a personal search waiting for review. */
 internal fun Command.Search.reviewMessage() =
-    if (origin == Command.Search.Origin.IMPLIED) "Demande personnelle · Rien n’est envoyé sans ton accord"
+    if (aboutContact) "Cette question cite un de tes contacts · Rien n’est envoyé sans ton accord"
+    else if (origin == Command.Search.Origin.IMPLIED) "Demande personnelle · Rien n’est envoyé sans ton accord"
     else "Recherche personnelle · Vérifie avant l’envoi"
 
 // A leading house number or a French street type also covers numbers dictated in words.

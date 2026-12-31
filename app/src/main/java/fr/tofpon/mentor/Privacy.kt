@@ -67,4 +67,34 @@ internal object Privacy {
     }
 
     fun mayLeave(text: String, explicit: Boolean = false) = !isPersonal(text, explicit)
+
+    private val token = Regex("""[\p{L}\p{N}-]+""")
+    private fun words(text: String) = text.key().split(' ').filter { it.isNotEmpty() }
+
+    /**
+     * Whether a question names someone from the [contacts] (« Quand est-ce que Julie sort de l'hôpital »).
+     * Dictation capitalizes names: « Victor Hugo » is not the contact « Victor Martin », while « Victor » alone may be.
+     * A whole contact name counts even without a capital (« maman »). So does a first name, when the text has none at all
+     * (typed, or heard by Vosk): « Quels sont les horaires du garage » is not about « Garage du Port ».
+     */
+    fun namesContact(question: String, contacts: List<String>): Boolean {
+        val people = contacts.map(::words).filter { it.isNotEmpty() }
+        val tokens = token.findAll(question).toList()
+        val names = mutableListOf<MutableList<String>>()
+        var previous = -2
+        tokens.forEachIndexed { index, item ->
+            if (index == 0 || !item.value[0].isUpperCase()) return@forEachIndexed
+            // Two capitalized words in a row are one name, unless punctuation separates them.
+            val joined = previous == index - 1 &&
+                question.substring(tokens[previous].range.last + 1, item.range.first) == " "
+            if (!joined) names.add(mutableListOf())
+            names.last().addAll(words(item.value))
+            previous = index
+        }
+        val said = tokens.flatMap { words(it.value) }
+        if (people.any { person -> said.windowed(person.size).any { it == person } }) return true
+        if (question.none { it.isUpperCase() })
+            return people.any { it.first().length >= 4 && it.first() in said }
+        return names.any { name -> people.any { name.containsAll(it) || it.containsAll(name) } }
+    }
 }

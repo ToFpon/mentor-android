@@ -30,6 +30,38 @@ class PrivacyTest {
         }
     }
 
+    @Test fun questionsNamingAContactWait() {
+        val contacts = listOf("Julie", "Sophie Martin", "Victor Martin", "Anne-Marie Le Goff", "Garage du Port", "Zoé Le Bihan", "Maman")
+        for (text in listOf("Quand est-ce que Julie sort de l’hôpital", "Où habite Sophie", "Qui est la maîtresse de Victor",
+            "Quel est le numéro de l’avocat de divorce de Sophie Martin", "Quel âge a Anne-Marie", "Quel âge a Anne Marie",
+            "Quand Julie Durand accouche", "Combien gagne Zoé", "Où est né l’enfant d’Anne-Marie",
+            "quand est-ce que julie sort de l’hôpital", "Où habite maman", "Quand maman arrive à Brest", "où habite sophie", "où habite sophie martin")) {
+            assertTrue(text, Privacy.namesContact(text, contacts))
+        }
+        for (text in listOf("Quand est mort Victor Hugo", "Quand est née Sophie Marceau", "Qui a inventé le cinéma",
+            "Quelle est la capitale du Canada", "Quel est le port de Brest", "Qui joue dans Le Fabuleux Destin d’Amélie Poulain",
+            "Quels sont les horaires du garage", "Victor, quel âge a la tour Eiffel")) {
+            assertFalse(text, Privacy.namesContact(text, contacts))
+        }
+        assertFalse(Privacy.namesContact("Quand Julie sort", emptyList()))
+        val held = Command.Search("Où habite Sophie", Command.Search.Origin.IMPLIED, aboutContact = true)
+        assertFalse(held.quick)
+        assertEquals("Rechercher sur le Web", held.confirmLabel("Confirmer"))
+        assertTrue(held.confirmedByUser().quick)
+    }
+
+    @Test fun aRefusalIsNoRequest() {
+        for (text in listOf("Cherche pas ça", "Cherche pas ça, s’il te plaît", "Recherche rien du tout", "Appelle pas Paul",
+            "Ouvre pas Firefox", "Lance plus rien", "Note pas ça", "Recherche une recette, non annule", "Appelle Paul, annule")) {
+            assertNull(text, parse(text))
+        }
+        for (text in listOf("Cherche Pas de printemps pour Marnie", "Cherche Plus belle la vie", "Cherche pourquoi mon vol s’annule",
+            "Cherche Ne me quitte pas")) assertTrue(text, parse(text) is Command.Search)
+        for (text in listOf("Note plus de lait", "Note pas oublier le pain", "Note Paul a dit non annule"))
+            assertTrue(text, parse(text) is Command.AddNote)
+        assertEquals("pas oublier le pain", (parse("Prends une note : pas oublier le pain") as Command.AddNote).body)
+    }
+
     @Test fun publicQuestionsStillGoStraightToTheWeb() {
         for (text in listOf("Quelle est la date de naissance de Codex ?", "Qui a inventé le cinéma ?",
             "Est-ce que tu sais quand Codex est né ?", "Est-ce que tu peux me dire où est le Louvre ?",

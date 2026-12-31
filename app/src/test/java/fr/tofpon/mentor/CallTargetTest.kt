@@ -25,11 +25,23 @@ class CallTargetTest {
         val one = listOf(paul)
         assertTrue(call.canSkipChoice(one))
         assertTrue(Command.Dial("paul dupont", demand = true).canSkipChoice(one))
-        assertTrue(Command.Dial("Dupont", demand = true).canSkipChoice(one))
+        // The last name alone may be someone else's: shown first.
+        assertFalse(Command.Dial("Dupont", demand = true).canSkipChoice(one))
         assertFalse(Command.Dial("Paul").canSkipChoice(one))
         assertFalse(call.canSkipChoice(emptyList()))
         assertFalse(call.canSkipChoice(one + paul.copy(name = "Paul Martin")))
         assertFalse(call.canSkipChoice(one + paul.copy(number = "0639980002")))
+    }
+
+    @Test fun onlyACertainNameIsCalledAtOnce() {
+        for ((said, contact, direct) in listOf(
+            Triple("Marie", "Anne-Marie Le Goff", false), Triple("Marie", "Anne Marie Le Goff", false),
+            Triple("Anne", "Anne-Marie Le Goff", false), Triple("Anne", "Anne Marie Le Goff", false),
+            Triple("Anne-Marie", "Anne Marie Le Goff", true), Triple("Anne Marie", "Anne-Marie Le Goff", true),
+            Triple("Marie", "Marie Dupont", true), Triple("Marie", "Marie", true), Triple("Jean", "Jean-Paul Martin", false),
+            Triple("Paul", "Jean-Paul Martin", false), Triple("Paul", "Paul Martin", true), Triple("Martin", "Garage Martin", false),
+            Triple("garage Martin", "Garage Martin", true), Triple("Éléonore", "Eléonore d’Arcy", true)))
+            assertEquals("$said / $contact", direct, Command.Dial(said, demand = true).canSkipChoice(listOf(paul.copy(name = contact))))
     }
 
     @Test fun contactFoundWithoutTheArticleIsShownNeverCalled() {
@@ -52,9 +64,10 @@ class CallTargetTest {
         assertEquals(listOf("Dentiste") to false, direct("le dentiste"))
         assertEquals(listOf("Grand-mère") to false, direct("ma mère"))
         assertEquals(listOf("Grand-mère") to false, direct("ma grand-mère"))
-        assertEquals(listOf("Anne Le Goff") to true, direct("Le Goff"))
+        assertEquals(listOf("Anne Le Goff") to true, direct("Anne Le Goff"))
         assertEquals(listOf("Roy") to false, direct("Le Roy"))
         assertEquals(listOf("Roy") to true, direct("Roy"))
+        assertEquals(listOf("Anne Le Goff") to false, direct("Le Goff"))
         assertEquals(emptyList<String>() to false, direct("le plombier"))
 
         // The whole way: the choice is on screen and nothing was called.
