@@ -38,11 +38,15 @@ internal class SpeechTurn(
                 if (!allowed()) return TurnResult.Cancelled
             }
         }
+        fun note(text: String) = Commands.parse(text.removeActivation(name)) is Command.AddNote
         val transcript = spokenCommand ?: try {
-            context.listenLocally(allowed, status, null) {
+            val dictation = context.listenLocally(allowed, status, null, long = ::note) {
                 status("Je t’écoute · Android")
                 tone.startTone(ToneGenerator.TONE_PROP_BEEP, 90)
-            }?.text
+            }
+            if (allowed() && dictation?.complete == false)
+                return TurnResult.Review(dictation.text.removeActivation(name), "Dictée interrompue. Vérifie le texte.")
+            dictation?.text
         } catch (_: java.util.concurrent.ExecutionException) {
             return TurnResult.Unavailable("Dictée Android indisponible. Vérifie le français hors connexion.")
         }

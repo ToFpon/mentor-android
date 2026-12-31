@@ -5,6 +5,7 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.provider.CalendarContract.Calendars
 import android.provider.CalendarContract.Events
+import android.provider.CalendarContract.Reminders
 import java.time.ZoneId
 
 internal data class Agenda(val id: Long, val name: String, val account: String)
@@ -23,6 +24,15 @@ internal fun Command.Meeting.valuesFor(id: Long, zone: ZoneId): ContentValues {
     }
 }
 
+internal const val REMINDER_MINUTES = 30
+
+/** An event inserted without this row never notifies: Android adds no default reminder. */
+internal fun reminderFor(event: Long) = ContentValues().apply {
+    put(Reminders.EVENT_ID, event)
+    put(Reminders.MINUTES, REMINDER_MINUTES)
+    put(Reminders.METHOD, Reminders.METHOD_ALERT)
+}
+
 internal fun Activity.saveMeeting(meeting: Command.Meeting, report: (ActionReport) -> Unit) {
     val prefs = getSharedPreferences("prefs", Activity.MODE_PRIVATE)
     fun active(): Boolean {
@@ -36,16 +46,20 @@ internal fun Activity.saveMeeting(meeting: Command.Meeting, report: (ActionRepor
     fun save(agenda: Agenda) {
         if (!active()) return
         Thread {
-            val saved = runCatching {
+            val event = runCatching {
                 val values = meeting.valuesFor(agenda.id, ZoneId.systemDefault())
-                val uri = contentResolver.insert(Events.CONTENT_URI, values)
-                uri != null && ContentUris.parseId(uri) > 0
+                contentResolver.insert(Events.CONTENT_URI, values)?.let(ContentUris::parseId)
+            }.getOrNull()?.takeIf { it > 0 }
+            // Separate write: a refused reminder must not lose the appointment.
+            val reminded = event != null && runCatching {
+                contentResolver.insert(Reminders.CONTENT_URI, reminderFor(event)) != null
             }.getOrDefault(false)
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                if (saved) {
+                if (event != null) {
                     prefs.edit().putLong("agendaId", agenda.id).apply()
-                    report(ActionReport("Ajouté à « ${agenda.name} » · ${meeting.label}", Dialogue.savedMeeting(meeting)))
+                    val reminder = if (reminded) "Rappel $REMINDER_MINUTES min avant" else "Sans rappel"
+                    report(ActionReport("Ajouté à « ${agenda.name} » · $reminder · ${meeting.label}", Dialogue.savedMeeting(meeting)))
                 } else report(ActionReport("Enregistrement non confirmé. Vérifie ton agenda."))
             }
         }.start()

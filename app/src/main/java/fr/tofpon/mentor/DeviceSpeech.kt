@@ -11,7 +11,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CompletableFuture
 
-internal data class Dictation(val text: String, val confidence: Double? = null)
+/** [complete] is false when the final transcript never came: shown for review, never executed. */
+internal data class Dictation(val text: String, val confidence: Double? = null, val complete: Boolean = true)
 
 internal fun Bundle.dictation(): Dictation? {
     val raw = getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: return null
@@ -34,6 +35,9 @@ internal class DeviceSpeech(
     private var input: ParcelFileDescriptor? = null
     private var output: ParcelFileDescriptor? = null
     private var onReady: (() -> Unit)? = null
+    // Last partial text and when it changed. Read by the worker waiting for the final result.
+    @Volatile var heard: Pair<String, Long>? = null
+        private set
 
     fun start(samples: ShortArray? = null, ready: () -> Unit = {}) {
         if (closed) return
@@ -87,6 +91,11 @@ internal class DeviceSpeech(
         engine = null
     }
 
+    /** Ask for the final transcript now. The callbacks still deliver it. */
+    fun stop() {
+        if (!closed) runCatching { engine?.stopListening() }
+    }
+
     private fun fail() {
         if (closed) return
         close()
@@ -107,6 +116,7 @@ internal class DeviceSpeech(
     override fun onPartialResults(partialResults: Bundle?) {
         if (closed) return
         val text = partialResults?.dictation()?.text ?: return
+        if (text != heard?.first) heard = text to SystemClock.elapsedRealtime()
         if (context is ListeningService) context.showPartial(text) else message(text)
     }
     override fun onResults(results: Bundle?) = finish(results?.dictation())
@@ -125,9 +135,18 @@ internal class DeviceSpeech(
     override fun onEvent(eventType: Int, params: Bundle?) {}
 }
 
-/** Called only by the worker holding Session.recorder, with its AudioRecord stopped. */
+private const val LONG_LIMIT_MS = 60000L
+private const val LONG_SILENCE_MS = 5000L
+private const val FINAL_WAIT_MS = 2000L
+
+/**
+ * Called only by the worker holding Session.recorder, with its AudioRecord stopped.
+ * [long] recognizes a text that may exceed [timeoutMs], a note for example. It continues while words
+ * arrive, one minute at most, and what was heard is returned even if Android gives no final result.
+ */
 internal fun Context.listenLocally(allowed: () -> Boolean, status: (String) -> Unit,
-                                   samples: ShortArray?, timeoutMs: Long = 12000, ready: () -> Unit): Dictation? {
+                                   samples: ShortArray?, timeoutMs: Long = 12000,
+                                   long: (String) -> Boolean = { false }, ready: () -> Unit): Dictation? {
     val main = Handler(Looper.getMainLooper())
     val result = CompletableFuture<Dictation?>()
     val session = DeviceSpeech(this, status, { result.complete(it) },
@@ -137,10 +156,29 @@ internal fun Context.listenLocally(allowed: () -> Boolean, status: (String) -> U
             session.start(samples) { if (!result.isDone && allowed()) ready() }
         } else result.complete(null)
     }
-    val deadline = SystemClock.elapsedRealtime() + if (samples == null) timeoutMs else 6000
+    val start = SystemClock.elapsedRealtime()
+    val deadline = start + if (samples == null) timeoutMs else 6000
+    var stopped = 0L
+    fun interrupted() = session.heard?.first?.takeIf(long)?.let { Dictation(it, complete = false) }
     try {
-        while (allowed() && SystemClock.elapsedRealtime() < deadline) {
-            if (result.isDone) return result.get()
+        while (allowed()) {
+            if (result.isDone) return try {
+                result.get() ?: interrupted()
+            } catch (failure: java.util.concurrent.ExecutionException) {
+                interrupted() ?: throw failure
+            }
+            val now = SystemClock.elapsedRealtime()
+            if (now >= deadline) {
+                val (text, at) = session.heard ?: return null
+                if (!long(text)) return null
+                when {
+                    stopped > 0 -> if (now - stopped >= FINAL_WAIT_MS) return interrupted()
+                    now - start >= LONG_LIMIT_MS || now - at >= LONG_SILENCE_MS -> {
+                        stopped = now
+                        main.post { session.stop() }
+                    }
+                }
+            }
             Thread.sleep(50)
         }
         return null

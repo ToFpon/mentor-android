@@ -3,7 +3,8 @@ package fr.tofpon.mentor
 // Make every future command choose its confirmation policy explicitly.
 internal val Command.quick: Boolean
     get() = when (this) {
-        is Command.Dial -> false
+        // The dialer opens on the number and waits for the user: nothing to confirm twice.
+        is Command.Dial -> number != null
         is Command.Navigate -> !streetAddress.containsMatchIn(place)
         // A personal question never leaves the phone before the user has read it.
         is Command.Search -> confirmed || !personal

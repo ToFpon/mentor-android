@@ -31,6 +31,8 @@ internal fun Button.pill(primary: Boolean = true) {
 internal fun Activity.sheet(title: String, detail: String, choices: List<String>,
                             cancel: Boolean = true, onCancel: () -> Unit = {},
                             form: android.view.View? = null, valid: () -> Boolean = { true },
+                            // The « Annuler » button only: touching outside or going back is no decision.
+                            onCancelButton: () -> Unit = {},
                             pick: (Int) -> Unit) {
     val dialog = Dialog(this, R.style.AssistantSheet)
     dialog.window!!.apply {
@@ -64,7 +66,7 @@ internal fun Activity.sheet(title: String, detail: String, choices: List<String>
     choices.forEachIndexed { index, value ->
         action(value, choices.size == 1) { if (valid()) { dialog.dismiss(); pick(index) } }
     }
-    if (cancel) action("Annuler", false) { dialog.cancel() }
+    if (cancel) action("Annuler", false) { onCancelButton(); dialog.cancel() }
     dialog.setOnCancelListener { onCancel() }
     dialog.setContentView(ScrollView(this).apply {
         if (this@sheet !is AssistantPanel) setPadding(px(12),px(12),px(12),px(16))

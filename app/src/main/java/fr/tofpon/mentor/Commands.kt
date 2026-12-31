@@ -11,7 +11,10 @@ sealed class Command(val label: String) {
     class Volume(val percent: Int) : Command("Volume multimédia à $percent pour cent")
     class App(val name: String) : Command("Ouvrir $name")
     class Dial(val name: String, val demand: Boolean = false) :
-        Command(if (demand) "Appeler $name" else "Préparer un appel à $name")
+        Command(spokenNumber(name)?.let { "Composer le $it" } ?: if (demand) "Appeler $name" else "Préparer un appel à $name") {
+        /** A number said instead of a contact: shown in the dialer, never called by Mentor. */
+        val number = spokenNumber(name)
+    }
     class Navigate(val place: String) : Command("Itinéraire vers $place")
     class AddNote(val body: String) : Command("Nouvelle note")
     class Board(val id: String, val days: Int? = null) : Command("Tableau de bord")
@@ -40,6 +43,16 @@ sealed class Command(val label: String) {
     object NextMeeting : CalendarRequest("Prochain rendez-vous")
     class Meeting(val title: String, val date: LocalDate, val time: LocalTime) :
         Command("$title · ${date.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))} à $time")
+}
+
+// French emergency services by name. Any other name is looked up in the contacts.
+private val emergencies = mapOf("samu" to "15", "police" to "17", "police secours" to "17", "gendarmerie" to "17",
+    "pompiers" to "18", "urgences" to "112", "quinze" to "15", "dix sept" to "17", "dix huit" to "18", "cent douze" to "112")
+
+private fun spokenNumber(name: String): String? {
+    val said = name.trim().replace(Regex("""^(?:l[ea]s? |au )""", RegexOption.IGNORE_CASE), "")
+    emergencies[said.key()]?.let { return it }
+    return said.replace(Regex("""[\s\p{Zs}.-]"""), "").takeIf { it.matches(Regex("""\+?[0-9]{2,15}""")) }
 }
 
 object Commands {
@@ -123,6 +136,9 @@ object Commands {
         return if (part.groupValues[1] == "du matin") plain else plain.plusHours(12)
     }
 
+    // The « h » of « dix-huit » is no hour sign.
+    private const val HOUR = """heures?|[hH](?!\p{L})"""
+
     private fun clock(value: String): LocalTime? {
         val noon = Regex("""(midi|minuit) *(.*)""").matchEntire(value)
         val hour: Int
@@ -131,7 +147,7 @@ object Commands {
             hour = if (noon.groupValues[1] == "midi") 12 else 0
             minutes = minutesPart(noon.groupValues[2]) ?: return null
         } else {
-            val match = Regex("""(.+?) *(?:heures?|[hH]|:) *(.*)""").matchEntire(value) ?: return null
+            val match = Regex("""(.+?) *(?:$HOUR|:) *(.*)""").matchEntire(value) ?: return null
             hour = number(match.groupValues[1]) ?: return null
             minutes = minutesPart(match.groupValues[2]) ?: return null
         }
@@ -148,7 +164,7 @@ object Commands {
         }
         // "une heure trente minutes": not minutes alone, the hours branch below reads it.
         Regex("""(.+?) *(?:minutes?|min)""").matchEntire(v)?.let { m -> number(m.groupValues[1])?.let { return it } }
-        val match = Regex("""(.+?) *(?:heures?|[hH]) *(.*)""").matchEntire(v) ?: return null
+        val match = Regex("""(.+?) *(?:$HOUR) *(.*)""").matchEntire(v) ?: return null
         val hours = number(match.groupValues[1]) ?: return null
         val minutes = minutesPart(match.groupValues[2]) ?: return null
         return if (minutes in 0..59) hours * 60 + minutes else null
@@ -222,6 +238,11 @@ object Commands {
         return md.atYear(year).takeUnless { it < today }
     }
 
+    private fun upcoming(date: LocalDate, at: LocalTime, today: LocalDate, now: LocalTime) =
+        (date > today || date == today && at > now) &&
+            // Do not let Android shift a nonexistent local time during the spring clock change.
+            ZoneId.systemDefault().rules.getValidOffsets(date.atTime(at)).isNotEmpty()
+
     private fun datedMeeting(match: MatchResult, today: LocalDate, now: LocalTime): Command.Meeting? {
         val (title, dayText, monthText, yearText, clock) = match.destructured
         val name = title.trimEnd(',', ' ')
@@ -230,9 +251,7 @@ object Commands {
             dateInTitle.containsMatchIn(lower) || relativeInTitle.containsMatchIn(lower)) return null
         val date = calendarDate(dayText, monthText, yearText, today) ?: return null
         val at = time(clock.lowercase()) ?: return null
-        if (date < today || (date == today && at <= now)) return null
-        // Do not let Android shift a nonexistent local time during the spring clock change.
-        if (ZoneId.systemDefault().rules.getValidOffsets(date.atTime(at)).isEmpty()) return null
+        if (!upcoming(date, at, today, now)) return null
         return Command.Meeting(name, date, at)
     }
 
@@ -304,6 +323,7 @@ object Commands {
             if (dateInTitle.containsMatchIn(meeting.groupValues[1])) return null
             val date = if (meeting.groupValues[2] == "demain") today.plusDays(1) else today
             val at = time(meeting.groupValues[3]) ?: return null
+            if (!upcoming(date, at, today, now)) return null
             return Command.Meeting(raw.substring(meeting.groups[1]!!.range), date, at)
         }
         if (webQuestion.matches(raw))

@@ -168,11 +168,14 @@ internal class BoardView(private val panel: AssistantPanel, val spec: BoardSpec,
                         }
                     }
                     Block.NOTES -> {
-                        rows.add(Line("＋ Nouvelle note", "Ou dis « Note acheter du pain »", addNote = true))
-                        val notes = Notes(panel).all()
-                        for (note in notes.take(limit)) {
+                        val notes = Notes(panel)
+                        rows.add(Line("＋ Nouvelle note", if (notes.draft(null) != null) "Brouillon à reprendre"
+                            else "Ou dis « Note acheter du pain »", addNote = true))
+                        for (note in notes.all().take(limit)) {
                             val stamp = Instant.ofEpochMilli(note.updated).atZone(now.zone)
-                            rows.add(Line(note.body.take(120), stamp.format(DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm")), note = note))
+                            val written = stamp.format(DateTimeFormatter.ofPattern("dd/MM/yyyy · HH:mm"))
+                            rows.add(Line(note.body.take(120), if (notes.draft(note) == null) written
+                                else "$written · Brouillon à reprendre", note = note))
                         }
                     }
                     Block.BATTERY -> {

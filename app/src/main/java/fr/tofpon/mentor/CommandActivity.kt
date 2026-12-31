@@ -58,7 +58,7 @@ abstract class CommandActivity : Activity() {
         }
         val permission = when (command) {
             is Command.Torch -> CAMERA
-            is Command.Dial -> READ_CONTACTS
+            is Command.Dial -> if (command.number == null) READ_CONTACTS else null
             else -> null
         }
         if (permission != null && checkSelfPermission(permission) != PERMISSION_GRANTED) {
