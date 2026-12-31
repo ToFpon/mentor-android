@@ -18,10 +18,16 @@ internal data class CallTarget(val name: String, val number: String) {
 }
 
 // A single result needs no picker. Special numbers still go through ACTION_DIAL.
+// Without its article, only the exact name is called at once: « ma mère » must not reach « Grand-mère ».
 internal fun Command.Dial.canSkipChoice(matches: List<CallTarget>): Boolean =
-    demand && matches.size == 1
+    demand && matches.size == 1 && matches.single().name.key().let { label ->
+        " ${name.key()} " in " $label " || label == name.withoutArticle()?.key()
+    }
 
-internal fun Context.findPhones(name: String): List<CallTarget> {
+internal fun Context.findPhones(name: String): List<CallTarget> =
+    phonesNamed(name).ifEmpty { name.withoutArticle()?.let(::phonesNamed).orEmpty() }
+
+private fun Context.phonesNamed(name: String): List<CallTarget> {
     val key = name.key()
     val result = mutableListOf<CallTarget>()
     checkNotNull(contentResolver.query(Phone.CONTENT_URI, arrayOf(Phone.DISPLAY_NAME, Phone.NUMBER),

@@ -131,9 +131,20 @@ object Commands {
     /** A time with at most ONE part of the day: "sept heures du matin du soir" is refused, not 19 h. */
     internal fun time(value: String): LocalTime? {
         val part = period.find(value) ?: return clock(value)
-        val plain = clock(value.substring(0, part.range.first)) ?: return null
+        val words = value.substring(0, part.range.first)
+        if (words.startsWith("mi")) return null      // "midi moins le quart du soir"
+        val plain = clock(words) ?: return null
         if (plain.hour !in 1..11) return null       // "midi du soir", "quinze heures du matin": ambiguous
         return if (part.groupValues[1] == "du matin") plain else plain.plusHours(12)
+    }
+
+    /** « huit heures moins le quart », « minuit moins cinq ». */
+    private fun before(hour: Int, end: String): LocalTime? {
+        val minutes = when (val value = end.removePrefix("moins ").removeSuffix(" minutes")) {
+            "le quart", "un quart" -> 15
+            else -> number(value) ?: return null
+        }
+        return if (minutes in 1..30) LocalTime.of(hour, 0).minusMinutes(minutes.toLong()) else null
     }
 
     // The « h » of « dix-huit » is no hour sign.
@@ -145,10 +156,13 @@ object Commands {
         val minutes: Int
         if (noon != null) {
             hour = if (noon.groupValues[1] == "midi") 12 else 0
+            if (noon.groupValues[2].startsWith("moins ")) return before(hour, noon.groupValues[2])
             minutes = minutesPart(noon.groupValues[2]) ?: return null
         } else {
             val match = Regex("""(.+?) *(?:$HOUR|:) *(.*)""").matchEntire(value) ?: return null
             hour = number(match.groupValues[1]) ?: return null
+            // « une heure moins dix » is 0:50 or 12:50: refused, never guessed.
+            if (match.groupValues[2].startsWith("moins ")) return if (hour in 2..23) before(hour, match.groupValues[2]) else null
             minutes = minutesPart(match.groupValues[2]) ?: return null
         }
         return if (hour in 0..23 && minutes in 0..59) LocalTime.of(hour, minutes) else null
@@ -201,7 +215,15 @@ object Commands {
     }
 
     private const val MEETING_START = """(?:(?:ajoute|crée) (?:un )?)?rendez[- ]vous (.+?) """
-    private const val RELATIVE = """(demain|aujourd'hui|aujourd’hui)"""
+    private const val RELATIVE = """(après[- ]demain|demain|aujourd'hui|aujourd’hui)"""
+    private val weekDays = listOf("lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche")
+    private val weekDayMeeting = Regex(MEETING_START + "(${weekDays.joinToString("|")})( prochain)?,? (?:à )?(.+)")
+
+    /** The next such day. Said on that very day without « prochain », it may mean today: refused. */
+    private fun weekDay(name: String, next: Boolean, today: LocalDate): LocalDate? {
+        val days = (weekDays.indexOf(name) + 1 - today.dayOfWeek.value + 7) % 7
+        return if (days > 0) today.plusDays(days.toLong()) else if (next) today.plusDays(7) else null
+    }
     private val meetingWithAt = Regex(MEETING_START + RELATIVE + " à (.+)")
     private val meetingWithoutAt = Regex(MEETING_START + RELATIVE + " (.+)")
 
@@ -255,6 +277,9 @@ object Commands {
         return Command.Meeting(name, date, at)
     }
 
+    // « lance une alarme à 7 h » is no application. « lance Réveil » still is.
+    private val clockWord = Regex("""minuteur|timer|^une? (?:alarme|réveil) """)
+
     // Match the entire request. A title, a search or a second action is not a lookup.
     private val nextMeeting = Regex(
         """(?:(?:dis[- ]moi,?|(?:est[- ]ce que )?tu peux me dire|peux[- ]tu me dire) )?""" +
@@ -263,8 +288,16 @@ object Commands {
             """(?:(?:mon|le) prochain (?:rendez[- ]vous|rdv|év[èé]nement|evenement|anniversaire)|(?:ma|la) prochaine réunion)"""
     )
 
+    // « …, merci » ends a request, unless the words are the content itself: a note or a search.
+    private val courtesy = Regex("""^s['’]il (?:te|vous) pla[iî]t,? |,? (?:s['’]il (?:te|vous) pla[iî]t|merci)[ .!]*$""", RegexOption.IGNORE_CASE)
+    private val freeText = Regex("""^(?:.*\bnote[ ,:]|(?:lance |fais )?(?:une )?(?:cherche|recherche|trouve))""", RegexOption.IGNORE_CASE)
+    // « mets-moi un réveil », « ouvre-moi Firefox ». Not « appelle-moi un taxi ».
+    private val forMe = Regex("""^(mets?|ouvre|lance)[- ]moi (?=.)""", RegexOption.IGNORE_CASE)
+
     fun parse(input: String, today: LocalDate = LocalDate.now(), now: LocalTime = LocalTime.now()): Command? {
-        val raw = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ")
+        val said = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ")
+        val raw = if (freeText.containsMatchIn(said)) said
+            else said.replace(courtesy, "").trim().replace(forMe) { it.groupValues[1] + " " }
         Regex("""(?:note|prends (?:une )?note|ajoute (?:une )?note)[ ,:]+([^ ,:].*)""", RegexOption.IGNORE_CASE)
             .matchEntire(raw)?.let { return Command.AddNote(it.groupValues[1]) }
         val s = raw.lowercase()
@@ -301,7 +334,7 @@ object Commands {
             when (it.groupValues[1]) {
                 "appelle" -> return Command.Dial(target)
                 "ouvre" -> return Command.App(target)
-                "lance" -> if (!Regex("""(?:minuteur|timer)""").containsMatchIn(it.groupValues[2])) return Command.App(target)
+                "lance" -> if (!clockWord.containsMatchIn(it.groupValues[2])) return Command.App(target)
             }
         }
         explicitSearch.matchEntire(raw)?.let {
@@ -310,9 +343,12 @@ object Commands {
         Regex("""(?:mets? |lance )?(?:un )?(?:minuteur|timer) (?:de |d'|d’|pour |dans )?(.+)""").matchEntire(s.trimEnd('.', '!'))?.let {
             return duration(it.groupValues[1])?.takeIf { n -> n in 1..1440 }?.let(Command::Timer)
         }
-        Regex("""(?:(?:mets? |crée )?(?:une )?alarme|(?:mets? )?(?:un )?réveil(?:le)?|réveille[- ]moi) *(?:,|:)? +(?:(?:à|a|pour) )?(.+)""")
+        Regex("""(?:(?:mets? |crée |lance |programme |règle )?(?:une )?alarme|(?:mets? |lance |programme |règle )?(?:un )?réveil(?:le)?|réveille[- ]moi) *(?:,|:)? +(?:(?:à|a|pour) )?(.+)""")
             .matchEntire(s.trimEnd('.', '!', '?').trim())?.let {
-            return alarm(it.groupValues[1], now)
+            // A delay is a timer: Horloge has no alarm « in twenty minutes ».
+            val value = it.groupValues[1]
+            if (value.startsWith("dans ")) return duration(value.removePrefix("dans "))?.takeIf { n -> n in 1..1440 }?.let(Command::Timer)
+            return alarm(value, now)
         }
         datedMeetingPattern.matchEntire(raw.trimEnd('.', '!', '?', ' '))?.let {
             return datedMeeting(it, today, now)
@@ -321,13 +357,25 @@ object Commands {
         val meeting = meetingWithAt.matchEntire(s) ?: meetingWithoutAt.matchEntire(s)
         if (meeting != null) {
             if (dateInTitle.containsMatchIn(meeting.groupValues[1])) return null
-            val date = if (meeting.groupValues[2] == "demain") today.plusDays(1) else today
+            val date = when {
+                meeting.groupValues[2].startsWith("après") -> today.plusDays(2)
+                meeting.groupValues[2] == "demain" -> today.plusDays(1)
+                else -> today
+            }
             val at = time(meeting.groupValues[3]) ?: return null
             if (!upcoming(date, at, today, now)) return null
             return Command.Meeting(raw.substring(meeting.groups[1]!!.range), date, at)
         }
-        if (webQuestion.matches(raw))
-            return if (secondInstruction.containsMatchIn(raw)) null else Command.Search(raw, Command.Search.Origin.IMPLIED)
+        weekDayMeeting.matchEntire(s)?.let {
+            val title = it.groupValues[1]
+            if (dateInTitle.containsMatchIn(title) || relativeInTitle.containsMatchIn(title)) return null
+            val date = weekDay(it.groupValues[2], it.groupValues[3].isNotEmpty(), today) ?: return null
+            val at = time(it.groupValues[4]) ?: return null
+            return if (upcoming(date, at, today, now)) Command.Meeting(raw.substring(it.groups[1]!!.range), date, at) else null
+        }
+        // The question as it was said: « Que veut dire merci ? » keeps its last word.
+        if (webQuestion.matches(said))
+            return if (secondInstruction.containsMatchIn(said)) null else Command.Search(said, Command.Search.Origin.IMPLIED)
         return null
     }
 }
