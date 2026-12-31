@@ -34,6 +34,13 @@ class EverydayFrenchTest {
         // 0:50 or 12:50? Eleven in the evening?
         for (text in listOf("Réveil à une heure moins dix", "Réveil à midi moins le quart du soir", "Réveil à 8 h moins 45", "Réveil à 8 h moins"))
             assertNull(text, parse(text))
+        // 23:50: the next 23:45 is tomorrow, but noon is no evening.
+        fun late(text: String) = (Commands.parse(text, today, LocalTime.of(23, 50)) as? Command.Alarm)?.time
+        assertNull(late("Réveille-moi demain soir à midi moins le quart"))
+        assertNull(late("Réveille-moi à midi moins le quart demain soir"))
+        assertNull(late("Réveille-moi demain matin à minuit moins le quart"))
+        assertEquals(LocalTime.of(11, 45), late("Réveille-moi demain matin à midi moins le quart"))
+        assertEquals(LocalTime.of(23, 45), late("Réveille-moi demain soir à minuit moins le quart"))
         assertTrue(parse("Lance Réveil") is Command.App)
     }
 
@@ -68,6 +75,10 @@ class EverydayFrenchTest {
         assertEquals("Firefox", (parse("Ouvre-moi Firefox") as Command.App).name)
         assertEquals("écrire à Paul merci", (parse("Note écrire à Paul merci") as Command.AddNote).body)
         assertEquals("le titre S’il te plaît", (parse("Cherche le titre S’il te plaît") as Command.Search).query)
+        assertEquals("le mot merci", (parse("S'il te plaît, cherche le mot merci") as Command.Search).query)
+        assertEquals("acheter du pain", (parse("S'il te plaît, note acheter du pain") as Command.AddNote).body)
+        assertEquals("dire merci", (parse("S’il vous plaît prends une note : dire merci") as Command.AddNote).body)
+        assertEquals("Que veut dire merci", (parse("S'il te plaît, Que veut dire merci") as Command.Search).query)
         assertEquals("Que veut dire merci", (parse("Que veut dire merci") as Command.Search).query)
         assertTrue(parse("Quelle est ma prochaine réunion s'il te plaît") is Command.NextMeeting)
         assertNull(parse("Appelle-moi un taxi"))

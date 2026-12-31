@@ -201,6 +201,7 @@ object Commands {
             else -> when (period.find(spoken)?.groupValues?.get(1)) {
                 null -> clock(spoken)?.let { plain ->
                     when {
+                        moment == "soir" && spoken.startsWith("midi") -> null            // "demain soir à midi moins le quart"
                         moment == "matin" && plain.hour in 1..11 -> plain
                         moment == "soir" && plain.hour in 5..11 -> plain.plusHours(12)   // neuf heures → 21 h
                         moment == "soir" && plain.hour in 17..23 -> plain                // 21 h stays 21 h
@@ -289,15 +290,17 @@ object Commands {
     )
 
     // « …, merci » ends a request, unless the words are the content itself: a note or a search.
-    private val courtesy = Regex("""^s['’]il (?:te|vous) pla[iî]t,? |,? (?:s['’]il (?:te|vous) pla[iî]t|merci)[ .!]*$""", RegexOption.IGNORE_CASE)
+    private val courtesyFirst = Regex("""^s['’]il (?:te|vous) pla[iî]t,? """, RegexOption.IGNORE_CASE)
+    private val courtesyLast = Regex(""",? (?:s['’]il (?:te|vous) pla[iî]t|merci)[ .!]*$""", RegexOption.IGNORE_CASE)
     private val freeText = Regex("""^(?:.*\bnote[ ,:]|(?:lance |fais )?(?:une )?(?:cherche|recherche|trouve))""", RegexOption.IGNORE_CASE)
     // « mets-moi un réveil », « ouvre-moi Firefox ». Not « appelle-moi un taxi ».
     private val forMe = Regex("""^(mets?|ouvre|lance)[- ]moi (?=.)""", RegexOption.IGNORE_CASE)
 
     fun parse(input: String, today: LocalDate = LocalDate.now(), now: LocalTime = LocalTime.now()): Command? {
-        val said = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ")
+        // Before the request it is never content. After it, « cherche le mot merci » keeps its last word.
+        val said = input.trim().replace(Regex("""[\s\p{Zs}]+"""), " ").replace(courtesyFirst, "")
         val raw = if (freeText.containsMatchIn(said)) said
-            else said.replace(courtesy, "").trim().replace(forMe) { it.groupValues[1] + " " }
+            else said.replace(courtesyLast, "").trim().replace(forMe) { it.groupValues[1] + " " }
         Regex("""(?:note|prends (?:une )?note|ajoute (?:une )?note)[ ,:]+([^ ,:].*)""", RegexOption.IGNORE_CASE)
             .matchEntire(raw)?.let { return Command.AddNote(it.groupValues[1]) }
         val s = raw.lowercase()

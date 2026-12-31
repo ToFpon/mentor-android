@@ -144,7 +144,7 @@ Les deux réglages de voix reprennent la valeur de l’ancien interrupteur à la
 | Allume la lampe torche / Éteins la lampe torche | Flash arrière, autorisation caméra demandée à la première utilisation |
 | Mets le volume à cinquante pour cent | Volume multimédia uniquement, y compris les bips. Aussi « mets le son à 50 % » |
 | Ouvre Horloge | Nom affiché de l’application, espaces et accents ignorés. Aussi « ouvre l’appareil photo », « ouvre-moi la calculatrice » |
-| Appelle le dentiste | Le contact « Dentiste » si aucun ne s’appelle « le dentiste ». Appel direct seulement si le nom restant est exact |
+| Appelle le dentiste | Le contact « Dentiste » si aucun ne s’appelle « le dentiste ». Mentor montre toujours ce contact avant d’appeler (« Le Roy » n’est pas « Roy ») |
 | Appelle Paul | À la demande, appel vocal direct si le numéro est unique. Au clavier ou dans les autres modes, confirmation puis composeur |
 | Itinéraire vers Nantes | Ouverture directe de la destination. Aussi « trajet pour Nantes » ou « navigue vers Nantes » |
 | Naviguer vers 34 rue du Potager à Lalaland | Adresse modifiable à confirmer avant l’ouverture de la carte |
