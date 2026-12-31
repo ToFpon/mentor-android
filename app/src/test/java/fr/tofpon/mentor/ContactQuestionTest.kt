@@ -84,4 +84,32 @@ class ContactQuestionTest {
         panel.pause().destroy()
         home.destroy()
     }
+
+    @Test fun aDestinationNamingAContactIsReviewedFirst() {
+        contacts()
+        shadowOf(app).grantPermissions(READ_CONTACTS)
+        val command = app.parseRequest("Itinéraire pour aller chez Julie Morel") as Command.Navigate
+        assertEquals("chez Julie Morel", command.place)
+        assertFalse(command.quick)
+        assertTrue(command.reviewMessage().startsWith("Cette destination cite un de tes contacts"))
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup()
+        home.get().perform(command) {}
+        assertNull(shadowOf(home.get()).nextStartedActivity)
+        PanelRequest.open(home.get(), TurnResult.Review("Itinéraire pour aller chez Julie Morel", command.reviewMessage(), command))
+        val intent = shadowOf(home.get()).nextStartedActivity
+        home.pause()
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, intent).setup()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertNull(shadowOf(panel.get()).nextStartedActivity)
+        val button = arrayListOf<android.view.View>()
+        panel.get().window.decorView.findViewsWithText(button, "Confirmer l’adresse", android.view.View.FIND_VIEWS_WITH_TEXT)
+        button.single().performClick()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals("geo", shadowOf(panel.get()).nextStartedActivity.data?.scheme)
+        panel.pause().destroy()
+        home.destroy()
+        for (text in listOf("Itinéraire vers Brest", "Itinéraire pour aller à Nantes", "Navigue vers Marseille"))
+            assertTrue(text, app.parseRequest(text)!!.quick)
+        assertEquals("Nantes", (app.parseRequest("Itinéraire pour aller à Nantes") as Command.Navigate).place)
+    }
 }

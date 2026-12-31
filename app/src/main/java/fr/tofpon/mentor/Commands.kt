@@ -15,7 +15,8 @@ sealed class Command(val label: String) {
         /** A number said instead of a contact: shown in the dialer, never called by Mentor. */
         val number = spokenNumber(name)
     }
-    class Navigate(val place: String) : Command("Itinéraire vers $place")
+    /** [aboutContact]: « chez Julie Morel », set by [parseRequest]. */
+    class Navigate(val place: String, val aboutContact: Boolean = false) : Command("Itinéraire vers $place")
     class AddNote(val body: String) : Command("Nouvelle note")
     class Board(val id: String, val days: Int? = null) : Command("Tableau de bord")
     class Widget(val id: Int) : Command("Afficher le widget")
@@ -92,7 +93,7 @@ object Commands {
         Privacy.mayLeave(location)
 
     private val route = Regex(
-        """(?:(?:lance (?:un |le )?)?(?:itinéraire|trajet) (?:vers|pour)|navigu(?:e|er) vers|emmène[- ]moi (?:à|au)|guide[- ]moi vers) (.+)""",
+        """(?:(?:lance (?:un |le )?)?(?:itinéraire|trajet) (?:vers|pour)(?: aller(?= chez)| aller (?:à|au|en))?|navigu(?:e|er) vers|emmène[- ]moi (?:à|au)|guide[- ]moi vers) (.+)""",
         RegexOption.IGNORE_CASE
     )
 
@@ -308,7 +309,7 @@ object Commands {
             .replace(forMe) { it.groupValues[1] + " " }
         val whole = understand(said, today, now)
         val short = said.replace(courtesyLast, "").trim()
-        val plain = short.trimEnd('.', '!', ' ')
+        val plain = short.trimEnd('.', '!', '…', ' ')
         // A dictated note is content: « Note Paul a dit non annule » is kept.
         if (refusal.matches(plain) || whole !is Command.AddNote && cancelled.matches(plain)) return null
         if (short == said) return whole
@@ -320,11 +321,13 @@ object Commands {
 
     // « cherche pas ça », « ouvre pas Firefox », « cherche une recette, non annule ». Not « cherche Pas de printemps ».
     private val refusal = Regex(
-        """(?:cherche|recherche|trouve)(?:[- ]moi)? (?:(?:pas|plus) (?:ça|cela)|rien)(?: du tout)?|""" +
+        """(?:cherche|recherche|trouve)(?:[- ]moi)? (?:(?:pas|plus) (?:ça|cela)(?: .*)?|rien(?: du tout)?)|""" +
             """(?:appelle|ouvre|lance|navigue)(?:[- ]moi)? (?:pas|plus|jamais|rien)(?: .*)?|note (?:pas|rien)(?: ça| cela)?""",
         RegexOption.IGNORE_CASE
     )
-    private val cancelled = Regex(""".+(?:,| non) *(?:non,? )?annule""", RegexOption.IGNORE_CASE)
+    // Dictation adds its own punctuation: « … de Julie. Non. Annule. »
+    private val cancelled = Regex(""".+(?:[,.;:!?…] *| non[ ,.;:!?…]+)(?:non[ ,.;:!?…]+)?""" +
+        """(?:annule[rz]?(?: (?:tout|ça|cela))?|laisse tomber)""", RegexOption.IGNORE_CASE)
 
     private fun understand(raw: String, today: LocalDate, now: LocalTime): Command? {
         Regex("""(?:note|prends (?:une )?note|ajoute (?:une )?note)[ ,:]+([^ ,:].*)""", RegexOption.IGNORE_CASE)
@@ -356,7 +359,7 @@ object Commands {
         }
         route.matchEntire(raw)?.let {
             val place = it.groupValues[1].trimEnd('.', '!', '?').trim()
-            return place.takeIf { name -> name.any(Char::isLetterOrDigit) }?.let(Command::Navigate)
+            return place.takeIf { name -> name.any(Char::isLetterOrDigit) }?.let { name -> Command.Navigate(name) }
         }
         Regex("""(ouvre|lance|appelle) (.+)""").matchEntire(s)?.let {
             val target = raw.substring(it.groups[2]!!.range)

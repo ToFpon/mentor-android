@@ -39,21 +39,23 @@ class PrivacyTest {
             "Quel est le numéro de l’avocat de divorce de Sophie Martin", "Quel âge a Anne-Marie", "Quel âge a Anne Marie",
             "Quand Julie Durand accouche", "Combien gagne Zoé", "Où est né l’enfant d’Anne-Marie",
             "quand est-ce que julie sort de l’hôpital", "Où habite maman", "Quand maman arrive à Brest", "où habite sophie", "Où habite sophie", "où habite léa", "Où habite léa", "où habite alice", "Où habite Durand", "où travaille anne-marie",
-            "Combien de temps pour aller chez durand", "Quand passe le bus chez le docteur petit", "où habite sophie martin")) {
+            "Combien de temps pour aller chez durand", "Quand passe le bus chez le docteur petit", "Où habite Mme Durand", "Où habite Madame Durand", "où habite madame durand",
+            "Quelle est l’adresse du Dr Durand", "Où travaille M. Durand", "Quel âge a Mme Alice Durand", "où habite sophie martin")) {
             assertTrue(text, Privacy.namesContact(text, contacts, firsts))
         }
         for (text in listOf("Quand est mort Victor Hugo", "Quand est née Sophie Marceau", "Qui a inventé le cinéma",
             "Quelle est la capitale du Canada", "Quel est le port de Nantes", "Qui joue dans Le Fabuleux Destin d’Amélie Poulain",
-            "Quels sont les horaires du garage", "quels sont les horaires du garage", "Où est la gare", "Qui était saint-victor", "Quel est le plus petit pays", "Victor, quel âge a la tour Eiffel")) {
+            "Quels sont les horaires du garage", "quels sont les horaires du garage", "Où est la gare", "Qui était saint-victor", "Quel est le plus petit pays", "Qui était Madame Bovary", "Quand est mort le Dr Victor Schoelcher", "Victor, quel âge a la tour Eiffel")) {
             assertFalse(text, Privacy.namesContact(text, contacts, firsts))
         }
         for (text in listOf("Quel temps fera-t-il demain chez Julie Morel", "Météo chez Durand", "météo chez les petit", "Météo pour Léa Martin",
-            "Quel temps fait-il pour le mariage de julie", "Météo à Sophie Martin", "Météo demain chez Florence")) {
-            assertTrue(text, Privacy.namesContact(text, contacts, firsts, forecast = true))
+            "Quel temps fait-il pour le mariage de julie", "Météo à Sophie Martin", "Météo demain chez Florence", "Itinéraire pour aller chez Julie Morel",
+            "Navigue vers chez Mme Durand", "Itinéraire vers Sophie Martin", "trajet pour mme durand")) {
+            assertTrue(text, Privacy.namesContact(text, contacts, firsts, place = true))
         }
         for (text in listOf("Météo Brest", "Météo à Brest", "Quel temps fait-il à Florence", "météo à florence demain", "Météo à Saint-Victor",
-            "Météo Saint Victor", "Quel temps fera-t-il demain matin en Bretagne", "Météo chez moi")) {
-            assertFalse(text, Privacy.namesContact(text, contacts, firsts, forecast = true))
+            "Météo Saint Victor", "Itinéraire vers Florence", "Navigue vers Brest", "trajet pour Nantes", "Quel temps fera-t-il demain matin en Bretagne", "Météo chez moi")) {
+            assertFalse(text, Privacy.namesContact(text, contacts, firsts, place = true))
         }
         assertFalse(Privacy.namesContact("Quand Julie sort", emptyList(), emptyList()))
         val held = Command.Search("Où habite Sophie", Command.Search.Origin.IMPLIED, aboutContact = true)
@@ -66,11 +68,15 @@ class PrivacyTest {
         for (text in listOf("Cherche pas ça", "Cherche pas ça, s’il te plaît", "Recherche rien du tout", "Appelle pas Paul",
             "Ouvre pas Firefox", "Lance plus rien", "Note pas ça", "Recherche une recette, non annule", "Appelle Paul, annule",
             "Cherche la note de frais de Julie, non annule", "Cherche le Galaxy Note, non annule", "Ouvre Bloc note, annule",
+            "Cherche la note de frais de Julie. Non. Annule.", "Cherche la note de frais de Julie. Annule", "Cherche une recette non, annule",
+            "Cherche une recette… Non, annule tout !", "Cherche une recette, laisse tomber", "Réveil à 7 h. Non, annule.",
+            "Cherche pas ça sur Internet", "Cherche pas ça sur Internet, merci",
             "Cherche le Galaxy Note, non annule, s’il te plaît")) {
             assertNull(text, parse(text))
         }
         for (text in listOf("Cherche Pas de printemps pour Marnie", "Cherche Plus belle la vie", "Cherche pourquoi mon vol s’annule",
-            "Cherche Ne me quitte pas")) assertTrue(text, parse(text) is Command.Search)
+            "Cherche Ne me quitte pas", "Cherche comment on annule un vol",
+            "Cherche Laisse tomber les filles", "Cherche le vol AF 123, annulé")) assertTrue(text, parse(text) is Command.Search)
         for (text in listOf("Note plus de lait", "Note pas oublier le pain", "Note Paul a dit non annule",
             "Prends une note : dire à Paul, annule"))
             assertTrue(text, parse(text) is Command.AddNote)
