@@ -99,6 +99,7 @@ class ListeningService : Service() {
             return START_NOT_STICKY
         }
         if (active) return START_NOT_STICKY
+        notices.cancel(3)
         mode = ListeningMode.read(this)
         if (mode == ListeningMode.DEMAND) {
             stopSelf()
@@ -163,6 +164,13 @@ class ListeningService : Service() {
             .setVisibility(Notification.VISIBILITY_SECRET)
             .build()
     }
+
+    // The ongoing notification disappears with the service: say why, or silence looks like listening.
+    private fun failureNotice(message: String): Notification = Notification.Builder(this, "voice")
+        .setSmallIcon(R.drawable.orb).setContentTitle("Mentor n’écoute plus").setContentText(message)
+        .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE))
+        .setAutoCancel(true).build()
 
     private fun allowed() = active && !Session.panelVisible && !Session.results.active &&
         mode.acceptsWakeWord(Session.homeVisible) && canListen()
@@ -303,6 +311,7 @@ class ListeningService : Service() {
         clearHandoff()
         Session.busy = false
         Session.running = false
+        failure?.let { if (mode == ListeningMode.ALWAYS) notices.notify(3, failureNotice(it)) }
         Session.status = failure ?: "Micro coupé"
         Session.render?.invoke()
         super.onDestroy()

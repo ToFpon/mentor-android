@@ -6,6 +6,27 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 class CommandsTest {
+    @Test fun eighteenInWordsIsAnHour() {
+        val today = LocalDate.of(2026, 12, 15)
+        for ((text, at) in listOf("Réveil à dix-huit heures" to LocalTime.of(18, 0),
+            "Mets un réveil à dix-huit heures trente-huit" to LocalTime.of(18, 38), "Réveil à 18h05" to LocalTime.of(18, 5)))
+            assertEquals(text, at, (Commands.parse(text) as Command.Alarm).time)
+        assertEquals(LocalTime.of(18, 0), (Commands.parse("Rendez-vous dentiste demain à dix-huit heures", today) as Command.Meeting).time)
+        assertEquals(LocalTime.of(18, 0), (Commands.parse("Décale mon rendez-vous dentiste à dix-huit heures", today) as Command.Schedule).at)
+        assertEquals(1080, (Commands.parse("Minuteur de dix-huit heures") as Command.Timer).minutes)
+    }
+
+    @Test fun appointmentTodayMustStillBeAhead() {
+        val today = LocalDate.of(2026, 12, 15)
+        val now = LocalTime.of(15, 0)
+        assertNull(Commands.parse("Rendez-vous dentiste aujourd'hui à 8 heures", today, now))
+        assertNull(Commands.parse("Rendez-vous dentiste aujourd'hui 15 h", today, now))
+        assertEquals(today, (Commands.parse("Rendez-vous dentiste aujourd'hui à 16 h", today, now) as Command.Meeting).date)
+        // 02:30 does not exist on the night the clocks change (France).
+        if (java.time.ZoneId.systemDefault().id == "Europe/Paris")
+            assertNull(Commands.parse("Rendez-vous train demain à 2 h 30", LocalDate.of(2027, 3, 27), now))
+    }
+
     @Test fun meetingWithOrWithoutPreposition() {
         val today = LocalDate.of(2026, 12, 31)
         for (text in listOf("rendez-vous dentiste demain à 14h", "rendez-vous dentiste demain  14h",
@@ -16,9 +37,9 @@ class CommandsTest {
             assertEquals(LocalDate.of(2027, 1, 1), meeting.date)
             assertEquals(LocalTime.of(14, 0), meeting.time)
         }
-        val titled = Commands.parse("Rendez-vous Préparer demain ensemble aujourd'hui à 15h", today) as Command.Meeting
+        val titled = Commands.parse("Rendez-vous Préparer demain ensemble aujourd'hui à 15h", today, LocalTime.of(9, 0)) as Command.Meeting
         assertEquals("Préparer demain ensemble", titled.title)
-        val visit = Commands.parse("Ajoute un rendez-vous Dr Martin aujourd’hui 14 h 30", today) as Command.Meeting
+        val visit = Commands.parse("Ajoute un rendez-vous Dr Martin aujourd’hui 14 h 30", today, LocalTime.of(9, 0)) as Command.Meeting
         assertEquals("Dr Martin", visit.title)
         assertEquals(today, visit.date)
         assertEquals(LocalTime.of(14, 30), visit.time)

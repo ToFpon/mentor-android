@@ -74,6 +74,10 @@ private fun Activity.openApp(name: String, report: (ActionReport) -> Unit): Acti
 private fun Activity.dial(command: Command.Dial, report: (ActionReport) -> Unit) {
     val name = command.name
     if (name.key().isBlank()) return report(ActionReport("Nom du contact manquant."))
+    command.number?.let {
+        startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", it, null)))
+        return report(ActionReport("À toi de lancer l’appel.", "L’appel est prêt. À toi de le lancer."))
+    }
     Thread {
         val matches = runCatching { findPhones(name) }.getOrNull()
         runOnUiThread {
