@@ -5,7 +5,8 @@ import android.media.ToneGenerator
 
 sealed interface TurnResult {
     data class Accepted(val command: Command) : TurnResult
-    data class Review(val text: String, val message: String) : TurnResult
+    /** [command]: already analysed off the main thread, so the contacts are not read a second time. */
+    data class Review(val text: String, val message: String, val command: Command? = null) : TurnResult
     data class Unavailable(val message: String) : TurnResult
     data object Cancelled : TurnResult
 }
@@ -57,15 +58,15 @@ internal class SpeechTurn(
             return TurnResult.Unavailable("Déverrouille le téléphone et répète ta demande.")
         if (command == null) return TurnResult.Review(text, "Commande non reconnue. Corrige le texte.")
         if (command.quick) return TurnResult.Accepted(command)
-        if (command is Command.Navigate) return TurnResult.Review(text, "Vérifie l’adresse")
+        if (command is Command.Navigate) return TurnResult.Review(text, "Vérifie l’adresse", command)
         // Read on screen, never confirmed by voice: the user must see what would be sent.
-        if (command is Command.Search) return TurnResult.Review(text, command.reviewMessage())
-        if (command !is Command.Dial) return TurnResult.Review(text, "Confirmer la demande")
+        if (command is Command.Search) return TurnResult.Review(text, command.reviewMessage(), command)
+        if (command !is Command.Dial) return TurnResult.Review(text, "Confirmer la demande", command)
         // Only a live, unlocked turn can skip the wake-word confirmation.
         if (samples == null && !lockedTurn && ListeningMode.read(context) == ListeningMode.DEMAND) {
             return TurnResult.Accepted(Command.Dial(command.name, demand = true))
         }
-        val review = TurnResult.Review(text, "Appel à confirmer")
+        val review = TurnResult.Review(text, "Appel à confirmer", command)
         if (!prefs.voiceEnabled("confirmation")) return review
         status("Je relis la commande…")
         val spoken = runCatching {

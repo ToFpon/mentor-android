@@ -1,37 +1,18 @@
 package fr.tofpon.mentor
 
 import android.Manifest.permission.READ_CONTACTS
-import android.content.*
-import android.database.MatrixCursor
-import android.net.Uri
-import android.provider.ContactsContract
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.*
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowContentResolver
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class ContactQuestionTest {
     private val app = RuntimeEnvironment.getApplication()
-    private var reads = 0
-
-    private fun contacts(broken: Boolean = false) = ShadowContentResolver.registerProviderInternal(
-        ContactsContract.AUTHORITY, object : ContentProvider() {
-            override fun onCreate() = true
-            override fun getType(uri: Uri): String? = null
-            override fun query(uri: Uri, p: Array<out String>?, s: String?, a: Array<out String>?, o: String?): MatrixCursor {
-                reads++
-                if (broken) throw IllegalStateException("contacts")
-                return MatrixCursor(p).apply { addRow(arrayOf("Julie Morel")) }
-            }
-            override fun insert(uri: Uri, v: ContentValues?): Uri? = null
-            override fun delete(uri: Uri, s: String?, a: Array<out String>?) = 0
-            override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<out String>?) = 0
-        })
+    private fun contacts() = FakeContacts(FakeContacts.Person("Julie Morel", "Julie"), FakeContacts.Person("Marie Brest", "Marie"))
 
     @Test fun nothingLeavesBeforeTheUserAgrees() {
         contacts()
@@ -49,20 +30,58 @@ class ContactQuestionTest {
     }
 
     @Test fun contactsAreReadOnlyForAQuestionAndWithAccess() {
-        contacts()
+        val book = contacts()
         assertTrue(app.parseRequest("Où habite Julie")!!.quick)
-        assertEquals(0, reads)
+        assertEquals(0, book.reads.size)
         shadowOf(app).grantPermissions(READ_CONTACTS)
         app.parseRequest("Réveil à 7 h")
         assertTrue(app.parseRequest("Cherche le site de Julie Morel")!!.quick)
-        assertEquals(0, reads)
+        assertTrue(app.parseRequest("Quel temps fait-il")!!.quick)
+        assertEquals(0, book.reads.size)
         assertFalse(app.parseRequest("Où habite Julie")!!.quick)
-        assertEquals(1, reads)
+        assertEquals(2, book.reads.size)
     }
 
     @Test fun unreadableContactsMeanAsking() {
-        contacts(broken = true)
+        contacts().broken = true
         shadowOf(app).grantPermissions(READ_CONTACTS)
         assertFalse(app.parseRequest("Qui a inventé le cinéma")!!.quick)
+    }
+
+    @Test fun aForecastNamingAContactWaitsToo() {
+        contacts()
+        shadowOf(app).grantPermissions(READ_CONTACTS)
+        for (text in listOf("Quel temps fera-t-il demain chez Julie Morel", "météo chez morel")) {
+            val command = app.parseRequest(text) as Command.Search
+            assertFalse(text, command.quick)
+            assertTrue(command.reviewMessage().startsWith("Cette question cite un de tes contacts"))
+            assertTrue(command.query.startsWith("météo "))
+            val home = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+            home.perform(command) {}
+            assertNull(text, shadowOf(home).nextStartedActivity)
+        }
+        for (text in listOf("Météo à Brest", "Quel temps fait-il", "météo brest"))
+            assertTrue(text, app.parseRequest(text) is Command.Weather)
+    }
+
+    /** Heard and analysed on a background thread: the panel shows that command, without reading the contacts again. */
+    @Test fun theContactsAreReadOnceAndOffTheMainThread() {
+        val book = contacts()
+        shadowOf(app).grantPermissions(READ_CONTACTS)
+        val text = "Où habite Julie"
+        var command: Command.Search? = null
+        Thread { command = app.parseRequest(text) as Command.Search }.apply { start(); join() }
+        val home = Robolectric.buildActivity(MainActivity::class.java).setup()
+        PanelRequest.open(home.get(), TurnResult.Review(text, command!!.reviewMessage(), command))
+        val intent = shadowOf(home.get()).nextStartedActivity
+        home.pause()
+        val panel = Robolectric.buildActivity(AssistantPanel::class.java, intent).setup()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        val button = arrayListOf<android.view.View>()
+        panel.get().window.decorView.findViewsWithText(button, "Rechercher sur le Web", android.view.View.FIND_VIEWS_WITH_TEXT)
+        assertEquals(1, button.size)
+        assertTrue(book.reads.isNotEmpty() && book.reads.none { it.second === Thread.currentThread() })
+        panel.pause().destroy()
+        home.destroy()
     }
 }

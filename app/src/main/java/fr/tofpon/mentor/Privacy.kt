@@ -69,32 +69,55 @@ internal object Privacy {
     fun mayLeave(text: String, explicit: Boolean = false) = !isPersonal(text, explicit)
 
     private val token = Regex("""[\p{L}\p{N}-]+""")
+    private val articles = setOf("l", "le", "la", "les", "du", "des", "un", "une", "au", "aux", "ce", "cet", "cette", "ces")
+    private val titles = setOf("dr", "docteur", "m", "mr", "monsieur", "mme", "madame", "mlle", "maitre", "professeur")
+    private val saints = setOf("saint", "sainte", "st", "ste")
+    private val towards = setOf("a", "en", "au", "aux", "vers", "sur")
+
+    /** [after]: the word before, [starts]: first word of a hyphenated token, « Martin » is not in « Saint-Martin ». */
+    private class Word(val text: String, val capital: Boolean, val after: String, val starts: Boolean)
+
     private fun words(text: String) = text.key().split(' ').filter { it.isNotEmpty() }
 
     /**
-     * Whether a question names someone from the [contacts] (« Quand est-ce que Julie sort de l'hôpital »).
+     * Whether a question names someone from the contacts: their full [names] and their [firstNames].
      * Dictation capitalizes names: « Victor Hugo » is not the contact « Victor Martin », while « Victor » alone may be.
-     * A whole contact name counts even without a capital (« maman »). So does a first name, when the text has none at all
-     * (typed, or heard by Vosk): « Quels sont les horaires du garage » is not about « Garage du Port ».
+     * Without a capital, only a full name or a first name counts (« où habite léa »), never after an article:
+     * « Quels sont les horaires du garage » is not about « Garage du Port ».
+     * In a [forecast], « à Florence » is a city, « chez Florence » is someone.
      */
-    fun namesContact(question: String, contacts: List<String>): Boolean {
-        val people = contacts.map(::words).filter { it.isNotEmpty() }
+    fun namesContact(question: String, names: List<String>, firstNames: List<String>, forecast: Boolean = false): Boolean {
+        val people = names.map(::words).filter { it.isNotEmpty() }
+        val firsts = firstNames.map(::words).filter { it.isNotEmpty() && it.first() !in articles && it.first().length > 1 }
         val tokens = token.findAll(question).toList()
-        val names = mutableListOf<MutableList<String>>()
+        val said = mutableListOf<Word>()
+        for (item in tokens) words(item.value).forEachIndexed { index, word ->
+            said.add(Word(word, item.value[0].isUpperCase(), said.lastOrNull()?.text.orEmpty(), index == 0))
+        }
+        fun found(name: List<String>, accept: (Word) -> Boolean) = said.windowed(name.size)
+            .any { part -> part.map { it.text } == name && accept(part.first()) }
+
+        val visited = said.dropWhile { it.text != "chez" }.drop(1).firstOrNull { it.text !in articles && it.text !in titles }
+        if (visited != null && people.any { visited.text in it }) return true
+        if (forecast) return people.any { it.size > 1 && found(it) { true } } ||
+            (firsts + people.filter { it.size == 1 }).any { name ->
+                found(name) { it.starts && it.after !in towards && it.after !in articles && it.after !in saints }
+            }
+
+        if (people.any { found(it) { true } }) return true
+        if (firsts.any { name -> found(name) { it.starts && !it.capital && it.after !in articles && it.after !in saints } })
+            return true
+        val capitals = mutableListOf<MutableList<String>>()
         var previous = -2
         tokens.forEachIndexed { index, item ->
             if (index == 0 || !item.value[0].isUpperCase()) return@forEachIndexed
             // Two capitalized words in a row are one name, unless punctuation separates them.
             val joined = previous == index - 1 &&
                 question.substring(tokens[previous].range.last + 1, item.range.first) == " "
-            if (!joined) names.add(mutableListOf())
-            names.last().addAll(words(item.value))
+            if (!joined) capitals.add(mutableListOf())
+            capitals.last().addAll(words(item.value))
             previous = index
         }
-        val said = tokens.flatMap { words(it.value) }
-        if (people.any { person -> said.windowed(person.size).any { it == person } }) return true
-        if (question.none { it.isUpperCase() })
-            return people.any { it.first().length >= 4 && it.first() in said }
-        return names.any { name -> people.any { name.containsAll(it) || it.containsAll(name) } }
+        return capitals.any { name -> people.any { name.containsAll(it) || it.containsAll(name) } }
     }
 }

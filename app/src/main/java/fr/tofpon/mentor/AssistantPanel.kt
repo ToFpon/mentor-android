@@ -304,7 +304,7 @@ open class AssistantPanel : CommandActivity() {
                 entry.setText(outcome.text)
                 entry.visibility = View.VISIBLE
                 accept.visibility = View.VISIBLE
-                val command = parseRequest(outcome.text)
+                val command = outcome.command ?: parseRequest(outcome.text)
                 if (command is Command.Navigate) return reviewAddress(command)
                 if (command != null) {
                     status.text = "${outcome.message}\n${command.label}"
